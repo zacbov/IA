@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <title>Chat</title>
 <style>
   * { box-sizing: border-box; }
@@ -183,6 +184,19 @@
   #gSelBar { display: none; gap: 8px; align-items: center; flex-wrap: wrap; }
   #gallery.selecting #gSelBar { display: flex; }
   #gHead button.danger { background: #6a2020; border-color: #a33; }
+  #avatarPanel { position: fixed; right: 10px; top: 58px; width: min(380px, 46vw); height: min(600px, 74vh); z-index: 6500; border: 1px solid #2a3d33; border-radius: 14px; overflow: hidden; background: radial-gradient(ellipse at 50% 30%, #243029 0%, #0d1210 75%); box-shadow: 0 10px 40px rgba(0,0,0,.55); display: flex; flex-direction: column; }
+  #avatarPanel.hidden { display: none; }
+  #avatarStage { position: relative; flex: 1; min-height: 0; }
+  #avatarStage canvas { display: block; width: 100%; height: 100%; }
+  #avatarBar { display: flex; gap: 6px; align-items: center; padding: 6px 8px; background: rgba(10,14,12,.85); border-top: 1px solid #2a3d33; flex-wrap: wrap; }
+  #avatarBar button, #avatarBar select { background: #1a2a22; border: 1px solid #2a3d33; color: #e8e8e4; border-radius: 8px; padding: 5px 8px; font-size: 11px; cursor: pointer; width: auto; margin: 0; }
+  #avatarBar button.on { background: #e0a34a; border-color: #e0a34a; color: #1a1208; }
+  #avatarStatus { position: absolute; left: 0; right: 0; top: 40%; text-align: center; color: #cfd8d2; font-size: 12px; padding: 0 16px; pointer-events: none; }
+  #avatarClose { position: absolute; right: 6px; top: 6px; z-index: 2; background: rgba(10,14,12,.7); border: 1px solid #2a3d33; color: #fff; border-radius: 8px; padding: 3px 9px; cursor: pointer; width: auto; margin: 0; }
+  @media (max-width: 700px) {
+    #avatarPanel { left: 0; right: 0; top: 52px; width: auto; height: 36vh; border-radius: 0 0 14px 14px; }
+    body.avatar-open #messages { padding-top: calc(36vh + 14px); }
+  }
 </style>
 </head>
 <body>
@@ -285,6 +299,36 @@
         <label style="display:flex; align-items:center; gap:6px; font-size:12px; margin-top:6px; cursor:pointer;">
           <input type="checkbox" id="perchanceKeepTab" style="width:auto;"> Téléphone : garder l'onglet Perchance ouvert après la génération (réutilisé au message suivant)
         </label>
+        <details id="pOptions" style="margin-top:10px; border:1px solid #2a3d33; border-radius:8px; padding:8px 10px;">
+          <summary style="cursor:pointer; font-size:12px; color:#e0a34a;">⚙️ Prompt, seed et négatif (Perchance)</summary>
+          <div style="font-size:11px; color:#aaa; margin:8px 0 4px;">Seed</div>
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <select id="pSeedMode" style="font-size:11px; padding:5px 6px;">
+              <option value="char">Celle du personnage (🔒 du profil), sinon aléatoire</option>
+              <option value="random">Aléatoire à chaque message</option>
+              <option value="fixed">Fixe :</option>
+            </select>
+            <input type="number" id="pSeed" step="1" placeholder="seed" style="width:130px; font-size:12px;">
+            <button type="button" id="pSeedRoll" title="Tirer une seed au hasard" style="font-size:11px; padding:5px 10px; width:auto; margin:0;">🎲</button>
+          </div>
+          <div style="font-size:10px; color:#778; margin-top:3px;">Dernière seed utilisée : <b id="pSeedLast">—</b> <button type="button" id="pSeedKeep" style="font-size:10px; padding:3px 8px; width:auto; margin:0 0 0 6px;" title="Fixer cette seed pour retrouver le même rendu">🔒 la garder</button> — avec 2 images par message, la 2ᵉ a la seed + 1. La seed de chaque image est aussi affichée dans la visionneuse (🎲 pour la réutiliser).</div>
+          <div style="font-size:11px; color:#aaa; margin:10px 0 4px;">Texte envoyé à Perchance (cocher = inclus)</div>
+          <label style="display:flex; gap:6px; align-items:center; font-size:11px; cursor:pointer;"><input type="checkbox" id="pPrefixOn" style="width:auto;"> Préfixe</label>
+          <textarea id="pPrefix" rows="1" style="width:100%; font-size:11px;"></textarea>
+          <label style="display:flex; gap:6px; align-items:center; font-size:11px; cursor:pointer; margin-top:4px;"><input type="checkbox" id="pTagsOn" style="width:auto;"> Mots-clés fixes</label>
+          <textarea id="pTags" rows="1" style="width:100%; font-size:11px;"></textarea>
+          <label style="display:flex; gap:6px; align-items:center; font-size:11px; cursor:pointer; margin-top:4px;"><input type="checkbox" id="pSuffixOn" style="width:auto;"> Suffixe (style photo)</label>
+          <textarea id="pSuffix" rows="3" style="width:100%; font-size:11px;"></textarea>
+          <button type="button" id="pTextReset" style="font-size:10px; padding:4px 8px; width:auto; margin:2px 0 0;">↺ Remettre les textes par défaut</button>
+          <div style="font-size:11px; color:#aaa; margin:10px 0 4px;">Prompt négatif</div>
+          <label style="display:flex; gap:6px; align-items:center; font-size:11px; cursor:pointer;"><input type="checkbox" id="pNegOn" style="width:auto;"> Envoyer un prompt négatif</label>
+          <textarea id="pNeg" rows="2" style="width:100%; font-size:11px;"></textarea>
+          <div id="pNegChips" style="display:flex; gap:5px; flex-wrap:wrap; margin-top:4px;"></div>
+          <div style="display:flex; gap:8px; align-items:center; margin-top:10px;">
+            <label style="font-size:11px; color:#aaa;">Guidance (respect du prompt)</label>
+            <input type="number" id="pGuidance" min="1" max="20" step="0.5" style="width:80px; font-size:12px;">
+          </div>
+        </details>
       </div>
       <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:#ccc; text-transform:none; letter-spacing:normal; cursor:pointer;">
         <input type="checkbox" id="genHFSpace" style="width:auto;"> Space Hugging Face
@@ -423,6 +467,12 @@
       <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:#ccc; text-transform:none; letter-spacing:normal; cursor:pointer;">
         <input type="checkbox" id="ttsBrowser" style="width:auto;"> Voix du navigateur (gratuit, local)
       </label>
+      <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:#ccc; text-transform:none; letter-spacing:normal; cursor:pointer;">
+        <input type="checkbox" id="ttsLocal" style="width:auto;"> Voix locale Piper (hors ligne, gratuite, lèvres de l'avatar calées sur le son)
+      </label>
+      <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:#ccc; text-transform:none; letter-spacing:normal; cursor:pointer;">
+        <input type="checkbox" id="micLocal" style="width:auto;"> Dictée locale Whisper (hors ligne) au lieu de Groq
+      </label>
       <select id="ttsVoiceSelect" style="margin-left:22px; font-size:11px; padding:5px 8px;">
         <option value="">Automatique (meilleure voix dispo)</option>
       </select>
@@ -463,6 +513,17 @@
   <button id="startBtn">Démarrer la conversation</button>
 </div>
 
+<div id="avatarPanel" class="hidden">
+  <button id="avatarClose" type="button" title="Fermer l'avatar">✕</button>
+  <div id="avatarStage"><div id="avatarStatus"></div></div>
+  <div id="avatarBar">
+    <button type="button" data-view="corps">Corps</button>
+    <button type="button" data-view="buste" class="on">Buste</button>
+    <button type="button" data-view="visage">Visage</button>
+    <select id="avatarEmoSel" title="Tester une expression"><option value="">Expression…</option></select>
+    <button type="button" id="avatarTalk" title="Faire parler l'avatar (test de la voix et des lèvres)">▶ Parler</button>
+  </div>
+</div>
 <div id="personaEditor" class="hidden">
   <div class="pe-wrap">
     <div class="pe-head">
@@ -536,6 +597,7 @@
       <button id="lbNext" type="button">›</button>
       <button id="lbDownload" type="button" title="Télécharger">⬇</button>
       <button id="lbRef" type="button" title="Définir comme image de référence du personnage">⭐</button>
+      <button id="lbSeed" type="button" title="Utiliser la seed de cette image pour les prochaines images Perchance">🎲</button>
       <button id="lbCopy" type="button" title="Copier le prompt">📋</button>
       <button id="lbDelete" type="button" title="Supprimer de la galerie">🗑</button>
       <button id="lbClose" type="button">✕</button>
@@ -551,6 +613,7 @@
     <button id="sceneBtn" title="Fiche de scène : lieu, moment, tenue, ambiance (suivie automatiquement)">🎬</button>
     <button id="suggestBtn" title="Suggestions de réponse (générées par le modèle du chat)">💡</button>
     <button id="galleryBtn" title="Galerie des images générées">🖼️</button>
+    <button id="avatarBtn" title="Avatar 3D">🧍</button>
     <button id="resetBtn">↺ Vider</button>
     <button id="backBtn">⚙ Config</button>
   </div>
@@ -636,7 +699,11 @@ function lockMedia() {
       if (l.audio) { l.audio.pause(); l.audio.currentTime = 0; }
       delete activeLoops[id];
     });
-    Object.keys(activeMoans).forEach(id => stopMoanStyle(id));
+    if (moanState) {
+      clearTimeout(moanState.timer);
+      moanState.baseAudio.pause();
+      moanState = null;
+    }
     document.querySelectorAll('#loopButtons button').forEach(b => {
       b.style.background = '#1a2a22'; b.style.color = '#e8e8e4'; b.style.borderColor = '#2a3d33';
     });
@@ -695,6 +762,7 @@ let hordeAdv = { ...HORDE_ADV_DEFAULT };
 let hordeCatalog = HORDE_DEFAULT_MODELS.map(name => ({ name, count: null }));
 let ttsEleven = true;   // comportement historique : ElevenLabs actif par défaut
 let ttsBrowser = false;
+let ttsLocal = false;    // voix locale Piper (voix/voix-locale.js)
 let ttsVoiceName = '';
 let profileName = '';
 let sampling = {};
@@ -791,6 +859,7 @@ function readTtsFromForm() {
   return {
     eleven: document.getElementById('ttsEleven').checked,
     browser: document.getElementById('ttsBrowser').checked,
+    local: document.getElementById('ttsLocal').checked,
     voiceName: document.getElementById('ttsVoiceSelect').value
   };
 }
@@ -847,6 +916,7 @@ function fillFormFromProfile(name) {
   const ttsForm = p.tts || {};
   document.getElementById('ttsEleven').checked = ttsForm.eleven !== false;
   document.getElementById('ttsBrowser').checked = !!ttsForm.browser;
+  document.getElementById('ttsLocal').checked = !!ttsForm.local;
   document.getElementById('ttsVoiceSelect').value = ttsForm.voiceName || '';
   writeSamplingToForm(p.sampling);
 }
@@ -936,6 +1006,7 @@ function activateProfile(name, isSwitch) {
   const ttsCfg = p.tts || {};
   ttsEleven = ttsCfg.eleven !== false;
   ttsBrowser = !!ttsCfg.browser;
+  ttsLocal = !!ttsCfg.local;
   ttsVoiceName = ttsCfg.voiceName || '';
   sampling = p.sampling || {};
   history = p.history || [];
@@ -997,6 +1068,7 @@ document.getElementById('startBtn').addEventListener('click', () => {
     const ttsCfg = readTtsFromForm();
     ttsEleven = ttsCfg.eleven;
     ttsBrowser = ttsCfg.browser;
+    ttsLocal = !!ttsCfg.local;
     ttsVoiceName = ttsCfg.voiceName || '';
     sampling = readSamplingFromForm();
     history = [];
@@ -1090,7 +1162,6 @@ function buildMessages(userText, isInit) {
 const BG_BASE = "https://raw.githubusercontent.com/zacbov/IA/main/vfx/";
 
 const BG_MEDIA = [
-  // --- déjà présents ---
   { type: "video", src: BG_BASE + "2026-06-29_19-44-56_244_to-video.webm" },
   { type: "video", src: BG_BASE + "2026-07-28_15-59-44_709_edited%2824%29_to-video.webm" },
   { type: "video", src: BG_BASE + "2026-07-28_15-59-44_721_edited%286%29_to-video.webm" },
@@ -1105,73 +1176,7 @@ const BG_MEDIA = [
   { type: "video", src: BG_BASE + "download.webm" },
   { type: "video", src: BG_BASE + "download_1782471692890L714344.webm" },
   { type: "video", src: BG_BASE + "ricci_edited%2826%29_to-video.webm" },
-  { type: "video", src: BG_BASE + "ricci%C3%A9f_edited%2817%29_edited%284%29_to-video.webm" },
-
-  // --- nouveaux ---
-  { type: "video", src: BG_BASE + "tmpfyp3pnac.webm" },
-  { type: "video", src: BG_BASE + "output%20%282%29.webm" },
-  { type: "video", src: BG_BASE + "IMG_20260406_050205_edited_to-video.webm" },
-  { type: "video", src: BG_BASE + "image%20%286%29_edited_to-video.webm" },
-  { type: "video", src: BG_BASE + "df55133e-ea77-453e-a261-c3a52d95e0d7L8356262.webm" },
-  { type: "video", src: BG_BASE + "download%20%281%29L662202.webm" },
-  { type: "video", src: BG_BASE + "2026-08-05_16-25-47_193_edited%289%29_edited%281%29_to-video.webm" },
-  { type: "video", src: BG_BASE + "2026-06-05_10-50-39_675_to-video.webm" },
-  { type: "video", src: BG_BASE + "2026-06-05_10-50-38_627_to-video.webm" },
-  { type: "video", src: BG_BASE + "2026-0228_Vid_1014_swap_swap_to-video%281%29.webm" },
-  { type: "video", src: BG_BASE + "0h83dah8mckfxrun4zqyn_source.webm" },
-  { type: "video", src: BG_BASE + "grok-video-9efb8e4f-4390-4adb-a124-c53e1e52a382.webm" },
-  { type: "video", src: BG_BASE + "zacharybov_061f_1778387201547_5079_image_314472_outputL770390.webm" },
-  { type: "video", src: BG_BASE + "videoframe_375_swap_to-video.webm" },
-  { type: "video", src: BG_BASE + "video-cumshot-7e469853-5988-4571-a36b-2b9a7cec1797L3349296.webm" },
-  { type: "video", src: BG_BASE + "Screenshot_2026-04-09-20-47-23-042_com.twitter.android_edited_to-video.webm" },
-  { type: "video", src: BG_BASE + "Opera%20Instantan%C3%A9_2026-08-01_152816_www.instagram.com_edited-5_to-video.webm" },
-  { type: "video", src: BG_BASE + "Opera%20Instantan%C3%A9_2026-08-01_152528_www.instagram.com_edited-6_to-video.webm" },
-  { type: "video", src: BG_BASE + "image%20%2817%29_edited%2824%29_edited%284%29_edited%285%29_to-video.webm" },
-  { type: "video", src: BG_BASE + "image%20%2813%29_edited_to-video.webm" },
-  { type: "video", src: BG_BASE + "handjob_00018_swap_edited_edited%2815%29_swap_to-video.webm" },
-  { type: "video", src: BG_BASE + "Grok_00002_.webm" },
-  { type: "video", src: BG_BASE + "grok-video-718210ca-01c4-4c3c-9c3f-00e685ce0958%20%283%29.webm" },
-  { type: "video", src: BG_BASE + "grok-video-718210ca-01c4-4c3c-9c3f-00e685ce0958.webm" },
-  { type: "video", src: BG_BASE + "grok-video-879a975d-7d39-4cae-aa6c-9b7bdf7e6eac.webm" },
-  { type: "video", src: BG_BASE + "grok-video-b6f0c35d-25e2-422d-9374-b7f0e1462720.webm" },
-  { type: "video", src: BG_BASE + "grok-video-7934f3a8-4cd3-4f92-93e8-1daf1fd3f776.webm" },
-  { type: "video", src: BG_BASE + "grok-video-6c5c5d56-e622-418c-8d7b-68ce164e9c6c.webm" },
-  { type: "video", src: BG_BASE + "grok-video-317efdec-f616-476d-89e4-17abbff1e4f3%20%281%29.webm" },
-  { type: "video", src: BG_BASE + "grok-video-65ee5f65-725e-4441-bef5-0afe9ac036b2.webm" },
-  { type: "video", src: BG_BASE + "grok-video-655c23da-46aa-43ba-98e6-b7b559b1ccc4.webm" },
-  { type: "video", src: BG_BASE + "grok-video-5cd85c75-2d78-433f-81f2-6e4b5f70e39c_7899584198388280665.webm" },
-  { type: "video", src: BG_BASE + "grok-video-5cd85c75-2d78-433f-81f2-6e4b5f70e39c.webm" },
-  { type: "video", src: BG_BASE + "grok-video-5cd85c75-2d78-433f-81f2-6e4b5f70e39c%20%281%29.webm" },
-  { type: "video", src: BG_BASE + "grok-video-58fc0b57-930c-4864-88a4-0c2a4152db23.webm" },
-  { type: "video", src: BG_BASE + "grok-video-58c34c75-fcdc-444b-ba77-e80c68dd2260.webm" },
-  { type: "video", src: BG_BASE + "grok-video-2efb6a13-416b-44ac-bc8f-3c0d5b9d6bc5.webm" },
-  { type: "video", src: BG_BASE + "grok-video-2efb6a13-416b-44ac-bc8f-3c0d5b9d6bc5%20%281%29.webm" },
-  { type: "video", src: BG_BASE + "grok-video-2d87a29b-7140-4b72-8cb1-ae6d9dc6a12d.webm" },
-  { type: "video", src: BG_BASE + "grok-video-1696be15-be95-410b-995d-4bab7cd15cb0.webm" },
-  { type: "video", src: BG_BASE + "ComfyUI_00007__edited_to-video.webm" },
-  { type: "video", src: BG_BASE + "clipboard-image-1786001792948_to-video.webm" },
-  { type: "video", src: BG_BASE + "clipboard-image-1786001792948_to-video%281%29.webm" },
-  { type: "video", src: BG_BASE + "230914_UPIN_00001_swap_swap_to-video.webm" },
-  { type: "video", src: BG_BASE + "2026-06-15_20-02-27_634_edited%288%29_to-video.webm" },
-  { type: "video", src: BG_BASE + "1000089334_edited_to-videoL563181.webm" },
-  { type: "video", src: BG_BASE + "2026-06-15_20-02-28_673_to-videoL14346126.webm" },
-  { type: "video", src: BG_BASE + "zacharybov_061f_1779757582679_9889_ee443f74bcbe7c2a_image_726644_194a061d1ef2cd26_outputL1243092.webm" },
-  { type: "video", src: BG_BASE + "t%C3%A9l%C3%A9chargement_1779484953256L529375.webm" },
-  { type: "video", src: BG_BASE + "Screenshot_2026-03-15-05-57-23-127_com.twitter.android_edited_to-videoL11833942.webm" },
-  { type: "video", src: BG_BASE + "grok_image_xn2c65d_edited_edited_edited_to-videoL10985040.webm" },
-  { type: "video", src: BG_BASE + "zacharybov_061f_1779604776333_84774_image_671547_outputL1754525.webm" },
-  { type: "video", src: BG_BASE + "Screenshot_2026-06-24-01-35-39-386_com.twitter.android_edited_edited_to-videoL508724.webm" },
-  { type: "video", src: BG_BASE + "0fdc9950-6d51-11f1-adef-1b9c0fd98afe_edited%20%284%29_to-video_1782544452254L13553766.webm" },
-  { type: "video", src: BG_BASE + "Screenshot_2020-05-07-02-01-04-373_com.twitter.android_edited_to-videoL12305912.webm" },
-  { type: "video", src: BG_BASE + "video_Grok_00003_.webm" },
-  { type: "video", src: BG_BASE + "video145e0cbe-7131-4d29-b8dd-479561b36b39_1782159320910L733540.webm" },
-  { type: "video", src: BG_BASE + "download_1778387498385L466308.webm" },
-  { type: "video", src: BG_BASE + "video5d8da404-8d32-41a3-b074-f33809e838c1.webm" },
-  { type: "video", src: BG_BASE + "VeniceAI_foTFoFOWFcfFsC_0_edited%20%281%29_to-videoL9362448.webm" },
-  { type: "video", src: BG_BASE + "Screenshot_2026-05-01-07-52-29-812_com.android.chrome_edited_to-videoL12774111.webm" },
-  { type: "video", src: BG_BASE + "AQMFFA-vMEhJXEumTbD39z3RNBWhdWcSpJq4jIIkXH7-VjITMsiyWM9eijaF3upIh2d-DxTicPeESuvTVlhO7jAme7zdtbwYsXHGP2mJF60mKqRo2OLM40iH3E9uMd82.webm" },
-  { type: "video", src: BG_BASE + "grok-video-92d8c355-d812-44d0-beae-d868ac888cd0.webm" },
-  { type: "video", src: BG_BASE + "2026-06-05_10-50-38_778_edited_to-video.webm" }
+  { type: "video", src: BG_BASE + "ricci%C3%A9f_edited%2817%29_edited%284%29_to-video.webm" }
 ];
 
 // Change de vidéo toutes les 25 secondes
@@ -1245,9 +1250,12 @@ async function speakWithEleven(text) {
       <div style="font-size:12px; color:#aaa; margin-bottom:8px;">🔊 Voix générée (ElevenLabs)</div>
       <audio controls style="width:100%; max-width:380px; height:40px;"></audio>
     `;
-    audioDiv.querySelector("audio").src = audioUrl;
+    const audioEl = audioDiv.querySelector("audio");
+    audioEl.src = audioUrl;
     messagesEl.appendChild(audioDiv);
     messagesEl.scrollTop = messagesEl.scrollHeight;
+    const AV = avatarLive();
+    if (AV) await AV.sayAudio(audioEl, text);   // l'avatar parle : lecture automatique, lèvres suivant le son
   } catch (err) {
     console.error("Erreur génération voix (ElevenLabs):", err);
   }
@@ -1310,10 +1318,7 @@ async function speakQuotedText(botText) {
   const textsToSpeak = extractSpeakableTexts(botText);
   if (textsToSpeak.length === 0) return;
 
-  for (const text of textsToSpeak) {
-    if (ttsEleven) await speakWithEleven(text);
-    if (ttsBrowser) speakWithBrowser(text);
-  }
+  for (const text of textsToSpeak) await speakOne(text);
 }
 
 /* ========== MODULE AUDIO MULTI-BOUCLES + GÉMISSEMENTS ========== */
@@ -1328,108 +1333,65 @@ const LOOP_SOUNDS = [
     id: "clac",
     label: "Claquement",
     src: "https://raw.githubusercontent.com/zacbov/IA/main/vfx/flesh_against_flesh__1.mp3",
-    startMin: 0.10, startMax: 0.25, endMin: 0.65, endMax: 1.05
+    startMin: 0.10,
+    startMax: 0.25,
+    endMin: 0.65,
+    endMax: 1.05
   },
   {
     id: "moan",
     label: "Gémissements",
-    src: "https://raw.githubusercontent.com/zacbov/IA/main/vfx/fast-halete.mp3",
-    interruptions: [
-      "https://raw.githubusercontent.com/zacbov/IA/main/vfx/pleure2-encore.mp3",
-      "https://raw.githubusercontent.com/zacbov/IA/main/vfx/pleure-encule.mp3",
-      "https://raw.githubusercontent.com/zacbov/IA/main/vfx/pleure-chatte.mp3",
-      "https://raw.githubusercontent.com/zacbov/IA/main/vfx/pleure-jouir.mp3",
-      "https://raw.githubusercontent.com/zacbov/IA/main/vfx/pleurs.mp3",
-      "https://raw.githubusercontent.com/zacbov/IA/main/vfx/orgasm.mp3"
-    ],
-    minInterval: 4, maxInterval: 14
+    src: "https://raw.githubusercontent.com/zacbov/IA/main/vfx/Young_female_Bubbly__4.mp3"
   },
   {
     id: "moan2",
     label: "Gémissements 2",
-    src: "https://raw.githubusercontent.com/zacbov/IA/main/vfx/ah3-fast.mp3",
-    interruptions: [
-      "https://raw.githubusercontent.com/zacbov/IA/main/vfx/pleure2-encore.mp3",
-      "https://raw.githubusercontent.com/zacbov/IA/main/vfx/pleure-encule.mp3",
-      "https://raw.githubusercontent.com/zacbov/IA/main/vfx/pleure-chatte.mp3",
-      "https://raw.githubusercontent.com/zacbov/IA/main/vfx/pleure-jouir.mp3",
-      "https://raw.githubusercontent.com/zacbov/IA/main/vfx/pleurs.mp3",
-      "https://raw.githubusercontent.com/zacbov/IA/main/vfx/orgasm.mp3"
-    ],
-    minInterval: 3, maxInterval: 12
+    src: "https://raw.githubusercontent.com/zacbov/IA/main/vfx/Young_female_Bubbly__3.mp3"
   }
 ];
 
 const MOAN_CONFIG = {
-  id: "moanPlus",
-  label: "Gémissements +",
   base: "https://raw.githubusercontent.com/zacbov/IA/main/vfx/moan-long.mp3",
   interruptions: [
-    "https://raw.githubusercontent.com/zacbov/IA/main/vfx/pleurs.mp3",
-    "https://raw.githubusercontent.com/zacbov/IA/main/vfx/pleure-encule.mp3",
+    "https://raw.githubusercontent.com/zacbov/IA/main/vfx/defonce.mp3",
+    "https://raw.githubusercontent.com/zacbov/IA/main/vfx/suce.mp3",
     "https://raw.githubusercontent.com/zacbov/IA/main/vfx/plusfort.mp3",
     "https://raw.githubusercontent.com/zacbov/IA/main/vfx/oui.mp3",
     "https://raw.githubusercontent.com/zacbov/IA/main/vfx/ohouiencore.mp3",
-    "https://raw.githubusercontent.com/zacbov/IA/main/vfx/pleure-jouir.mp3",
-    "https://raw.githubusercontent.com/zacbov/IA/main/vfx/pleure2-encore.mp3",
+    "https://raw.githubusercontent.com/zacbov/IA/main/vfx/baisemoi.mp3",
+    "https://raw.githubusercontent.com/zacbov/IA/main/vfx/enculemoi.mp3",
     "https://raw.githubusercontent.com/zacbov/IA/main/vfx/han-continue.mp3",
     "https://raw.githubusercontent.com/zacbov/IA/main/vfx/moan-long.mp3",
-    "https://raw.githubusercontent.com/zacbov/IA/main/vfx/orgasm.mp3",
+    "https://raw.githubusercontent.com/zacbov/IA/main/vfx/defoncemoi.mp3",
     "https://raw.githubusercontent.com/zacbov/IA/main/vfx/oui-top2.mp3",
-    "https://raw.githubusercontent.com/zacbov/IA/main/vfx/pleure2-oui.mp3",
-    "https://raw.githubusercontent.com/zacbov/IA/main/vfx/pleure-oui.mp3",
+    "https://raw.githubusercontent.com/zacbov/IA/main/vfx/puai-encore2.mp3",
+    "https://raw.githubusercontent.com/zacbov/IA/main/vfx/putain-encore.mp3",
     "https://raw.githubusercontent.com/zacbov/IA/main/vfx/oui-top.mp3",
-    "https://raw.githubusercontent.com/zacbov/IA/main/vfx/pleure-chatte.mp3",
+    "https://raw.githubusercontent.com/zacbov/IA/main/vfx/encore.mp3",
     "https://raw.githubusercontent.com/zacbov/IA/main/vfx/jouir-top.mp3",
     "https://raw.githubusercontent.com/zacbov/IA/main/vfx/plusprofond.mp3",
     "https://raw.githubusercontent.com/zacbov/IA/main/vfx/vasybaise.mp3",
     "https://raw.githubusercontent.com/zacbov/IA/main/vfx/coninue.mp3",
     "https://raw.githubusercontent.com/zacbov/IA/main/vfx/jouir.mp3"
   ],
-  minInterval: 2, maxInterval: 10
-};
-
-/* ----- Bouton Gag : chaîne aléatoire + respire de temps en temps ----- */
-const GAG_CONFIG = {
-  id: "gag",
-  label: "Gag",
-  pool: [
-    ...Array.from({ length: 22 }, (_, i) =>
-      "https://raw.githubusercontent.com/zacbov/IA/main/vfx/gag" + (i + 1) + ".mp3"
-    ),
-    "https://raw.githubusercontent.com/zacbov/IA/main/vfx/fastgag.mp3",
-    "https://raw.githubusercontent.com/zacbov/IA/main/vfx/fastgag2.mp3"
-  ],
-  interruptions: [
-    "https://raw.githubusercontent.com/zacbov/IA/main/vfx/resprire-joui.mp3",
-    "https://raw.githubusercontent.com/zacbov/IA/main/vfx/respire-continue.mp3",
-    "https://raw.githubusercontent.com/zacbov/IA/main/vfx/respire-baisemagorge.mp3",
-    "https://raw.githubusercontent.com/zacbov/IA/main/vfx/respireshock.mp3",
-    "https://raw.githubusercontent.com/zacbov/IA/main/vfx/respireshock2.mp3",
-    "https://raw.githubusercontent.com/zacbov/IA/main/vfx/respireshock3.mp3"
-  ],
-  minInterval: 5,
-  maxInterval: 16
+  minInterval: 2,
+  maxInterval: 10
 };
 
 const activeLoops = {};
-const activeMoans = {};
-let masterVolume = 1.0;
+let moanState = null;
+let masterVolume = 1.0; // 0 à 1, piloté par le curseur #masterVolume
 
 function applyMasterVolumeLive() {
   Object.values(activeLoops).forEach(loop => {
     if (loop.audio) loop.audio.volume = (loop.baseVolume ?? 0.7) * masterVolume;
   });
-  Object.values(activeMoans).forEach(st => {
-    if (!st.baseAudio) return;
-    // gag : volume de base 0.7, moan : 0.65
-    const normal = st.kind === "gag" ? 1.7 : 0.65;
-    const ducked = st.kind === "gag" ? 0.1 : 0.25;
-    st.baseAudio.volume = (st.ducking ? ducked : normal) * masterVolume;
-  });
+  if (moanState && moanState.baseAudio) {
+    moanState.baseAudio.volume = (moanState.ducking ? 0.25 : 0.65) * masterVolume;
+  }
 }
 
-document.getElementById("masterVolume")?.addEventListener("input", (e) => {
+document.getElementById('masterVolume')?.addEventListener('input', (e) => {
   masterVolume = Number(e.target.value) / 100;
   applyMasterVolumeLive();
 });
@@ -1438,142 +1400,14 @@ function randomBetween(min, max) {
   return min + Math.random() * (max - min);
 }
 
-function stopMoanStyle(id, btn) {
-  const st = activeMoans[id];
-  if (!st) return;
-  clearTimeout(st.timer);
-  if (st.onEnded) {
-    try { st.baseAudio.removeEventListener("ended", st.onEnded); } catch (e) {}
-  }
-  st.baseAudio.pause();
-  st.baseAudio.currentTime = 0;
-  delete activeMoans[id];
-  if (btn) {
-    btn.style.background = "#1a2a22";
-    btn.style.color = "#e8e8e4";
-    btn.style.borderColor = "#2a3d33";
-  }
-}
-
-function startMoanStyle(cfg, btn) {
-  const id = cfg.id;
-  if (activeMoans[id]) { stopMoanStyle(id, btn); return; }
-  if (!requireMedia()) return;
-  const baseSrc = cfg.base || cfg.src;
-  if (!baseSrc) { alert("Aucun fichier audio de base"); return; }
-
-  const interruptions = (cfg.interruptions || []).filter(Boolean);
-  const minI = cfg.minInterval ?? 3;
-  const maxI = cfg.maxInterval ?? 12;
-
-  const baseAudio = new Audio(baseSrc);
-  baseAudio.loop = true;
-  baseAudio.volume = 0.65 * masterVolume;
-  baseAudio.play().catch(console.error);
-
-  const scheduleNext = () => {
-    const st = activeMoans[id];
-    if (!st) return;
-    st.timer = setTimeout(() => {
-      if (!mediaUnlocked || !activeMoans[id] || !interruptions.length) {
-        if (activeMoans[id]) scheduleNext();
-        return;
-      }
-      const interrupt = new Audio(interruptions[Math.floor(Math.random() * interruptions.length)]);
-      interrupt.volume = 0.85 * masterVolume;
-      st.ducking = true;
-      baseAudio.volume = 0.25 * masterVolume;
-      interrupt.play().catch(console.error);
-      interrupt.addEventListener("ended", () => {
-        if (!activeMoans[id]) return;
-        st.ducking = false;
-        baseAudio.volume = 0.65 * masterVolume;
-        scheduleNext();
-      });
-    }, randomBetween(minI, maxI) * 1000);
-  };
-
-  activeMoans[id] = { baseAudio, timer: null, ducking: false, kind: "moan" };
-  scheduleNext();
-  btn.style.background = "#e0a34a";
-  btn.style.color = "#1a1208";
-  btn.style.borderColor = "#e0a34a";
-}
-
-/* ----- Gag : enchaîne des clips aléatoires, respire de temps en temps ----- */
-function startGagStyle(btn) {
-  const id = GAG_CONFIG.id;
-  if (activeMoans[id]) { stopMoanStyle(id, btn); return; }
-  if (!requireMedia()) return;
-
-  const pool = GAG_CONFIG.pool.filter(Boolean);
-  const interruptions = GAG_CONFIG.interruptions.filter(Boolean);
-  if (!pool.length) { alert("Aucun fichier gag"); return; }
-
-  let lastSrc = "";
-  const pick = (list) => {
-    if (list.length === 1) return list[0];
-    let s;
-    do { s = list[Math.floor(Math.random() * list.length)]; }
-    while (s === lastSrc && list.length > 1);
-    lastSrc = s;
-    return s;
-  };
-
-  const baseAudio = new Audio();
-  baseAudio.volume = 0.7 * masterVolume;
-
-  const playNextGag = () => {
-    if (!activeMoans[id]) return;
-    baseAudio.src = pick(pool);
-    baseAudio.play().catch(console.error);
-  };
-
-  const onEnded = () => {
-    if (!activeMoans[id] || activeMoans[id].ducking) return;
-    playNextGag();
-  };
-  baseAudio.addEventListener("ended", onEnded);
-
-  const scheduleInterrupt = () => {
-    const st = activeMoans[id];
-    if (!st || !interruptions.length) return;
-    st.timer = setTimeout(() => {
-      if (!mediaUnlocked || !activeMoans[id]) return;
-      const interrupt = new Audio(pick(interruptions));
-      interrupt.volume = 0.3 * masterVolume;
-      st.ducking = true;
-      baseAudio.volume = 1.0 * masterVolume;
-      interrupt.play().catch(console.error);
-      interrupt.addEventListener("ended", () => {
-        if (!activeMoans[id]) return;
-        st.ducking = false;
-        baseAudio.volume = 1.0 * masterVolume;
-        if (baseAudio.paused || baseAudio.ended) playNextGag();
-        scheduleInterrupt();
-      });
-    }, randomBetween(GAG_CONFIG.minInterval, GAG_CONFIG.maxInterval) * 1000);
-  };
-
-  activeMoans[id] = { baseAudio, timer: null, ducking: false, onEnded, kind: "gag" };
-  playNextGag();
-  scheduleInterrupt();
-
-  btn.style.background = "#e0a34a";
-  btn.style.color = "#1a1208";
-  btn.style.borderColor = "#e0a34a";
-}
-
 function createLoopButton(sound) {
   const btn = document.createElement("button");
   btn.textContent = sound.label;
   btn.dataset.id = sound.id;
-  btn.style.cssText = `background:#1a2a22;border:1px solid #2a3d33;color:#e8e8e4;border-radius:6px;padding:6px 12px;font-size:12px;cursor:pointer;`;
-
-  if (sound.interruptions && sound.interruptions.length) {
-    btn.addEventListener("click", () => startMoanStyle(sound, btn));
-    return btn;
-  }
+  btn.style.cssText = `
+    background:#1a2a22; border:1px solid #2a3d33; color:#e8e8e4;
+    border-radius:6px; padding:6px 12px; font-size:12px; cursor:pointer;
+  `;
 
   btn.addEventListener("click", () => {
     if (activeLoops[sound.id]) {
@@ -1587,8 +1421,13 @@ function createLoopButton(sound) {
       btn.style.borderColor = "#2a3d33";
       return;
     }
+
     if (!requireMedia()) return;
-    if (!sound.src) { alert("Aucun fichier audio défini"); return; }
+
+    if (!sound.src) {
+      alert("Aucun fichier audio défini");
+      return;
+    }
 
     const audio = new Audio(sound.src);
     const baseVolume = sound.baseVolume ?? 0.7;
@@ -1596,7 +1435,9 @@ function createLoopButton(sound) {
     const hasRange = sound.startMin !== undefined && sound.endMin !== undefined;
 
     if (hasRange) {
-      let currentStart, currentEnd;
+      let currentStart = randomBetween(sound.startMin, sound.startMax);
+      let currentEnd = randomBetween(sound.endMin, sound.endMax);
+
       const playNext = () => {
         currentStart = randomBetween(sound.startMin, sound.startMax);
         currentEnd = randomBetween(sound.endMin, sound.endMax);
@@ -1604,7 +1445,11 @@ function createLoopButton(sound) {
         audio.currentTime = currentStart;
         audio.play().catch(console.error);
       };
-      const timer = setInterval(() => { if (audio.currentTime >= currentEnd) playNext(); }, 25);
+
+      const timer = setInterval(() => {
+        if (audio.currentTime >= currentEnd) playNext();
+      }, 25);
+
       audio.addEventListener("ended", playNext);
       playNext();
       activeLoops[sound.id] = { audio, timer, baseVolume };
@@ -1613,36 +1458,81 @@ function createLoopButton(sound) {
       audio.play().catch(console.error);
       activeLoops[sound.id] = { audio, timer: null, baseVolume };
     }
+
     btn.style.background = "#e0a34a";
     btn.style.color = "#1a1208";
     btn.style.borderColor = "#e0a34a";
   });
+
   return btn;
 }
 
 function createMoanButton() {
   const btn = document.createElement("button");
-  btn.textContent = MOAN_CONFIG.label || "Gémissements +";
-  btn.style.cssText = `background:#1a2a22;border:1px solid #2a3d33;color:#e8e8e4;border-radius:6px;padding:6px 12px;font-size:12px;cursor:pointer;`;
-  btn.addEventListener("click", () => startMoanStyle(MOAN_CONFIG, btn));
-  return btn;
-}
+  btn.textContent = "Gémissements +";
+  btn.style.cssText = `
+    background:#1a2a22; border:1px solid #2a3d33; color:#e8e8e4;
+    border-radius:6px; padding:6px 12px; font-size:12px; cursor:pointer;
+  `;
 
-function createGagButton() {
-  const btn = document.createElement("button");
-  btn.textContent = GAG_CONFIG.label;
-  btn.dataset.id = GAG_CONFIG.id;
-  btn.style.cssText = `background:#1a2a22;border:1px solid #2a3d33;color:#e8e8e4;border-radius:6px;padding:6px 12px;font-size:12px;cursor:pointer;`;
-  btn.addEventListener("click", () => startGagStyle(btn));
+  btn.addEventListener("click", () => {
+    if (moanState) {
+      clearTimeout(moanState.timer);
+      moanState.baseAudio.pause();
+      moanState.baseAudio.currentTime = 0;
+      moanState = null;
+      btn.style.background = "#1a2a22";
+      btn.style.color = "#e8e8e4";
+      btn.style.borderColor = "#2a3d33";
+      return;
+    }
+
+    if (!requireMedia()) return;
+
+    const baseAudio = new Audio(MOAN_CONFIG.base);
+    baseAudio.loop = true;
+    baseAudio.volume = 0.65 * masterVolume;
+    baseAudio.play().catch(console.error);
+
+    const scheduleNext = () => {
+      const delay = randomBetween(MOAN_CONFIG.minInterval, MOAN_CONFIG.maxInterval) * 1000;
+      moanState.timer = setTimeout(() => {
+        if (!mediaUnlocked || !moanState) return;
+        const randomSrc = MOAN_CONFIG.interruptions[
+          Math.floor(Math.random() * MOAN_CONFIG.interruptions.length)
+        ];
+        const interrupt = new Audio(randomSrc);
+        interrupt.volume = 0.85 * masterVolume;
+        moanState.ducking = true;
+        baseAudio.volume = 0.25 * masterVolume;
+        interrupt.play().catch(console.error);
+        interrupt.addEventListener("ended", () => {
+          moanState.ducking = false;
+          baseAudio.volume = 0.65 * masterVolume;
+          scheduleNext();
+        });
+      }, delay);
+    };
+
+    moanState = { baseAudio, timer: null, ducking: false };
+    scheduleNext();
+
+    btn.style.background = "#e0a34a";
+    btn.style.color = "#1a1208";
+    btn.style.borderColor = "#e0a34a";
+  });
+
   return btn;
 }
 
 function initAudioLooper() {
   const container = document.getElementById("loopButtons");
   if (!container) return;
-  LOOP_SOUNDS.forEach(sound => container.appendChild(createLoopButton(sound)));
+
+  LOOP_SOUNDS.forEach(sound => {
+    container.appendChild(createLoopButton(sound));
+  });
   container.appendChild(createMoanButton());
-  container.appendChild(createGagButton());   // ← bouton Gag ici
 
   document.getElementById("stopAllLoops")?.addEventListener("click", () => {
     Object.values(activeLoops).forEach(loop => {
@@ -1650,7 +1540,13 @@ function initAudioLooper() {
       loop.audio.pause();
     });
     Object.keys(activeLoops).forEach(k => delete activeLoops[k]);
-    Object.keys(activeMoans).forEach(id => stopMoanStyle(id));
+
+    if (moanState) {
+      clearTimeout(moanState.timer);
+      moanState.baseAudio.pause();
+      moanState = null;
+    }
+
     document.querySelectorAll("#loopButtons button").forEach(btn => {
       btn.style.background = "#1a2a22";
       btn.style.color = "#e8e8e4";
@@ -1678,8 +1574,8 @@ const peO = (...pairs) => pairs.map(p => Array.isArray(p) ? p : [p, p]);
 const PE_SECTIONS = [
   { title: '1. Identité', fields: [
     { id: 'prefix', label: 'Accroche', none: false, opts: peO(['A casual real-life photograph. A casual photo of', 'Photo réelle décontractée'], ['A realistic portrait of', 'Portrait réaliste'], ['A raw candid photo of', 'Photo brute sur le vif']) },
-    { id: 'gender', label: 'Sujet', none: false, opts: peO(['a woman', 'Une femme'], ['two woman', 'Deux femmes'], ['a futanari woman', 'Futa']) },
-    { id: 'age', label: 'Âge (adulte)', opts: peO(['young adult', 'Jeune adulte (19-25)'], ['mid-20s', 'Mi-vingtaine'], ['late 20s', 'Fin de vingtaine'], ['mature', 'Mature (30s)'], ['childish', 'childish']) },
+    { id: 'gender', label: 'Sujet', none: false, opts: peO(['a woman', 'Une femme'], ['a person', 'Une personne']) },
+    { id: 'age', label: 'Âge (adulte)', opts: peO(['young adult', 'Jeune adulte (19-25)'], ['mid-20s', 'Mi-vingtaine'], ['late 20s', 'Fin de vingtaine'], ['mature', 'Mature (30s)'], ['MILF', 'MILF']) },
     { id: 'ethnicity', label: 'Ethnie / Origine', opts: peO(['Peruvian', 'Péruvienne / Quechua'], ['Native American', 'Native Américaine / Navajo'], ['French', 'Française'], ['Mediterranean', 'Méditerranéenne'], ['East Asian', 'Est-Asiatique'], ['South Asian', 'Sud-Asiatique'], ['Hispanic', 'Hispanique'], ['Nordic', 'Nordique'], ['Spanish', 'Espagnole']) },
     { id: 'style-subculture', label: 'Style / Sous-culture', opts: peO(['punk aesthetic', 'Punk'], ['goth aesthetic', 'Gothique'], ['chicano lifestyle style', 'Chicano'], ['streetwear fashion', 'Streetwear'], ['vintage bohemian', 'Bohème / Vintage']) }
   ] },
@@ -1701,7 +1597,7 @@ const PE_SECTIONS = [
     { id: 'face-shape', label: 'Forme du visage', opts: peO(['oval face', 'Ovale'], ['round face', 'Rond'], ['square face', 'Carré'], ['heart-shaped face', 'Cœur'], ['diamond-shaped face', 'Losange'], ['chiseled face', 'Ciselé'], ['chubby face', 'Joufflu'], ['soft soft-contoured round face', 'Rond doux']) },
     { id: 'cheeks', label: 'Joues', opts: peO(['high prominent cheekbones', 'Pommettes hautes'], ['plump rosy cheeks', 'Joues rebondies'], ['hollow cheeks', 'Joues creuses']) },
     { id: 'eyes', label: 'Yeux', opts: peO(['almond-shaped eyes', 'Amande'], ['hooded eyes', 'Paupières tombantes'], ['round wide-awake eyes', 'Ronds'], ['deep-set piercing eyes', 'Enfoncés'], ['doe-like soft eyes', 'Regard de biche'], ['monolid eyes', 'Monolid'], ['big blue eyes', 'Grands yeux bleus']) },
-    { id: 'brows', label: 'Sourcils', opts: peO(['arched eyebrows', 'Arqués'], ['straight horizontal eyebrows', 'Droits'], ['eyebrow slit', 'Rasoir'], ['bushy thick eyebrows', 'Broussailleux'], ['thin pencil-thin eyebrows', 'Fins'], ['feathery fluffy eyebrows', 'Aériens']) },
+    { id: 'brows', label: 'Sourcils', opts: peO(['arched eyebrows', 'Arqués'], ['straight horizontal eyebrows', 'Droits'], ['bushy thick eyebrows', 'Broussailleux'], ['thin pencil-thin eyebrows', 'Fins'], ['feathery fluffy eyebrows', 'Aériens']) },
     { id: 'eye-makeup', label: 'Maquillage des yeux', opts: peO(['winged eyeliner', 'Eyeliner winged'], ['cat eyes makeup', 'Cat eyes'], ['smudged smoky eye makeup', 'Smoky estompé']) },
     { id: 'lashes', label: 'Cils', opts: peO(['long curled eyelashes', 'Longs recourbés'], ['thick dense dark eyelashes', 'Épais sombres'], ['sparse delicate eyelashes', 'Clairsemés'], ['voluminous sweeping eyelashes', 'Volumineux'], ['thick mascara-coated lashes with individual spikes', 'Épais au mascara, mèches en pics'], ['dramatic fluffy volumized lashes', 'Volumineux et duveteux'], ['long false lash extensions, dense and curled', 'Faux cils longs, denses et recourbés'], ['wispy spiky lashes', 'Effilés en pointes'], ['heavy clumped mascara lashes', 'Lourds de mascara, en paquets'], ['doll-like lashes with volume on upper and lower lids', 'De poupée, haut et bas']) },
     { id: 'nose', label: 'Nez', opts: peO(['button nose', 'Bouton'], ['aquiline hawk nose', 'Aquilin'], ['straight prominent Greek nose', 'Grec'], ['bulbous wide nose', 'Bulbeux'], ['small snub nose', 'Petit'], ['small nose', 'Small nose']) },
@@ -1713,172 +1609,51 @@ const PE_SECTIONS = [
     { id: 'face-art', label: 'Peinture / tatouages tribaux', ethnicOnly: true, opts: peO(['traditional face painting, thick line painting', 'Peinture faciale traditionnelle'], ['intricate Native American tribal tattoos', 'Tatouages tribaux Native American'], ['intricate tribal tattoos on arms, shoulders and lower belly', 'Tatouages bras/épaules/ventre']) }
   ] },
   { title: '5. Cheveux, tenue & scène', fields: [
-    { id: 'hair-texture', label: 'Texture / coupe', opts: peO(['straight sleek hair', 'Raides'], ['wavy textured hair', 'Ondulés'], ['curly voluminous hair', 'Bouclés'], ['long thick wavy hair with bangs', 'Longs + frange'], ['ponytail', 'Queue de cheval'], ['messy bun', 'Chignon'], ['wet hair', 'Mouillés'], ['braids', 'Tresses']) },
-    { id: 'hair-color', label: 'Couleur', opts: peO(['jet-black', 'Noir jais'], ['deep dark brown', 'Brun'], ['honey blonde', 'Blond miel'], ['striking platinum blonde', 'Platine'], ['vibrant auburn red', 'Roux auburn'], ['pastel pink hue', 'Rose pastel']) },
-
-    { id: 'outfit-mode', label: 'Mode de tenue', opts: peO(
-      ['completely nude', 'Complètement nue'],
-      ['wearing only panties', 'Seulement culotte'],
-      ['wearing lingerie', 'Lingerie'],
-      ['wearing sheer lingerie', 'Lingerie transparente'],
-      ['wearing micro bikini', 'Micro bikini'],
-      ['wearing open robe', 'Peignoir ouvert'],
-      ['wearing ripped clothes', 'Vêtements déchirés'],
-      ['wearing a full outfit', 'Tenue complète']
-    )},
-    { id: 'outfit-color', label: 'Couleur principale', opts: peO(
-      ['beige','Beige'],['black','Noir'],['blue','Bleu'],['brown','Marron'],['burgundy','Bordeaux'],
-      ['cream','Crème'],['gold','Doré'],['green','Vert'],['grey','Gris'],['ivory','Ivoire'],
-      ['navy','Marine'],['olive','Olive'],['orange','Orange'],['pink','Rose'],['purple','Violet'],
-      ['red','Rouge'],['silver','Argenté'],['white','Blanc'],['yellow','Jaune']
-    )},
-    { id: 'outfit-material', label: 'Matière / Style', opts: peO(
-      ['chiffon','Mousseline'],['denim','Denim'],['floral','Floral'],['lace','Dentelle'],
-      ['leather','Cuir'],['mesh','Résille'],['satin','Satin'],['silk','Soie'],['velvet','Velours'],
-      ['sheer','Transparent'],['ripped','Déchiré'],['knit','Maille'],['tulle','Tulle']
-    )},
-    { id: 'outfit-top', label: 'Haut', opts: peO(
-      ['blouse','Chemisier'],['camisole','Caraco'],['shirt','Chemise'],['sweater','Pull'],
-      ['hoodie','Sweat'],['corset','Corset'],['bra','Soutien-gorge'],['crop top','Crop top'],['tank top','Débardeur']
-    )},
-    { id: 'outfit-outer', label: 'Veste / Manteau', opts: peO(
-      ['cardigan','Cardigan'],['coat','Manteau'],['jacket','Veste'],['robe','Peignoir'],
-      ['blazer','Blazer'],['denim jacket','Veste jean'],['leather jacket','Perfecto']
-    )},
-    { id: 'outfit-bottom', label: 'Bas', opts: peO(
-      ['skirt','Jupe'],['mini skirt','Mini jupe'],['midi skirt','Jupe midi'],['shorts','Short'],
-      ['pants','Pantalon'],['jeans','Jean'],['leggings','Legging']
-    )},
-    { id: 'outfit-dress', label: 'Robe / Une pièce', opts: peO(
-      ['dress','Robe'],['mini dress','Mini robe'],['midi dress','Robe midi'],['maxi dress','Robe longue'],
-      ['slip dress','Nuisette'],['corset dress','Robe corset'],['swimsuit','Maillot'],['bikini','Bikini'],['micro bikini','Micro bikini']
-    )},
-    { id: 'outfit-legs', label: 'Bas / Collants', opts: peO(
-      ['socks','Chaussettes'],['thigh-high socks','Chaussettes hautes'],['tights','Collants'],
-      ['stockings','Bas'],['garter belt','Porte-jarretelles'],['fishnet stockings','Bas résille'],['frill stockings','Collants Sexy'],['bare legs','Jambes nues']
-    )},
-    { id: 'outfit-shoes', label: 'Chaussures', opts: peO(
-      ['sneakers','Baskets'],['boots','Bottes'],['high heels','Talons hauts'],['hight military boots','Bottes Goth'],
-      ['sandals','Sandales'],['platform heels','Talons plateforme'],['barefoot','Pieds nus']
-    )},
-    { id: 'outfit-acc', label: 'Accessoires', opts: peO(
-      ['choker','Tour de cou'],['necklace','Collier'],['earrings','Boucles d\'oreilles'],
-      ['spike choker','Collier à piques'],['hat','Chapeau'],['satin gloves','Gants'],['scarf','Écharpe'],['sunglasses','Lunettes soleil']
-    )},
-
-    { id: 'jewelry', label: 'Bijoux (Navajo)', ethnicOnly: true, opts: peO(
-      ['gleaming traditional Navajo silver and turquoise squash blossom necklace and matching earrings', 'Collier Navajo turquoise'],
-      ['traditional Navajo silver and turquoise jewelry', 'Bijoux Navajo']
-    )},
-    { id: 'position', label: 'Position (scène)', opts: peO(
-      ['missionary','Missionnaire'],['doggy style','Levrette'],['cowgirl','Cowgirl'],['reverse cowgirl','Reverse cowgirl'],
-      ['legs spread','Jambes écartées'],['on all fours','À quatre pattes'],['lying on back','Allongée'],['kneeling','À genoux']
-    )},
-    { id: 'location', label: 'Lieu (scène)', opts: peO(
-      ['she lays on a traditional victorian bed','Lit victorien'],
-      ['inside a dimly lit wooden hogan in the deep forest','Hogan en bois'],
-      ['on a traditional woven rug','Tapis tissé'],
-      ['in a modern bedroom','Chambre moderne']
-    )}
-  ]},
+    { id: 'hair-texture', label: 'Texture / coupe', opts: peO(['straight sleek hair', 'Raides'], ['wavy textured hair', 'Ondulés'], ['curly voluminous hair', 'Bouclés'], ['long thick wavy hair with bangs', 'Longs ondulés + frange'], ['long flowing thick hair', 'Très longs'], ['ponytail', 'Queue de cheval'], ['high ponytail', 'Queue de cheval haute'], ['bangs', 'Frange'], ['side bangs', 'Frange latérale'], ['messy bun', 'Chignon décoiffé'], ['wet hair', 'Mouillés'], ['short textured pixie cut', 'Pixie'], ['long hair tied back with bangs', 'Frange + longs cheveux attachés'], ['braids', 'Tresses'], ['double ponytails', 'Double queue de cheval']) },
+    { id: 'hair-color', label: 'Couleur', opts: peO(['jet-black', 'Noir jais'], ['deep dark brown', 'Brun'], ['honey blonde', 'Blond miel'], ['striking platinum blonde', 'Platine'], ['vibrant auburn red', 'Roux auburn'], ['long vibrant black hair', 'Noir vibrant'], ['silver gray', 'Gris'], ['pastel pink hue', 'Rose pastel']) },
+    { id: 'outfit', label: 'Tenue (scène)', opts: peO(['completely nude', 'Complètement nue'], ['wearing white lingerie', 'Lingerie blanche'], ['wearing lingerie', 'Lingerie'], ['wearing sheer lingerie', 'Lingerie transparente'], ['wearing long victorian black dress', 'Robe victorienne noire'], ['wearing only panties', 'Seulement culotte'], ['wearing open robe', 'Peignoir ouvert'], ['wearing stockings and garter', 'Bas + porte-jarretelles'], ['wearing micro bikini', 'Micro bikini'], ['wearing ripped clothes', 'Vêtements déchirés'], ['wearing black neck choker', 'Tour de cou noir']) },
+    { id: 'jewelry', label: 'Bijoux (turquoise / Navajo)', ethnicOnly: true, opts: peO(['gleaming traditional Navajo silver and turquoise squash blossom necklace and matching earrings', 'Collier Navajo argent & turquoise'], ['traditional Navajo silver and turquoise jewelry', 'Bijoux Navajo']) },
+    { id: 'position', label: 'Position (scène)', opts: peO(['missionary', 'Missionnaire'], ['doggy style', 'Levrette'], ['cowgirl', 'Cowgirl'], ['reverse cowgirl', 'Reverse cowgirl'], ['standing doggy', 'Levrette debout'], ['legs spread', 'Jambes écartées'], ['on all fours', 'À quatre pattes'], ['lying on back', 'Allongée sur le dos'], ['kneeling', 'À genoux'], ['ballerina sex position, one leg completely up and spread', 'Position ballerine'], ['squatting over a man', 'Accroupie'], ['on her back, legs spread wide and held up next to her head', 'Jambes relevées'], ['legs tied up with wrists up', 'Jambes et poignets attachés']) },
+    { id: 'location', label: 'Lieu (scène)', opts: peO(['she lays on a traditional victorian bed', 'Lit victorien'], ['inside a dimly lit wooden hogan in the deep forest', 'Hogan en bois'], ['on a traditional woven rug', 'Tapis tissé']) }
+  ] },
   { title: '6. Peau & imperfections', fields: [
-    { id: 'skin-blemish', label: 'Imperfections', opts: peO(
-      ['prominent organic freckles scattered across the nose and cheeks','Taches de rousseur'],
-      ['actual freckles across nose and cheeks','Freckles réalistes'],
-      ['pale freckled skin','Peau pâle frecklée'],
-      ['visible enlarged skin pores and real oily skin texture','Pores dilatés'],
-      ['noticeable acne blemishes, pores, and natural light redness','Acné']
-    )},
-    { id: 'skin-marks', label: 'Signes & charme', opts: peO(
-      ['a small dark hyper-realistic beauty mark near the upper lip','Grain de beauté'],
-      ['deep natural dimples on the cheeks when smiling','Fossettes'],
-      ["subtle crow's feet wrinkles and fine lines around the eyes",'Rides patte d\'oie'],
-      ['pronounced tired dark circles under the eyes','Cernes']
-    )}
-  ]}
+    { id: 'skin-blemish', label: 'Imperfections', opts: peO(['prominent organic freckles scattered across the nose and cheeks', 'Taches de rousseur'], ['actual freckles across nose and cheeks', 'Freckles réalistes'], ['pale freckled skin', 'Peau pâle frecklée'], ['visible enlarged skin pores and real oily skin texture', 'Pores dilatés'], ['noticeable acne blemishes, pores, and natural light redness', 'Acné']) },
+    { id: 'skin-marks', label: 'Signes & charme', opts: peO(['a small dark hyper-realistic beauty mark near the upper lip', 'Grain de beauté'], ['deep natural dimples on the cheeks when smiling', 'Fossettes'], ["subtle crow's feet wrinkles and fine lines around the eyes", 'Rides patte d\'oie'], ['pronounced tired dark circles under the eyes', 'Cernes']) }
+  ] }
 ];
-const PE_ACTIONS = peO(['sucking huge penis', 'Sucer un énorme pénis'], ['deepthroat', 'Deepthroat'], ['rubbing her clitoris', 'Frotter le clitoris'], ['fingering pussy', 'Doigter'], ['licking nipples', 'Lécher les tétons'], ['titjob', 'Titjob'], ['the penis is in her anus', 'Pénétration anale'], ['hollowed cheeks sucking penis', 'Succion joues creuses'],
- ['mushroom glans wider than shaft', 'Gland champignon'],
- ['a man gripping her wrists behind her back', 'Poignets dans le dos'], ['cum dripping', 'Sperme qui coule'], ['holding her asscheeks stretched open', 'Écarter les fesses'], ['looking at camera', 'Regarder la caméra']);
+const PE_ACTIONS = peO(['sucking huge penis', 'Sucer un énorme pénis'], ['deepthroat', 'Deepthroat'], ['rubbing her clitoris', 'Frotter le clitoris'], ['fingering pussy', 'Doigter'], ['licking nipples', 'Lécher les tétons'], ['titjob', 'Titjob'], ['the penis is in her anus', 'Pénétration anale'], ['cum dripping', 'Sperme qui coule'], ['holding her asscheeks stretched open', 'Écarter les fesses'], ['looking at camera', 'Regarder la caméra']);
 const PE_FIELDS = PE_SECTIONS.flatMap(sec => sec.fields);
-// Assemble la tenue à partir des champs modulaires
-function peBuildOutfit(v) {
-  const mode = v['outfit-mode'] || '';
-  // Modes « spéciaux » prioritaires
-  if (mode === 'completely nude') return 'completely nude';
-  if (mode === 'wearing only panties') return 'wearing only panties';
-  if (mode === 'wearing lingerie') return 'wearing lingerie';
-  if (mode === 'wearing sheer lingerie') return 'wearing sheer lingerie';
-  if (mode === 'wearing micro bikini') return 'wearing micro bikini';
-  if (mode === 'wearing open robe') return 'wearing open robe';
-  if (mode === 'wearing ripped clothes') return 'wearing ripped clothes';
 
-  const color = v['outfit-color'] || '';
-  const material = v['outfit-material'] || '';
-  const prefix = [color, material].filter(Boolean).join(' ');
-
-  const parts = [];
-
-  if (v['outfit-dress']) {
-    parts.push((prefix + ' ' + v['outfit-dress']).trim());
-  } else {
-    if (v['outfit-top']) parts.push((prefix + ' ' + v['outfit-top']).trim());
-    if (v['outfit-outer']) parts.push(v['outfit-outer']);
-    if (v['outfit-bottom']) parts.push((prefix + ' ' + v['outfit-bottom']).trim());
-  }
-
-  if (v['outfit-legs']) parts.push(v['outfit-legs']);
-  if (v['outfit-shoes']) parts.push(v['outfit-shoes']);
-  if (v['outfit-acc']) parts.push(v['outfit-acc']);
-
-  if (!parts.length) return mode || '';
-  return 'wearing ' + parts.join(', ');
-}
 // Composition pure (testable) : valeurs choisies → description fixe, ancre, prompt complet
 function peCompose(v, addSuffix) {
   const art = (t) => (/^[aeiou]/i.test(t) ? 'an ' : 'a ') + t;
   const base = String(v.gender || 'a woman').replace(/^an? /, '');
+  // Sans âge choisi, le personnage est explicitement « adult »
   const core = [v.age || 'adult', v.ethnicity, base].filter(Boolean).join(' ');
   const mods = [v['body-shape'], v['height-proportion'], v['style-subculture']].filter(Boolean);
   const subject = art(mods.length ? mods.join(', ') + ' ' + core : core);
   const pick = (keys) => keys.map(k => v[k]).filter(Boolean);
   const hair = [v['hair-color'], v['hair-texture']].filter(Boolean).join(' ');
   const faceKeys = ['face-shape', 'cheeks', 'eyes', 'eye-makeup', 'brows', 'lashes', 'nose', 'lips', 'jaw', 'glasses', 'facial-piercing', 'face-art'];
-
-  // Tenue en premier
-  const outfit = peBuildOutfit(v);
-
-  // Description fixe (profil + ancre) — traits + tenue
+  // description fixe : l'ordre sert aussi de priorité pour l'ancre (visage d'abord)
+  // description : sujet simple puis traits en expressions séparées (plus lisible pour les moteurs)
   const plainSubject = art(core);
-  const persona = [
-    plainSubject, ...mods, hair,
-    ...pick(faceKeys),
-    ...pick(['skin-blemish', 'skin-marks']),
-    ...pick(['waist-shape', 'hips-shape', 'shoulders-neck']),
-    ...pick(['breasts', 'areolas', 'nipples', 'pussy']),
-    outfit,
-    ...pick(['jewelry'])
-  ].filter(Boolean);
-
+  const persona = [plainSubject, ...mods, hair, ...pick(faceKeys), ...pick(['skin-blemish', 'skin-marks']), ...pick(['waist-shape', 'hips-shape', 'shoulders-neck']), ...pick(['breasts', 'areolas', 'nipples', 'pussy']), ...pick(['jewelry'])].filter(Boolean);
   const desc = persona.join(', ');
-  const anchor = fitPhrases(dedupePhrases(toPhrases(desc)), 1500).join(', ');
-
-  // Prompt complet
+  const anchor = fitPhrases(dedupePhrases(toPhrases(desc)), 500).join(', ');
+  // prompt complet : même assemblage que ton générateur
   const parts = [subject];
   const bodyAll = pick(['waist-shape', 'hips-shape', 'shoulders-neck', 'breasts', 'areolas', 'nipples', 'pussy', 'pussy-state']);
   if (bodyAll.length) parts.push(bodyAll.join(', '));
   if (hair) parts.push(hair);
   const faceAll = [v['face-shape'], v.cheeks, v.eyes, v['eye-makeup'], v.brows, v.lashes, v.nose, v.lips, v.jaw, v.expression, v.glasses, v['facial-piercing'], v['face-art']].filter(Boolean);
   if (faceAll.length) parts.push(faceAll.join(', '));
-
-  // IMPORTANT : "outfit" (variable), PAS v.outfit
-  [v['skin-blemish'], v['skin-marks'], outfit, v.jewelry].filter(Boolean).forEach(x => parts.push(x));
-
+  [v['skin-blemish'], v['skin-marks'], v.outfit, v.jewelry].filter(Boolean).forEach(x => parts.push(x));
+  // « in missionary » mais pas « in on all fours » : on ne préfixe que les noms de positions
   if (v.position) parts.push(/^(on |in |she |legs |lying|kneeling|squatting|ballerina)/i.test(v.position) ? v.position : 'in ' + v.position);
   const acts = (v.actions || []);
   if (acts.length) parts.push(acts.join(' and '));
   if (v.location) parts.push(v.location);
-
   let full = (v.prefix || '') + ' ' + parts.join(', ') + '. Authentic features, raw skin texture, sharp focus, photorealistic.';
   full = full.replace(/\s+/g, ' ').replace(/ ,/g, ',').replace(/, ,/g, ',').trim();
   if (addSuffix) full += ' ' + PE_SUFFIX;
@@ -2401,12 +2176,12 @@ async function fetchImageBlob(url) {
   }
   return null;
 }
-async function archiveImage({ url, source, prompt, profile }) {
+async function archiveImage({ url, source, prompt, profile, seed }) {
   try {
     const blob = await fetchImageBlob(url);
     await gallerySave({
       profile: profile ?? (profileName || ''), ts: Date.now(), source: source || '',
-      prompt: String(prompt || '').slice(0, 1500),
+      prompt: String(prompt || '').slice(0, 1500), seed: seed ?? null,
       blob: blob, url: blob ? '' : (url.startsWith('blob:') ? '' : url),
       pubUrl: /^https:\/\//i.test(url) ? url : ''
     });
@@ -2420,13 +2195,13 @@ function appendMsgEl(el, epoch) {
 }
 
 // Crée l'<img> d'une image générée : cliquable (visionneuse) et archivée dans la galerie une fois chargée
-function makeImageEl({ url, source, prompt, onError, onOpen }) {
+function makeImageEl({ url, source, prompt, onError, onOpen, seed }) {
   const img = document.createElement('img');
   img.alt = 'Image générée (' + source + ')';
   img.style.cssText = 'max-width:100%; border-radius:10px; cursor:zoom-in; display:block;';
-  img.onclick = onOpen || (() => openLightbox([{ src: img.src, caption: source + (prompt ? ' — ' + prompt : ''), prompt, pubUrl: /^https:\/\//i.test(url) ? url : '' }], 0));
+  img.onclick = onOpen || (() => openLightbox([{ src: img.src, caption: source + (seed != null ? ' · seed ' + seed : '') + (prompt ? ' — ' + prompt : ''), prompt, seed, pubUrl: /^https:\/\//i.test(url) ? url : '' }], 0));
   const prof = profileName || '';
-  img.onload = () => archiveImage({ url, source, prompt, profile: prof });
+  img.onload = () => archiveImage({ url, source, prompt, profile: prof, seed });
   img.onerror = () => onError && onError(url);
   img.src = url;
   return img;
@@ -2434,15 +2209,15 @@ function makeImageEl({ url, source, prompt, onError, onOpen }) {
 
 // Affiche une image dans la conversation (cliquable → visionneuse) et l'archive.
 // En mode comparateur, elle va dans la carte de comparaison du message en cours.
-function showGeneratedImage({ url, source, prompt, onError, epoch, profile }) {
+function showGeneratedImage({ url, source, prompt, onError, epoch, profile, seed }) {
   // Image d'un profil / d'une conversation qui n'est plus affichée : rangée dans la galerie de
   // son profil d'origine, mais pas ajoutée à la conversation courante
-  if (epoch !== undefined && epoch !== convEpoch) { archiveImage({ url, source, prompt, profile }); return null; }
-  if (compareSession && compareSession.accepts(source)) return compareSession.add({ url, source, prompt });
+  if (epoch !== undefined && epoch !== convEpoch) { archiveImage({ url, source, prompt, profile, seed }); return null; }
+  if (compareSession && compareSession.accepts(source)) return compareSession.add({ url, source, prompt, seed });
   const wrap = document.createElement('div');
   wrap.className = 'msg bot';
   const img = makeImageEl({
-    url, source, prompt,
+    url, source, prompt, seed,
     onError: (u) => {
       if (onError) return onError(wrap, u);
       wrap.className = 'msg image-loading';
@@ -2530,12 +2305,12 @@ function startCompareSession(keys) {
   const sess = {
     keys, t0: Date.now(), voted: false, tiles: [], seenEngines: new Set(),
     accepts(source) { return keys.includes(engineKeyOf(source)) && Date.now() - sess.t0 < 15 * 60000; },
-    add({ url, source, prompt }) {
+    add({ url, source, prompt, seed }) {
       const engine = engineKeyOf(source);
       if (!sess.seenEngines.has(engine)) { sess.seenEngines.add(engine); bumpEngineStat(shotKey, engine, 'seen'); }
       const tile = document.createElement('div');
       tile.className = 'cmp-tile';
-      const item = { src: url, caption: source + (prompt ? ' — ' + prompt : ''), prompt, pubUrl: /^https:\/\//i.test(url) ? url : '' };
+      const item = { src: url, caption: source + (seed != null ? ' · seed ' + seed : '') + (prompt ? ' — ' + prompt : ''), prompt, seed, pubUrl: /^https:\/\//i.test(url) ? url : '' };
       sess.tiles.push({ tile, item, engine });
       const label = document.createElement('div');
       label.className = 'cmp-label';
@@ -2599,6 +2374,7 @@ function lbRender() {
   document.getElementById('lbPrev').style.display = multi ? '' : 'none';
   document.getElementById('lbNext').style.display = multi ? '' : 'none';
   document.getElementById('lbDelete').style.display = lbDeletable && it.id != null ? '' : 'none';
+  document.getElementById('lbSeed').style.display = it.seed != null ? '' : 'none';
   document.getElementById('lbCopy').style.display = it.prompt ? '' : 'none';
   document.getElementById('lbRef').style.display = it.pubUrl ? '' : 'none';
 }
@@ -2648,6 +2424,11 @@ document.getElementById('lbRef').onclick = () => {
   showMediaToast(/r2\.cloudflarestorage|aihorde/i.test(it.pubUrl)
     ? '⭐ Référence définie (lien Horde temporaire : il expirera)'
     : '⭐ Image de référence définie pour ce profil');
+};
+document.getElementById('lbSeed').onclick = () => {
+  const it = lbItems[lbIdx]; if (!it || it.seed == null) return;
+  savePerchanceOpts({ seedMode: 'fixed', seed: it.seed }); syncPerchanceUI();
+  showMediaToast('🎲 Seed ' + it.seed + ' fixée pour les prochaines images Perchance');
 };
 document.getElementById('lbCopy').onclick = async () => {
   const it = lbItems[lbIdx]; if (!it || !it.prompt) return;
@@ -2700,8 +2481,8 @@ async function renderGallery() {
     let src = r.url;
     if (r.blob) { src = URL.createObjectURL(r.blob); galleryUrls.push(src); }
     const when = new Date(r.ts).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
-    return { id: r.id, src, ts: r.ts, mime: r.blob ? r.blob.type : '', prompt: r.prompt, pubUrl: r.pubUrl || '',
-             caption: [r.source, when, r.profile && document.getElementById('gAll').checked ? r.profile : '', r.prompt].filter(Boolean).join(' · ') };
+    return { id: r.id, src, ts: r.ts, mime: r.blob ? r.blob.type : '', prompt: r.prompt, seed: r.seed ?? null, pubUrl: r.pubUrl || '',
+             caption: [r.source, r.seed != null ? 'seed ' + r.seed : '', when, r.profile && document.getElementById('gAll').checked ? r.profile : '', r.prompt].filter(Boolean).join(' · ') };
   });
   if (!items.length) {
     grid.innerHTML = '<div id="gEmpty" style="grid-column:1/-1;">Aucune image pour le moment. Elles sont enregistrées ici automatiquement à chaque génération.</div>';
@@ -2889,7 +2670,8 @@ async function generatePerchanceViaDaemon(botText) {
   label.textContent = mobile ? '🎨 Image prête : appuie sur le bouton pour la générer avec Perchance.' : '🎨 Perchance : travail envoyé au générateur permanent…';
 
   const prompt = buildPerchancePrompt(botText, 1300);
-  console.log('[Perchance permanent] prompt :', prompt);
+  const baseSeed = perchanceSeed();   // les images de ce message : baseSeed, baseSeed + 1…
+  console.log('[Perchance permanent] prompt :', prompt, '| seed', baseSeed, '| négatif :', perchanceNegative());
   const token = perchanceToken();
   const id = hex24();
   const N = perchanceCount();
@@ -2901,9 +2683,9 @@ async function generatePerchanceViaDaemon(botText) {
     const res = await fetch(WORKER_BASE + 'perchance-job', {
       method: 'POST', headers,
       body: JSON.stringify({
-        token, id, prompt, count: N, seed: charSeedValue() ?? Math.floor(Math.random() * 1e9),
-        resolution: imageSize().w + 'x' + imageSize().h, guidanceScale: 7, replace: true, // le dernier message prime
-        negativePrompt: 'blurry, low quality, deformed, bad anatomy, text, watermark'
+        token, id, prompt, count: N, seed: baseSeed,
+        resolution: imageSize().w + 'x' + imageSize().h, guidanceScale: perchanceOpts().guidance, replace: true, // le dernier message prime
+        negativePrompt: perchanceNegative()
       })
     });
     if (!res.ok) throw new Error('Worker HTTP ' + res.status);
@@ -2944,7 +2726,7 @@ async function generatePerchanceViaDaemon(botText) {
           if (d && d.url) {
             got.add(ids[i]);
             console.log('[Perchance permanent] image ' + (i + 1) + ' reçue :', d.url);
-            showGeneratedImage({ url: d.url, source: 'Perchance #' + (i + 1), prompt, epoch, profile });
+            showGeneratedImage({ url: d.url, source: 'Perchance #' + (i + 1), prompt, epoch, profile, seed: baseSeed + i });
             refreshLabel();
             return;
           }
@@ -3039,15 +2821,16 @@ async function generateNSFWImage(botText, popup) {
 
   const prompt = buildPerchancePrompt(botText, 1300);
   console.log('[Perchance] prompt :', prompt);
+  const popupSeed = perchanceSeed();
   const baseOpts = {
     resolution: imageSize().w + 'x' + imageSize().h,
-    guidanceScale: 7,
-    negativePrompt: 'blurry, low quality, deformed, bad anatomy, text, watermark',
-    ...(charSeedValue() !== null ? { seed: String(charSeedValue()) } : {})
+    guidanceScale: perchanceOpts().guidance,
+    negativePrompt: perchanceNegative(),
+    seed: String(popupSeed)
   };
 
   function addImageMessage(url) {
-    showGeneratedImage({ url, source: 'Perchance', prompt, epoch, profile });
+    showGeneratedImage({ url, source: 'Perchance', prompt, epoch, profile, seed: popupSeed });
   }
 
   // L'URL peut arriver sous plusieurs noms selon la version de l'API Perchance
@@ -3242,30 +3025,18 @@ const helperTokens = (base, mdl) => REASONING_RE.test(mdl || model || '') ? Math
   sel.addEventListener('change', () => localStorage.setItem('helperProvider', sel.value));
   inp.addEventListener('input', () => localStorage.setItem('helperModel', inp.value.trim()));
 })();
-const SCENE_SYSTEM_PROMPT = `You write ONE action line for a photorealistic explicit image.
+const SCENE_SYSTEM_PROMPT = `You write the ACTION line only for a photorealistic explicit image prompt.
 
-WHO IS IN THE FRAME
-- Read BOTH messages. Only put people who are clearly present and interacting NOW.
-- If the woman is alone (posing, spreading, masturbating, waiting): describe ONLY her. Do NOT invent a man, penis, or second person.
-- If a man is present in the messages: call them "a man" and "a woman".
-- Never reuse acts from older turns (no leftover blowjob, deepthroat, or glans wording unless THIS turn shows oral).
+Man = user message. Woman = character message. Show who is in the action. Call them "a man" and "a woman".
 
-ACCURACY OF ORIFICE
-- If the act is anal: penis in her anus (or entering her anus). Do NOT say pussy penetration.
-- If vaginal: penis in her pussy. Do NOT force anal.
-- If only display/spread: gaping or wet pussy/anus as shown — no penetration unless stated.
-- If cunnilingus: his mouth on her pussy; no sucking penis unless also in the scene.
+Read BOTH messages first. Describe only what is visually happening RIGHT NOW.
 
-OUTPUT
-ONE English comma-separated line, ~40–70 words, order:
-(1) who is present and exact pose/act with plain anatomy words
-(2) hands
-(3) faces/gaze
-(4) nude if sex/genital focus
-(5) setting ≤5 words
-
-No hair color, ethnicity, body type, breast size (character lock has that).
-No dialogue, names, quotes, dashes.
+ONE line, comma-separated English phrases, max 55 words, order:
+(1) exact position and sexual act — who is where, body orientation, plain anatomy words (penis, pussy, clitoris, anus, mouth, breasts, ass);
+(2) hands and what they grip, pull, or rub;
+(3) faces / gaze;
+(4) fully nude for sex, oral, anal, genital touch, or masturbation unless a garment is clearly still on;
+(5) setting in 5 words max.
 
 How to use position examples below:
 - They are INSPIRATION only, not a closed list.
@@ -3274,38 +3045,23 @@ How to use position examples below:
 - One coherent pose — do not mash two incompatible positions.
 
 Example patterns (optional inspiration):
-If the character is futanari: always state "futanari" and "erect penis" (size only if the messages imply it). Oral on her = mouth on her penis, not on a man's penis, unless a man is also present.
-- Solo spread: she alone on her back, thighs spread, dripping pussy and anus visible, hands near her hips, flushed face looking at camera, bedroom
-- Solo masturbation: she alone, fingers rubbing her clitoris, legs spread, no man in frame
-- Cunnilingus: a man kneeling between her open legs, mouth on her pussy, tongue on her clitoris, her legs spread, she looking down at him
-- Cunnilingus 2 : a man kneeling between her open thighs, face pressed to her pussy, tongue on her clitoris, she reclining with legs spread, hands on his head or shoulders, wetness on his chin, bedroom
-- Anal entry: she on her back or all fours, a man behind or between her legs, penis entering her anus, pussy visible and wet beside it if relevant
-- Vaginal missionary: she on her back, a man on top, penis in her pussy
 - Missionary: she on her back, he on top between her legs, penis in her pussy
-- Mating press: A man inserts his long penis all the way into her ass, mating press position. He is fucking her with his long penis, slowly thrusting his hips against her ass. He thrusts his penis in and out of her ass—slow, deep penetration with a long penis. 
+- Mating press: she on her back knees to chest, he over her, penis deep in her pussy, full bodies visible
 - Cowgirl: she straddling him facing him, pussy on his penis
 - Reverse cowgirl: she on top facing away, his penis in her pussy or anus
 - Doggy: she on all fours, he behind, penis in her pussy from behind
-- Doggy POV : she on all fours on the bed, he behind, his hard penis thrusting deep into her anus, her hands gripping her asscheeks and pulling them wide apart, exposing her spread anus, she looking back over her shoulder
-- Blowjob Kiss : kneeling before a man, kissing the tip of huge penis with passion, large bulbous glans barely fit her mouth, lips stretched at the tip, heavy drool and stringy saliva coating the shaft, Her eyes are going cross-eyed. Ahegao face expression.
- , the glans is clearly wider than the shaft, focused expression,  gripping the shaft , saliva on lips and glans, giant actual penis anatomy, pronounced flared glans larger than the mouth opening, Spitting, drooling, hands gripping his shaft
+- Anal doggy: she on all fours, he behind, penis in her anus
 - Ballerina: she standing one leg raised high, penis in her pussy or anus
-- Doggy and arch : viewed from a very low angle between the legs of a man penetrating her from behind. Her head rests on the floor to the left, face turned toward the camera with furrowed brows and a mouth open in a moan, while her knees lock tightly together and her feet splay apart on the ground. Her back arches violently, pushing her ass forward and up, revealing shaved pussy lips and panties pulled down to her thighs. Above her, the man's large, thick penis drives deep into her, his own ass presented to the viewer as he leans forward with legs spread wide
-- Blowjob: close-up on her face, she sucking or kissing his penis, saliva on lips, the glans is clearly wider than the shaft, large bulbous glans barely fit her mouth, giant actual penis anatomy, pronounced flared glans larger than the mouth opening
+- Blowjob: close-up on her face, she sucking or kissing his penis, saliva on lips
 - Deepthroat: close-up, penis deep in her mouth, lips at the base
 - Cunnilingus: his mouth on her pussy, her legs spread
 - Solo masturbation: her fingers rubbing her clitoris, pussy visible
 - Solo spread: she holds her asscheeks open, pussy and anus visible
 - Cum on face: he ejaculating semen onto her face, she looking up, close-up on face
-- Tied : anal penetration, penis in ass, anal sex, legs over head, female masturbation, doggystyle, moaning, orgasm face, detailed anus, ankles tied, looking through legs, 1boy,  bukkake, cum on body, cum on face, cum on hair, , legs up, restrained
-- Futanari reverse auto blowjob : large huge penis, (upside down bondage, lying on her back ass up, ass over her head, from below, face focus, autofellation, sucking own penis, fucking own mouth,  wide opened mouth, wide opened eyes,  looking on penis, expression,  glowing shining sperm, force full cumming, excessive deepthroat cumming, cumming in mouth, a lot of cum on face and hair, actual position and anatomy,
-- Horse Blowjob : they are kissing the tip of the huge horse penis . actual large horse penis. Kissing each other at the horse tip. looking at camera. They are kissing the glans. White fluid all over her nose. Saliva on penis. ahegao face, deep orgasm expression, silly face. 
-- Standing : Standing up, one leg comptletely up and spred in a ballerina sex position, the penis is in her anus, showing dripping wet pussy and ass. Cum dripping.
 
 Style rules:
 - Name the contact: penis in her pussy, fingers rubbing her clitoris, fist in her anus, ejaculating onto her face — not vague "touching herself" or only "thrusting into her".
 - If arms are held, wrists gripped, leg raised, back arched — say so when the messages show it.
-- Oral acts should read as face/genital close-ups in the action wording.
 - No hair color, ethnicity, body type, breast size (character lock has that).
 - No dialogue, names, quotes, dashes.`;
 
@@ -3510,44 +3266,36 @@ const capFirst = (t) => t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
 
 // Éléments communs : cadrage choisi, sujet (ancre ou description), scène
 function promptParts(botText) {
-  let action = hardenSceneLine(extractAction(botText));
-  action = stripFraming(action);
-  const sex = isSexAction(action) || isSexAction(botText);
-  const userShot = shotPhrase();
-  const shot = shotForAction(action, userShot);
+  const shot = shotPhrase();
+  let action = extractAction(botText);
+  if (shot) action = stripFraming(action);
+  // La fiche de scène complète ce que la réponse ne répète pas (tenue, lieu)
   const sh = sceneOn() ? getSceneSheet() : {};
-  const extra = sex ? [sh.location].filter(Boolean).join(', ') : [sh.outfit, sh.location].filter(Boolean).join(', ');
   return {
     shot,
     subject: dedupePhrases(toPhrases(charAnchor || physDescForImage() || '')),
-    actionList: dedupePhrases([...prioritizePhrases(dedupePhrases(toPhrases(action))), ...toPhrases(extra)]),
-    sex
+    actionList: dedupePhrases([...prioritizePhrases(dedupePhrases(toPhrases(action))), ...toPhrases([sh.outfit, sh.location].filter(Boolean).join(', '))])
   };
 }
 
-function buildPerchancePrompt(botText, maxLen, compact) {
-  if (rawPromptOverride) return rawPromptOverride;
-  let actionRaw = hardenSceneLine(extractAction(botText));
-  actionRaw = stripFraming(actionRaw);
-  const userShot = shotPhrase();
-  const shot = shotForAction(actionRaw, userShot);
-  const actionAll = prioritizePhrases(dedupePhrases(toPhrases(actionRaw)));
-  const tags = PERCHANCE_TAGS;
-  const prefix = PERCHANCE_PREFIX;
-  const suffix = compact ? compactSuffix(PERCHANCE_SUFFIX) : PERCHANCE_SUFFIX;
-  const budget = Math.max((maxLen || 1300) - prefix.length - suffix.length - tags.length - 2 - (shot ? shot.length + 2 : 0), 0);
-  let descPart, actionPart;
-  if (charAnchor) {
-    descPart = charAnchor.slice(0, 1500);
-    actionPart = fitPhrases(actionAll, Math.max(budget - descPart.length - 2, 1200)).join(', ');
-  } else {
-    const d0 = physDescForImage() || '';
-    const descBudget = Math.min(d0.length, Math.floor(budget * 0.3));
-    actionPart = fitPhrases(actionAll, Math.max(budget - descBudget - 2, 1200)).join(', ');
-    descPart = fitText(d0, Math.max(budget - actionPart.length - 2, 0));
-  }
-  const variable = [shot, descPart, actionPart].filter(Boolean).join(', ');
-  return (prefix + (variable ? variable + ', ' : '') + tags + suffix).replace(/ {2,}/g, ' ');
+// Moteurs « langage naturel » (Flux, Z-Image Turbo, kontext, gptimage…) : phrases courtes,
+// sans poids ni étiquettes de qualité empilées, pas de prompt négatif.
+function buildProsePrompt(botText, maxLen) {
+  if (rawPromptOverride) return rawPromptOverride.slice(0, 1500);
+  const { shot, subject, actionList } = promptParts(botText);
+  // « (((actual, actual photo))) » → « actual photo » : doublons retirés, poids SD supprimés
+  const style = compactSuffix(PERCHANCE_SUFFIX).replace(/\b(\w+),\s*\1\b/gi, '$1').replace(/[()]/g, '').replace(/^[\s.]+/, '');
+  const sentences = [
+    'A candid real-life photograph.',
+    shot ? capFirst(shot) + '.' : '',
+    subject.length ? capFirst(subject.join(', ')) + '.' : '',
+    actionList.length ? capFirst(fitPhrases(actionList, 360).join(', ')) + '.' : '',
+    style ? capFirst(style) + '.' : ''
+  ].filter(Boolean);
+  let out = sentences.join(' ');
+  // trop long : on enlève d'abord la fin du style, jamais la scène
+  if (out.length > (maxLen || 800)) out = sentences.slice(0, -1).join(' ');
+  return out.slice(0, maxLen || 800);
 }
 
 // Modèles Stable Diffusion (Horde, Pollination turbo) : étiquettes séparées par des virgules,
@@ -3589,9 +3337,11 @@ function buildPerchancePrompt(botText, maxLen, compact) {
   const shot = shotPhrase();
   // action d'abord, décor ensuite ; aucune expression n'est coupée en son milieu
   const actionAll = prioritizePhrases(dedupePhrases(toPhrases(shot ? stripFraming(extractAction(botText)) : extractAction(botText))));
-  const tags = PERCHANCE_TAGS;
-  const prefix = PERCHANCE_PREFIX;
-  const suffixFull = PERCHANCE_SUFFIX;
+  const po = perchanceOpts();
+  const tags = po.tagsOn ? (po.tags ?? PERCHANCE_TAGS) : '';
+  let prefix = po.prefixOn ? (po.prefix ?? PERCHANCE_PREFIX) : '';
+  if (prefix && !/\s$/.test(prefix)) prefix += ' ';
+  const suffixFull = po.suffixOn ? (po.suffix ?? PERCHANCE_SUFFIX) : '';
   const suffix = compact ? compactSuffix(suffixFull) : suffixFull;
   const budget = Math.max((maxLen || 1300) - prefix.length - suffix.length - tags.length - 2 - (shot ? shot.length + 2 : 0), 0);
   // Avec une ancre visuelle, c'est elle qu'on garde entière (elle fait le visage) ; sinon la
@@ -3599,17 +3349,90 @@ function buildPerchancePrompt(botText, maxLen, compact) {
   // description se réduisait à ses deux premiers mots).
   let descPart, actionPart;
   if (charAnchor) {
-    descPart = charAnchor.slice(0, 1500);
-    actionPart = fitPhrases(actionAll, Math.max(budget - descPart.length - 2, 1200)).join(', ');
+    descPart = charAnchor.slice(0, 500);
+    actionPart = fitPhrases(actionAll, Math.max(budget - descPart.length - 2, 120)).join(', ');
   } else {
     const d0 = physDescForImage() || '';
     const descBudget = Math.min(d0.length, Math.floor(budget * 0.3));
-    actionPart = fitPhrases(actionAll, Math.max(budget - descBudget - 2, 1200)).join(', ');
+    actionPart = fitPhrases(actionAll, Math.max(budget - descBudget - 2, 120)).join(', ');
     descPart = fitText(d0, Math.max(budget - actionPart.length - 2, 0));
   }
-  const variable = [shot, descPart, actionPart].filter(Boolean).join(', ');
-  return (prefix + (variable ? variable + ', ' : '') + tags + suffix).replace(/ {2,}/g, ' ');
+  const middle = [shot, descPart, actionPart, tags.replace(/^[\s,]+|[\s,]+$/g, '')].filter(Boolean).join(', ');
+  return (prefix + middle + suffix).replace(/ {2,}/g, ' ').trim();
 }
+
+
+// ----- Réglages Perchance : seed, prompt négatif, préfixe / suffixe -----
+const PERCHANCE_NEG_DEFAULT = 'blurry, low quality, deformed, bad anatomy, text, watermark';
+const PERCHANCE_NEG_CHIPS = {
+  'mains / doigts': 'extra fingers, missing fingers, malformed hands, fused fingers',
+  'anatomie': 'extra limbs, extra arms, extra legs, disfigured, mutated, bad proportions',
+  'texte / logo': 'text, watermark, logo, signature, caption, username',
+  'anime / dessin': 'anime, cartoon, illustration, drawing, painting, 3d render, cgi',
+  'visage': 'asymmetrical face, crossed eyes, distorted face, ugly face',
+  'qualité': 'blurry, lowres, jpeg artifacts, grainy, overexposed, underexposed'
+};
+function perchanceOpts() {
+  let o = {}; try { o = JSON.parse(localStorage.getItem('perchanceOpts') || '{}') || {}; } catch (e) {}
+  return {
+    prefixOn: o.prefixOn !== false, tagsOn: o.tagsOn !== false, suffixOn: o.suffixOn !== false,
+    prefix: typeof o.prefix === 'string' ? o.prefix : null, tags: typeof o.tags === 'string' ? o.tags : null, suffix: typeof o.suffix === 'string' ? o.suffix : null,   // null = texte par défaut
+    negOn: o.negOn !== false, neg: typeof o.neg === 'string' ? o.neg : PERCHANCE_NEG_DEFAULT,
+    guidance: Number(o.guidance) > 0 ? Math.min(Number(o.guidance), 30) : 7,
+    seedMode: ['char', 'random', 'fixed'].includes(o.seedMode) ? o.seedMode : 'char', seed: o.seed ?? ''
+  };
+}
+function savePerchanceOpts(patch) { localStorage.setItem('perchanceOpts', JSON.stringify({ ...perchanceOpts(), ...patch })); }
+function perchanceNegative() { const o = perchanceOpts(); return o.negOn ? o.neg.trim().slice(0, 900) : ''; }
+function perchanceSeed() {
+  const o = perchanceOpts(); let sd = null;
+  if (o.seedMode === 'fixed' && String(o.seed).trim() !== '' && Number.isFinite(Number(o.seed))) sd = Math.trunc(Number(o.seed));
+  else if (o.seedMode === 'char') sd = charSeedValue();
+  if (sd === null || sd === undefined) sd = Math.floor(Math.random() * 1e9);
+  localStorage.setItem('perchanceLastSeed', String(sd));
+  const lastEl = document.getElementById('pSeedLast'); if (lastEl) lastEl.textContent = String(sd);
+  return sd;
+}
+function syncPerchanceUI() {
+  const o = perchanceOpts(), g = (id) => document.getElementById(id);
+  g('pSeedMode').value = o.seedMode; g('pSeed').value = o.seed; g('pSeed').disabled = o.seedMode !== 'fixed';
+  g('pSeedLast').textContent = localStorage.getItem('perchanceLastSeed') || '—';
+  g('pPrefixOn').checked = o.prefixOn; g('pTagsOn').checked = o.tagsOn; g('pSuffixOn').checked = o.suffixOn;
+  g('pPrefix').value = o.prefix ?? PERCHANCE_PREFIX; g('pTags').value = (o.tags ?? PERCHANCE_TAGS).trim(); g('pSuffix').value = o.suffix ?? PERCHANCE_SUFFIX;
+  g('pPrefix').disabled = !o.prefixOn; g('pTags').disabled = !o.tagsOn; g('pSuffix').disabled = !o.suffixOn;
+  g('pNegOn').checked = o.negOn; g('pNeg').value = o.neg; g('pNeg').disabled = !o.negOn; g('pGuidance').value = o.guidance;
+}
+(function bindPerchanceUI() {
+  const g = (id) => document.getElementById(id);
+  const dflt = { pPrefix: PERCHANCE_PREFIX, pTags: PERCHANCE_TAGS.trim(), pSuffix: PERCHANCE_SUFFIX };
+  g('pSeedMode').addEventListener('change', () => { savePerchanceOpts({ seedMode: g('pSeedMode').value }); syncPerchanceUI(); });
+  g('pSeed').addEventListener('input', () => savePerchanceOpts({ seed: g('pSeed').value.trim() }));
+  g('pSeedRoll').addEventListener('click', () => { savePerchanceOpts({ seedMode: 'fixed', seed: Math.floor(Math.random() * 1e9) }); syncPerchanceUI(); });
+  g('pSeedKeep').addEventListener('click', () => {
+    const last = localStorage.getItem('perchanceLastSeed'); if (!last) return;
+    savePerchanceOpts({ seedMode: 'fixed', seed: last }); syncPerchanceUI(); showMediaToast('🔒 Seed ' + last + ' fixée');
+  });
+  [['pPrefixOn', 'prefixOn'], ['pTagsOn', 'tagsOn'], ['pSuffixOn', 'suffixOn'], ['pNegOn', 'negOn']].forEach(([id, k]) =>
+    g(id).addEventListener('change', () => { savePerchanceOpts({ [k]: g(id).checked }); syncPerchanceUI(); }));
+  [['pPrefix', 'prefix'], ['pTags', 'tags'], ['pSuffix', 'suffix']].forEach(([id, k]) =>   // un texte identique au défaut n'est pas mémorisé comme « modifié »
+    g(id).addEventListener('input', () => savePerchanceOpts({ [k]: g(id).value === dflt[id] ? null : g(id).value })));
+  g('pTextReset').addEventListener('click', () => { savePerchanceOpts({ prefix: null, tags: null, suffix: null }); syncPerchanceUI(); });
+  g('pNeg').addEventListener('input', () => savePerchanceOpts({ neg: g('pNeg').value }));
+  g('pGuidance').addEventListener('input', () => { const v = Number(g('pGuidance').value); if (v > 0) savePerchanceOpts({ guidance: v }); });
+  const chips = g('pNegChips');
+  Object.entries(PERCHANCE_NEG_CHIPS).forEach(([label, terms]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = '+ ' + label; b.title = terms;
+    b.style.cssText = 'font-size:10px; padding:3px 8px; width:auto; margin:0; border-radius:12px;';
+    b.onclick = () => {
+      const cur = g('pNeg').value.trim(); const have = new Set(cur.split(',').map(x => x.trim().toLowerCase()));
+      const add = terms.split(',').map(x => x.trim()).filter(x => !have.has(x.toLowerCase()));
+      g('pNeg').value = [cur.replace(/,\s*$/, ''), ...add].filter(Boolean).join(', ');
+      savePerchanceOpts({ neg: g('pNeg').value, negOn: true }); syncPerchanceUI();
+    };
+    chips.appendChild(b);
+  });
+  syncPerchanceUI();
+})();
 
 // Isole chaque appel de générateur : une erreur synchrone dans l'un ne peut plus jamais
 // empêcher les suivants de se déclencher (c'est ce qui s'est passé avec Pollination).
@@ -4206,17 +4029,32 @@ function stripThink(t) {
 
 // Voix en continu : chaque réplique entre guillemets est lue dès qu'elle est terminée, sans
 // attendre la fin du message. Sans guillemets, on retombe sur les premières phrases à la fin.
+// Dit une réplique avec les voix cochées. Avec l'avatar ouvert, ses lèvres suivent le son.
+let avatarCtxText = '', curLocalVoice = null;
+async function speakOne(t) {
+  const AV = avatarLive();
+  if (AV) AV.react(avatarCtxText || t, { mood: (getSceneSheet() || {}).mood });
+  if (ttsLocal && await localVoiceReady()) {
+    const v = window.VoixLocale.parler(t, { sexe: 'Femme' });
+    curLocalVoice = v;
+    if (AV) AV.sayVoice(t, v);
+    await v.fin;
+    if (curLocalVoice === v) curLocalVoice = null;
+  }
+  if (ttsEleven) await speakWithEleven(t);
+  if (ttsBrowser) { if (AV) await AV.say(t); else speakWithBrowser(t); }
+}
 function makeStreamSpeaker() {
   let fed = 0, stopped = false, chain = Promise.resolve();
   const speak = (t) => {
     chain = chain.then(async () => {
       if (stopped) return;
-      if (ttsEleven) await speakWithEleven(t);
-      if (ttsBrowser) speakWithBrowser(t);
+      await speakOne(t);
     }).catch(() => {});
   };
   return {
     feed(text) {
+      avatarCtxText = text;
       const m = [...text.matchAll(/"([^"]+)"/g)];
       for (; fed < m.length; fed++) {
         const t = m[fed][1].trim();
@@ -4228,7 +4066,7 @@ function makeStreamSpeaker() {
       this.feed(text);
       if (fed === 0) extractSpeakableTexts(text).forEach(speak);
     },
-    stop() { stopped = true; }
+    stop() { stopped = true; if (curLocalVoice) { try { curLocalVoice.stop(); } catch (e) {} curLocalVoice = null; } const AV = avatarLive(); if (AV) AV.stop(); }
   };
 }
 
@@ -4402,6 +4240,7 @@ async function sendToWorker(userText, userTs) {
       return; // pas de voix ni d'images pour une réponse interrompue
     }
     speaker.end(finalText);
+    avatarReact(finalText);
     const analysis = analyzeReply(botDiv); // suggestions + fiche de scène, sans bloquer l'interface
     if (finalText.length > 20) {
       if (genPerchance || genHFSpace || genPollination || genAIHorde) prepareScene(finalText, userText); // en parallèle de l'analyse
@@ -4489,7 +4328,28 @@ async function transcribe(blob, ext) {
   }
 }
 
+let micLocalRec = false;
+async function micLocalToggle() {
+  try {
+    const D = await loadDictee();
+    if (!D) { showMediaToast('🎤 Dictée locale indisponible (voix/whisper-base manquant) : retour à Groq'); localStorage.setItem('micLocal', '0'); document.getElementById('micLocal').checked = false; return false; }
+    if (!micLocalRec) {
+      await D.commencer(); micLocalRec = true; micBtn.classList.add('rec'); micBtn.textContent = '■';
+    } else {
+      micLocalRec = false; micBtn.classList.remove('rec'); micBtn.textContent = '…'; micBtn.disabled = true;
+      const text = (await D.terminer((t) => showMediaToast('🎤 ' + t))).trim();
+      if (!text) showMediaToast('🎤 Rien compris, réessaie');
+      else { input.value = (input.value ? input.value.replace(/\s+$/, '') + ' ' : '') + text; input.dispatchEvent(new Event('input')); input.focus(); }
+      micBtn.disabled = false; micBtn.textContent = '🎤';
+    }
+    return true;
+  } catch (e) {
+    console.error('Dictée locale :', e); micLocalRec = false; micBtn.disabled = false; micBtn.classList.remove('rec'); micBtn.textContent = '🎤';
+    showMediaToast('🎤 Dictée locale : ' + (e.message || e)); return true;
+  }
+}
 micBtn.addEventListener('click', async () => {
+  if (localStorage.getItem('micLocal') === '1' && !(micRecorder && micRecorder.state === 'recording')) { if (await micLocalToggle()) return; }
   if (micRecorder && micRecorder.state === 'recording') { micRecorder.stop(); return; }
   if (!password) { showMediaToast('🎤 Entre d\'abord le mot de passe du Worker'); return; }
   if (!navigator.mediaDevices || !window.MediaRecorder) { showMediaToast('🎤 Micro non pris en charge par ce navigateur'); return; }
@@ -4524,6 +4384,80 @@ input.addEventListener('input', () => {
   input.style.height = 'auto';
   input.style.height = Math.min(input.scrollHeight, 100) + 'px';
 });
+
+// ========== AVATAR 3D (la femme) + VOIX LOCALE ==========
+// Le panneau 3D se charge à la demande (three.js depuis le CDN, avatar/avatar-rp.js) ; rien n'est téléchargé tant qu'il est fermé.
+let avatarMod = null, avatarOn = false;
+const avEl = (id) => document.getElementById(id);
+function avatarLive() { return (avatarOn && avatarMod && avatarMod.AvatarRP.ready) ? avatarMod.AvatarRP : null; }
+function avatarStatus(t) { avEl('avatarStatus').textContent = t || ''; }
+async function openAvatar() {
+  avatarOn = true; localStorage.setItem('avatarOn', '1');
+  avEl('avatarPanel').classList.remove('hidden'); document.body.classList.add('avatar-open'); avEl('avatarBtn').classList.add('on');
+  avatarStatus('Chargement du modèle 3D…');
+  try {
+    if (!avatarMod) avatarMod = await import('./avatar/avatar-rp.js');
+    const sel = avEl('avatarEmoSel');
+    if (sel.options.length < 2) Object.keys(avatarMod.AvatarRP.EMOTIONS).forEach(k => sel.add(new Option(k, k)));
+    await avatarMod.AvatarRP.start(avEl('avatarStage'), {});
+    avatarStatus('');
+    avatarMod.AvatarRP.resize();
+  } catch (e) {
+    console.error('Avatar :', e);
+    avatarStatus('⚠️ Avatar indisponible : ' + (e && e.message || e) + ' — vérifie le dossier avatar/ (voir LISEZMOI_3D_voix.txt)');
+  }
+}
+function closeAvatar() {
+  avatarOn = false; localStorage.setItem('avatarOn', '0');
+  if (avatarMod) { avatarMod.AvatarRP.stop(); avatarMod.AvatarRP.dispose(); }   // libère la carte graphique
+  avEl('avatarPanel').classList.add('hidden'); document.body.classList.remove('avatar-open'); avEl('avatarBtn').classList.remove('on');
+}
+function avatarReact(text) {
+  const AV = avatarLive(); if (!AV) return;
+  const e = AV.react(text, { mood: (getSceneSheet() || {}).mood });
+  avEl('avatarEmoSel').value = EMO_OK(e);
+}
+const EMO_OK = (e) => [...avEl('avatarEmoSel').options].some(o => o.value === e) ? e : '';
+avEl('avatarBtn').addEventListener('click', () => (avatarOn ? closeAvatar() : openAvatar()));
+avEl('avatarClose').addEventListener('click', closeAvatar);
+avEl('avatarBar').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-view]'); if (!b || !avatarLive()) return;
+  avatarMod.AvatarRP.view(b.dataset.view);
+  avEl('avatarBar').querySelectorAll('button[data-view]').forEach(x => x.classList.toggle('on', x === b));
+});
+avEl('avatarEmoSel').addEventListener('change', (e) => { if (e.target.value && avatarLive()) avatarMod.AvatarRP.setEmotion(e.target.value); });
+avEl('avatarTalk').addEventListener('click', () => { if (avatarLive()) speakOne('Bonjour… je suis contente de te voir. Qu’est-ce que tu as envie de faire ?'); });
+
+// voix locale Piper et dictée locale Whisper : fichiers dans voix/ (voir LISEZMOI_3D_voix.txt)
+let voixLocalePromise = null;
+function loadVoixLocale() {
+  if (window.VoixLocale) return Promise.resolve(window.VoixLocale);
+  if (!voixLocalePromise) voixLocalePromise = new Promise((ok, ko) => {
+    const sc = document.createElement('script'); sc.src = 'voix/voix-locale.js';
+    sc.onload = () => ok(window.VoixLocale); sc.onerror = () => { voixLocalePromise = null; ko(new Error('voix/voix-locale.js introuvable')); };
+    document.head.appendChild(sc);
+  });
+  return voixLocalePromise;
+}
+let voixAnnoncee = false;
+async function localVoiceReady() {
+  if (!ttsLocal) return false;
+  try {
+    const V = await loadVoixLocale();
+    if (!voixAnnoncee) { voixAnnoncee = true; showMediaToast('🔊 Chargement de la voix locale (première fois : quelques secondes)…'); }
+    return await V.activer(true);
+  } catch (e) { console.warn('Voix locale indisponible :', e); return false; }
+}
+async function loadDictee() {
+  const V = await loadVoixLocale();
+  if (!window.DicteeLocale || !(await window.DicteeLocale.verifier())) return null;
+  return window.DicteeLocale;
+}
+(function () {
+  const ml = avEl('micLocal'); ml.checked = localStorage.getItem('micLocal') === '1';
+  ml.addEventListener('change', () => localStorage.setItem('micLocal', ml.checked ? '1' : '0'));
+  if (localStorage.getItem('avatarOn') === '1') setTimeout(() => { if (!avatarOn) openAvatar(); }, 600);   // rouvert comme à la dernière visite
+})();
 </script>
 </body>
 </html>
