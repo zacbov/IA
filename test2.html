@@ -1577,7 +1577,7 @@ const peO = (...pairs) => pairs.map(p => Array.isArray(p) ? p : [p, p]);
 const PE_SECTIONS = [
   { title: '1. Identité', fields: [
     { id: 'prefix', label: 'Accroche', none: false, opts: peO(['A casual real-life photograph. A casual photo of', 'Photo réelle décontractée'], ['A realistic portrait of', 'Portrait réaliste'], ['A raw candid photo of', 'Photo brute sur le vif']) },
-    { id: 'gender', label: 'Sujet', none: false, opts: peO(['a woman', 'Une femme'], ['a person', 'Une personne']) },
+    { id: 'gender', label: 'Sujet', none: false, opts: peO(['a woman', 'Une femme'], ['a person', 'Une personne'], ['two woman', 'Deux femmes'], ['a futanari woman', 'Futa']) },
     { id: 'age', label: 'Âge (adulte)', opts: peO(['young adult', 'Jeune adulte (19-25)'], ['mid-20s', 'Mi-vingtaine'], ['late 20s', 'Fin de vingtaine'], ['mature', 'Mature (30s)'], ['MILF', 'MILF']) },
     { id: 'ethnicity', label: 'Ethnie / Origine', opts: peO(['Peruvian', 'Péruvienne / Quechua'], ['Native American', 'Native Américaine / Navajo'], ['French', 'Française'], ['Mediterranean', 'Méditerranéenne'], ['East Asian', 'Est-Asiatique'], ['South Asian', 'Sud-Asiatique'], ['Hispanic', 'Hispanique'], ['Nordic', 'Nordique'], ['Spanish', 'Espagnole']) },
     { id: 'style-subculture', label: 'Style / Sous-culture', opts: peO(['punk aesthetic', 'Punk'], ['goth aesthetic', 'Gothique'], ['chicano lifestyle style', 'Chicano'], ['streetwear fashion', 'Streetwear'], ['vintage bohemian', 'Bohème / Vintage']) }
@@ -1600,7 +1600,7 @@ const PE_SECTIONS = [
     { id: 'face-shape', label: 'Forme du visage', opts: peO(['oval face', 'Ovale'], ['round face', 'Rond'], ['square face', 'Carré'], ['heart-shaped face', 'Cœur'], ['diamond-shaped face', 'Losange'], ['chiseled face', 'Ciselé'], ['chubby face', 'Joufflu'], ['soft soft-contoured round face', 'Rond doux']) },
     { id: 'cheeks', label: 'Joues', opts: peO(['high prominent cheekbones', 'Pommettes hautes'], ['plump rosy cheeks', 'Joues rebondies'], ['hollow cheeks', 'Joues creuses']) },
     { id: 'eyes', label: 'Yeux', opts: peO(['almond-shaped eyes', 'Amande'], ['hooded eyes', 'Paupières tombantes'], ['round wide-awake eyes', 'Ronds'], ['deep-set piercing eyes', 'Enfoncés'], ['doe-like soft eyes', 'Regard de biche'], ['monolid eyes', 'Monolid'], ['big blue eyes', 'Grands yeux bleus']) },
-    { id: 'brows', label: 'Sourcils', opts: peO(['arched eyebrows', 'Arqués'], ['straight horizontal eyebrows', 'Droits'], ['bushy thick eyebrows', 'Broussailleux'], ['thin pencil-thin eyebrows', 'Fins'], ['feathery fluffy eyebrows', 'Aériens']) },
+    { id: 'brows', label: 'Sourcils', opts: peO(['arched eyebrows', 'Arqués'], ['straight horizontal eyebrows', 'Droits'], ['eyebrow slit', 'Rasoir'], ['bushy thick eyebrows', 'Broussailleux'], ['thin pencil-thin eyebrows', 'Fins'], ['feathery fluffy eyebrows', 'Aériens']) },
     { id: 'eye-makeup', label: 'Maquillage des yeux', opts: peO(['winged eyeliner', 'Eyeliner winged'], ['cat eyes makeup', 'Cat eyes'], ['smudged smoky eye makeup', 'Smoky estompé']) },
     { id: 'lashes', label: 'Cils', opts: peO(['long curled eyelashes', 'Longs recourbés'], ['thick dense dark eyelashes', 'Épais sombres'], ['sparse delicate eyelashes', 'Clairsemés'], ['voluminous sweeping eyelashes', 'Volumineux'], ['thick mascara-coated lashes with individual spikes', 'Épais au mascara, mèches en pics'], ['dramatic fluffy volumized lashes', 'Volumineux et duveteux'], ['long false lash extensions, dense and curled', 'Faux cils longs, denses et recourbés'], ['wispy spiky lashes', 'Effilés en pointes'], ['heavy clumped mascara lashes', 'Lourds de mascara, en paquets'], ['doll-like lashes with volume on upper and lower lids', 'De poupée, haut et bas']) },
     { id: 'nose', label: 'Nez', opts: peO(['button nose', 'Bouton'], ['aquiline hawk nose', 'Aquilin'], ['straight prominent Greek nose', 'Grec'], ['bulbous wide nose', 'Bulbeux'], ['small snub nose', 'Petit'], ['small nose', 'Small nose']) },
@@ -1611,32 +1611,198 @@ const PE_SECTIONS = [
     { id: 'facial-piercing', label: 'Piercing facial (un seul)', opts: peO(['snakebite piercing', 'Snakebite'], ['septum piercing', 'Septum'], ['nose ring', 'Anneau de nez'], ['nostril piercing', 'Narine'], ['labret piercing', 'Labret'], ['eyebrow piercing', 'Sourcil'], ['monroe piercing', 'Monroe'], ['medusa piercing', 'Medusa'], ['bridge piercing', 'Bridge']) },
     { id: 'face-art', label: 'Peinture / tatouages tribaux', ethnicOnly: true, opts: peO(['traditional face painting, thick line painting', 'Peinture faciale traditionnelle'], ['intricate Native American tribal tattoos', 'Tatouages tribaux Native American'], ['intricate tribal tattoos on arms, shoulders and lower belly', 'Tatouages bras/épaules/ventre']) }
   ] },
-  { title: '5. Cheveux, tenue & scène', fields: [
-    { id: 'hair-texture', label: 'Texture / coupe', opts: peO(['straight sleek hair', 'Raides'], ['wavy textured hair', 'Ondulés'], ['curly voluminous hair', 'Bouclés'], ['long thick wavy hair with bangs', 'Longs ondulés + frange'], ['long flowing thick hair', 'Très longs'], ['ponytail', 'Queue de cheval'], ['high ponytail', 'Queue de cheval haute'], ['bangs', 'Frange'], ['side bangs', 'Frange latérale'], ['messy bun', 'Chignon décoiffé'], ['wet hair', 'Mouillés'], ['short textured pixie cut', 'Pixie'], ['long hair tied back with bangs', 'Frange + longs cheveux attachés'], ['braids', 'Tresses'], ['double ponytails', 'Double queue de cheval']) },
-    { id: 'hair-color', label: 'Couleur', opts: peO(['jet-black', 'Noir jais'], ['deep dark brown', 'Brun'], ['honey blonde', 'Blond miel'], ['striking platinum blonde', 'Platine'], ['vibrant auburn red', 'Roux auburn'], ['long vibrant black hair', 'Noir vibrant'], ['silver gray', 'Gris'], ['pastel pink hue', 'Rose pastel']) },
-    { id: 'outfit', label: 'Tenue (scène)', opts: peO(['completely nude', 'Complètement nue'], ['wearing white lingerie', 'Lingerie blanche'], ['wearing lingerie', 'Lingerie'], ['wearing sheer lingerie', 'Lingerie transparente'], ['wearing long victorian black dress', 'Robe victorienne noire'], ['wearing only panties', 'Seulement culotte'], ['wearing open robe', 'Peignoir ouvert'], ['wearing stockings and garter', 'Bas + porte-jarretelles'], ['wearing micro bikini', 'Micro bikini'], ['wearing ripped clothes', 'Vêtements déchirés'], ['wearing black neck choker', 'Tour de cou noir']) },
-    { id: 'jewelry', label: 'Bijoux (turquoise / Navajo)', ethnicOnly: true, opts: peO(['gleaming traditional Navajo silver and turquoise squash blossom necklace and matching earrings', 'Collier Navajo argent & turquoise'], ['traditional Navajo silver and turquoise jewelry', 'Bijoux Navajo']) },
-    { id: 'position', label: 'Position (scène)', opts: peO(['missionary', 'Missionnaire'], ['doggy style', 'Levrette'], ['cowgirl', 'Cowgirl'], ['reverse cowgirl', 'Reverse cowgirl'], ['standing doggy', 'Levrette debout'], ['legs spread', 'Jambes écartées'], ['on all fours', 'À quatre pattes'], ['lying on back', 'Allongée sur le dos'], ['kneeling', 'À genoux'], ['ballerina sex position, one leg completely up and spread', 'Position ballerine'], ['squatting over a man', 'Accroupie'], ['on her back, legs spread wide and held up next to her head', 'Jambes relevées'], ['legs tied up with wrists up', 'Jambes et poignets attachés']) },
-    { id: 'location', label: 'Lieu (scène)', opts: peO(['she lays on a traditional victorian bed', 'Lit victorien'], ['inside a dimly lit wooden hogan in the deep forest', 'Hogan en bois'], ['on a traditional woven rug', 'Tapis tissé']) }
+  { title: '5. Cheveux (coupe, longueur, couleur)', fields: [
+    { id: 'hair-texture', label: 'Texture / coupe', opts: peO(
+      ['straight sleek hair', 'Raides'], ['wavy textured hair', 'Ondulés'], ['curly voluminous hair', 'Bouclés'],
+      ['long thick wavy hair with bangs', 'Longs + frange'], ['ponytail', 'Queue de cheval'], ['messy bun', 'Chignon'], ['wet hair', 'Mouillés'], ['braids', 'Tresses'],
+      ['long flowing thick hair', 'Très longs'], ['high ponytail', 'Queue de cheval haute'], ['bangs', 'Frange'], ['side bangs', 'Frange latérale'],
+      ['short textured pixie cut', 'Pixie'], ['long hair tied back with bangs', 'Frange + longs cheveux attachés'], ['double ponytails', 'Double queue de cheval'],
+      ['coily natural hair', 'Crépus naturels'], ['frizzy hair', 'Frisottis'], ['silky smooth hair', 'Soyeux et lisses'], ['thick heavy hair', 'Épais et lourds'], ['fine thin hair', 'Fins']
+    )},
+    { id: 'hair-length', label: 'Longueur', opts: peO(
+      ['very short hair', 'Très courts'], ['chin-length hair', 'Au menton'], ['shoulder-length hair', 'Aux épaules'], ['collarbone-length hair', 'Aux clavicules'],
+      ['mid-back length hair', 'Mi-dos'], ['long hair', 'Longs'], ['waist-length hair', 'Jusqu\'à la taille'], ['hip-length hair', 'Jusqu\'aux hanches']
+    )},
+    { id: 'hair-cut', label: 'Coupe', opts: peO(
+      ['mullet haircut', 'Mullet'], ['shaggy mullet with feathered layers', 'Mullet shaggy plumé'], ['rocker mullet with spiky top', 'Mullet rock'],
+      ['wolf cut', 'Wolf cut'], ['butterfly cut', 'Butterfly cut'], ['shag haircut with choppy layers', 'Shag effilé'],
+      ['classic bob cut', 'Carré'], ['asymmetrical bob cut', 'Carré asymétrique'], ['long bob haircut', 'Long bob'], ['pixie cut', 'Pixie'],
+      ['undercut with long hair on top', 'Undercut'], ['shaved sides with long hair on top', 'Côtés rasés'], ['half-shaved head', 'Demi-tête rasée'], ['buzz cut', 'Crâne rasé'],
+      ['layered haircut', 'Dégradé'], ['long feathered layers', 'Dégradé plumes'], ['blunt straight cut', 'Coupe droite nette'], ['razor-cut choppy ends', 'Pointes effilées'],
+      ['hime cut', 'Hime cut'], ['natural afro', 'Afro']
+    )},
+    { id: 'hair-bangs', label: 'Frange', opts: peO(
+      ['curtain bangs', 'Frange rideau'], ['blunt straight bangs', 'Frange droite'], ['wispy bangs', 'Frange légère'], ['side-swept bangs', 'Frange de côté'],
+      ['micro bangs', 'Micro-frange'], ['baby bangs', 'Baby bangs'], ['face-framing strands', 'Mèches encadrant le visage'], ['hair swept back off the forehead', 'Coiffés en arrière']
+    )},
+    { id: 'hair-style', label: 'Coiffure', opts: peO(
+      ['low ponytail', 'Queue basse'], ['side ponytail', 'Queue de côté'], ['pigtails', 'Couettes'], ['space buns', 'Macarons'], ['high top knot', 'Chignon haut'],
+      ['half-up half-down hairstyle', 'Mi-attachés'], ['french braid', 'Tresse française'], ['two braids', 'Deux tresses'], ['fishtail braid', 'Tresse épi'], ['box braids', 'Box braids'],
+      ['cornrows', 'Nattes collées'], ['dreadlocks', 'Dreadlocks'], ['tousled bedhead hair', 'Décoiffés (bedhead)'], ['slicked-back wet look hair', 'Plaqués mouillés'],
+      ['windswept hair', 'Au vent'], ['hair covering one eye', 'Mèche sur un œil'], ['hair tucked behind one ear', 'Mèche derrière l\'oreille'], ['hair clips and a scrunchie', 'Barrettes et chouchou']
+    )},
+    { id: 'hair-color', label: 'Couleur', opts: peO(
+      ['jet-black', 'Noir jais'], ['deep dark brown', 'Brun'], ['honey blonde', 'Blond miel'], ['striking platinum blonde', 'Platine'], ['vibrant auburn red', 'Roux auburn'], ['pastel pink hue', 'Rose pastel'],
+      ['long vibrant black hair', 'Noir vibrant'], ['silver gray', 'Gris'],
+      ['chestnut brown', 'Châtain'], ['chocolate brown', 'Chocolat'], ['strawberry blonde', 'Blond vénitien'], ['ash blonde', 'Blond cendré'], ['dirty blonde', 'Blond foncé'],
+      ['copper red', 'Cuivré'], ['deep burgundy red', 'Rouge bordeaux'], ['ginger orange', 'Roux orangé'], ['bright blue dyed', 'Bleu électrique'], ['teal green dyed', 'Vert canard'],
+      ['lavender purple', 'Lavande'], ['salt-and-pepper', 'Poivre et sel'], ['black with blonde highlights', 'Noir + mèches blondes'], ['dark brown ombre fading to blonde', 'Ombré brun → blond'],
+      ['balayage highlighted', 'Balayage'], ['platinum blonde with dark roots', 'Platine, racines sombres'], ['two-tone split dyed', 'Bicolore (split dye)']
+    )}
   ] },
-  { title: '6. Peau & imperfections', fields: [
-    { id: 'skin-blemish', label: 'Imperfections', opts: peO(['prominent organic freckles scattered across the nose and cheeks', 'Taches de rousseur'], ['actual freckles across nose and cheeks', 'Freckles réalistes'], ['pale freckled skin', 'Peau pâle frecklée'], ['visible enlarged skin pores and real oily skin texture', 'Pores dilatés'], ['noticeable acne blemishes, pores, and natural light redness', 'Acné']) },
-    { id: 'skin-marks', label: 'Signes & charme', opts: peO(['a small dark hyper-realistic beauty mark near the upper lip', 'Grain de beauté'], ['deep natural dimples on the cheeks when smiling', 'Fossettes'], ["subtle crow's feet wrinkles and fine lines around the eyes", 'Rides patte d\'oie'], ['pronounced tired dark circles under the eyes', 'Cernes']) }
-  ] }
+  { title: '6. Tenue & accessoires', fields: [
+    { id: 'outfit-mode', label: 'Mode de tenue', opts: peO(
+      ['completely nude', 'Complètement nue'],
+      ['wearing only panties', 'Seulement culotte'],
+      ['wearing lingerie', 'Lingerie'],
+      ['wearing sheer lingerie', 'Lingerie transparente'],
+      ['wearing micro bikini', 'Micro bikini'],
+      ['wearing open robe', 'Peignoir ouvert'],
+      ['wearing ripped clothes', 'Vêtements déchirés'],
+      ['topless', 'Topless'],
+      ['bottomless', 'Sans bas'],
+      ['wearing only a bra', 'Seulement soutien-gorge'],
+      ['wearing only a thong', 'Seulement un string'],
+      ['wearing only stockings and heels', 'Seulement bas et talons'],
+      ['wearing a bodysuit', 'Body'],
+      ['wearing a nightgown', 'Chemise de nuit'],
+      ['wearing a full outfit', 'Tenue complète']
+    )},
+    { id: 'outfit-color', label: 'Couleur principale', opts: peO(
+      ['beige','Beige'],['black','Noir'],['blue','Bleu'],['brown','Marron'],['burgundy','Bordeaux'],
+      ['cream','Crème'],['gold','Doré'],['green','Vert'],['grey','Gris'],['ivory','Ivoire'],
+      ['navy','Marine'],['olive','Olive'],['orange','Orange'],['pink','Rose'],['purple','Violet'],
+      ['red','Rouge'],['silver','Argenté'],['white','Blanc'],['yellow','Jaune']
+    )},
+    { id: 'outfit-material', label: 'Matière / Style', opts: peO(
+      ['chiffon','Mousseline'],['denim','Denim'],['floral','Floral'],['lace','Dentelle'],
+      ['leather','Cuir'],['mesh','Résille'],['satin','Satin'],['silk','Soie'],['velvet','Velours'],
+      ['sheer','Transparent'],['ripped','Déchiré'],['knit','Maille'],['tulle','Tulle']
+    )},
+    { id: 'outfit-top', label: 'Haut', opts: peO(
+      ['blouse','Chemisier'],['camisole','Caraco'],['shirt','Chemise'],['sweater','Pull'],
+      ['hoodie','Sweat'],['corset','Corset'],['bra','Soutien-gorge'],['crop top','Crop top'],['tank top','Débardeur']
+    )},
+    { id: 'outfit-outer', label: 'Veste / Manteau', opts: peO(
+      ['cardigan','Cardigan'],['coat','Manteau'],['jacket','Veste'],['robe','Peignoir'],
+      ['blazer','Blazer'],['denim jacket','Veste jean'],['leather jacket','Perfecto']
+    )},
+    { id: 'outfit-bottom', label: 'Bas', opts: peO(
+      ['skirt','Jupe'],['mini skirt','Mini jupe'],['midi skirt','Jupe midi'],['shorts','Short'],
+      ['pants','Pantalon'],['jeans','Jean'],['leggings','Legging']
+    )},
+    { id: 'outfit-dress', label: 'Robe / Une pièce', opts: peO(
+      ['dress','Robe'],['mini dress','Mini robe'],['midi dress','Robe midi'],['maxi dress','Robe longue'],
+      ['slip dress','Nuisette'],['corset dress','Robe corset'],['swimsuit','Maillot'],['bikini','Bikini'],['micro bikini','Micro bikini']
+    )},
+    { id: 'outfit-legs', label: 'Bas / Collants', opts: peO(
+      ['socks','Chaussettes'],['thigh-high socks','Chaussettes hautes'],['tights','Collants'],
+      ['stockings','Bas'],['garter belt','Porte-jarretelles'],['fishnet stockings','Bas résille'],['frill stockings','Collants Sexy'],['bare legs','Jambes nues']
+    )},
+    { id: 'outfit-shoes', label: 'Chaussures', opts: peO(
+      ['sneakers','Baskets'],['boots','Bottes'],['high heels','Talons hauts'],['hight military boots','Bottes Goth'],
+      ['sandals','Sandales'],['platform heels','Talons plateforme'],['barefoot','Pieds nus']
+    )},
+    { id: 'outfit-acc', label: 'Accessoires', opts: peO(
+      ['choker','Tour de cou'],['necklace','Collier'],['earrings','Boucles d\'oreilles'],
+      ['spike choker','Collier à piques'],['hat','Chapeau'],['satin gloves','Gants'],['scarf','Écharpe'],['sunglasses','Lunettes soleil']
+    )},
+
+    { id: 'jewelry', label: 'Bijoux (Navajo)', ethnicOnly: true, opts: peO(
+      ['gleaming traditional Navajo silver and turquoise squash blossom necklace and matching earrings', 'Collier Navajo turquoise'],
+      ['traditional Navajo silver and turquoise jewelry', 'Bijoux Navajo']
+    )},
+  ] },
+  { title: '7. Lingerie', fields: [
+    { id: 'lingerie-set', label: 'Pièce / ensemble', opts: peO(
+      ['matching lingerie set', 'Ensemble assorti'], ['lace bodysuit lingerie', 'Body dentelle'], ['teddy lingerie', 'Teddy'], ['babydoll nightie', 'Babydoll'],
+      ['silk chemise nightgown', 'Chemise de nuit en soie'], ['sheer negligee', 'Négligé transparent'], ['corset with garter straps', 'Corset + jarretelles'], ['bustier lingerie', 'Bustier'],
+      ['strappy harness lingerie', 'Lingerie harnais'], ['fishnet bodystocking', 'Combinaison résille'], ['lace-up front bodysuit', 'Body lacé'], ['cage lingerie set', 'Lingerie cage'],
+      ['open-cup lingerie set', 'Ensemble à bonnets ouverts']
+    )},
+    { id: 'lingerie-bra', label: 'Soutien-gorge', opts: peO(
+      ['push-up bra', 'Push-up'], ['balconette bra', 'Balconnet'], ['lace bralette', 'Bralette dentelle'], ['triangle bra', 'Triangle'], ['plunge bra', 'Décolleté plongeant'],
+      ['underwire bra', 'À armatures'], ['strapless bra', 'Bustier sans bretelles'], ['bandeau bra', 'Bandeau'], ['quarter-cup bra', 'Quart de bonnet'], ['open-cup bra', 'Bonnets ouverts'],
+      ['cupless bra', 'Sans bonnets'], ['sports bra', 'Brassière de sport']
+    )},
+    { id: 'lingerie-panties', label: 'Culotte / string', opts: peO(
+      ['thong', 'String'], ['g-string', 'G-string'], ['lace panties', 'Culotte dentelle'], ['high-waisted panties', 'Culotte taille haute'], ['boyshort panties', 'Shorty'],
+      ['brazilian cut panties', 'Coupe brésilienne'], ['cheeky panties', 'Culotte échancrée'], ['string bikini briefs', 'Slip à ficelles'], ['ruffled panties', 'Culotte à volants'],
+      ['garter panties', 'Culotte à jarretelles'], ['open-back panties', 'Dos ouvert'], ['crotchless panties', 'Culotte ouverte']
+    )},
+    { id: 'lingerie-detail', label: 'Détails de lingerie', opts: peO(
+      ['lace trim', 'Bordure dentelle'], ['satin bows', 'Petits nœuds satin'], ['ribbon ties', 'Rubans à nouer'], ['ruffles', 'Volants'], ['garter straps', 'Jarretelles'],
+      ['criss-cross straps', 'Bretelles croisées'], ['rhinestone embellishments', 'Strass'], ['embroidered floral lace', 'Dentelle brodée de fleurs'], ['see-through mesh panels', 'Panneaux en résille'],
+      ['scalloped lace edges', 'Bords festonnés'], ['lace-up detailing', 'Laçages'], ['cut-out details', 'Découpes'], ['o-ring details', 'Anneaux'], ['chain details', 'Chaînes'], ['thigh-high lace tops', 'Hauts de bas en dentelle']
+    )}
+  ] },
+  { title: '8. Scène', fields: [
+    { id: 'position', label: 'Position (scène)', opts: peO(
+      ['missionary','Missionnaire'],['doggy style','Levrette'],['cowgirl','Cowgirl'],['reverse cowgirl','Reverse cowgirl'],
+      ['legs spread','Jambes écartées'],['on all fours','À quatre pattes'],['lying on back','Allongée'],['kneeling','À genoux'],
+      ['standing doggy','Levrette debout'],['ballerina sex position, one leg completely up and spread','Position ballerine'],['squatting over a man','Accroupie'],
+      ['on her back, legs spread wide and held up next to her head','Jambes relevées'],['legs tied up with wrists up','Jambes et poignets attachés']
+    )},
+    { id: 'location', label: 'Lieu (scène)', opts: peO(
+      ['she lays on a traditional victorian bed','Lit victorien'],
+      ['inside a dimly lit wooden hogan in the deep forest','Hogan en bois'],
+      ['on a traditional woven rug','Tapis tissé'],
+      ['in a modern bedroom','Chambre moderne']
+    )}
+  ]},
+  { title: '9. Peau & imperfections', fields: [
+    { id: 'skin-blemish', label: 'Imperfections', opts: peO(
+      ['prominent organic freckles scattered across the nose and cheeks','Taches de rousseur'],
+      ['actual freckles across nose and cheeks','Freckles réalistes'],
+      ['pale freckled skin','Peau pâle frecklée'],
+      ['visible enlarged skin pores and real oily skin texture','Pores dilatés'],
+      ['noticeable acne blemishes, pores, and natural light redness','Acné']
+    )},
+    { id: 'skin-marks', label: 'Signes & charme', opts: peO(
+      ['a small dark hyper-realistic beauty mark near the upper lip','Grain de beauté'],
+      ['deep natural dimples on the cheeks when smiling','Fossettes'],
+      ["subtle crow's feet wrinkles and fine lines around the eyes",'Rides patte d\'oie'],
+      ['pronounced tired dark circles under the eyes','Cernes']
+    )}
+  ]}
 ];
 const PE_ACTIONS = peO(['sucking huge penis', 'Sucer un énorme pénis'], ['deepthroat', 'Deepthroat'], ['rubbing her clitoris', 'Frotter le clitoris'], ['fingering pussy', 'Doigter'], ['licking nipples', 'Lécher les tétons'], ['titjob', 'Titjob'], ['the penis is in her anus', 'Pénétration anale'], ['cum dripping', 'Sperme qui coule'], ['holding her asscheeks stretched open', 'Écarter les fesses'], ['looking at camera', 'Regarder la caméra']);
 const PE_FIELDS = PE_SECTIONS.flatMap(sec => sec.fields);
 
 // Composition pure (testable) : valeurs choisies → description fixe, ancre, prompt complet
+// Tenue : mode + (couleur + matière appliquées aux vêtements) + chaussures et accessoires
+// Cheveux : couleur + longueur (« jet-black long hair »), puis texture, coupe, frange et coiffure
+function peHair(v) {
+  const c = v['hair-color'], len = v['hair-length'];
+  const cHasHair = !!c && /\bhair\b/i.test(c);
+  const lead = c ? (cHasHair ? c : c + ' ' + (len || 'hair')) : (len || '');
+  return [lead, cHasHair && len ? len : '', v['hair-texture'], v['hair-cut'], v['hair-bangs'], v['hair-style']].filter(Boolean).join(', ');
+}
+function peOutfit(v) {
+  const mode = v['outfit-mode'];
+  const look = [v['outfit-color'], v['outfit-material']].filter(Boolean).join(' ');
+  // vêtements et lingerie reçoivent la couleur / matière ; détails de lingerie, chaussures et accessoires non
+  const garments = ['outfit-top', 'outfit-outer', 'outfit-bottom', 'outfit-dress', 'lingerie-set', 'lingerie-bra', 'lingerie-panties', 'outfit-legs']
+    .map(k => v[k]).filter(Boolean).map(g => (look && g !== 'bare legs' ? look + ' ' : '') + g);
+  const extras = ['lingerie-detail', 'outfit-shoes', 'outfit-acc'].map(k => v[k]).filter(Boolean);
+  const parts = [mode, ...garments, ...extras];
+  // couleur / matière choisies sans aucun vêtement : on les garde quand même (sauf nue)
+  if (look && !garments.length && mode && !/nude/i.test(mode)) parts.splice(1, 0, look + ' outfit');
+  return parts.filter(Boolean).join(', ');
+}
+
 function peCompose(v, addSuffix) {
-  const art = (t) => (/^[aeiou]/i.test(t) ? 'an ' : 'a ') + t;
-  const base = String(v.gender || 'a woman').replace(/^an? /, '');
+  const base0 = String(v.gender || 'a woman').replace(/^an? /, '');
+  const plural = /^two\b/i.test(base0);   // « two woman » → « two <âge> <origine> women »
+  const art = (t) => plural ? t : (/^[aeiou]/i.test(t) ? 'an ' : 'a ') + t;
+  const base = plural ? 'women' : base0;
   // Sans âge choisi, le personnage est explicitement « adult »
-  const core = [v.age || 'adult', v.ethnicity, base].filter(Boolean).join(' ');
+  const core0 = [v.age || 'adult', v.ethnicity, base].filter(Boolean).join(' ');
+  const core = plural ? 'two ' + core0 : core0;
   const mods = [v['body-shape'], v['height-proportion'], v['style-subculture']].filter(Boolean);
   const subject = art(mods.length ? mods.join(', ') + ' ' + core : core);
   const pick = (keys) => keys.map(k => v[k]).filter(Boolean);
-  const hair = [v['hair-color'], v['hair-texture']].filter(Boolean).join(' ');
+  const hair = peHair(v);
   const faceKeys = ['face-shape', 'cheeks', 'eyes', 'eye-makeup', 'brows', 'lashes', 'nose', 'lips', 'jaw', 'glasses', 'facial-piercing', 'face-art'];
   // description fixe : l'ordre sert aussi de priorité pour l'ancre (visage d'abord)
   // description : sujet simple puis traits en expressions séparées (plus lisible pour les moteurs)
@@ -1651,7 +1817,7 @@ function peCompose(v, addSuffix) {
   if (hair) parts.push(hair);
   const faceAll = [v['face-shape'], v.cheeks, v.eyes, v['eye-makeup'], v.brows, v.lashes, v.nose, v.lips, v.jaw, v.expression, v.glasses, v['facial-piercing'], v['face-art']].filter(Boolean);
   if (faceAll.length) parts.push(faceAll.join(', '));
-  [v['skin-blemish'], v['skin-marks'], v.outfit, v.jewelry].filter(Boolean).forEach(x => parts.push(x));
+  [v['skin-blemish'], v['skin-marks'], peOutfit(v), v.jewelry].filter(Boolean).forEach(x => parts.push(x));
   // « in missionary » mais pas « in on all fours » : on ne préfixe que les noms de positions
   if (v.position) parts.push(/^(on |in |she |legs |lying|kneeling|squatting|ballerina)/i.test(v.position) ? v.position : 'in ' + v.position);
   const acts = (v.actions || []);
@@ -1717,7 +1883,7 @@ function peBuildForm() {
     });
     box.appendChild(grid);
     form.appendChild(box);
-    if (sec.title.startsWith('5.')) { // actions juste après la section « scène »
+    if (sec.title.startsWith('8.')) { // actions juste après la section « scène »
       const ab = document.createElement('div'); ab.className = 'pe-sec';
       const ah = document.createElement('h4'); ah.textContent = 'Actions (plusieurs possibles)'; ab.appendChild(ah);
       const acts = document.createElement('div'); acts.className = 'pe-acts'; acts.id = 'pe-actions';
@@ -1755,6 +1921,14 @@ function peClose() { document.getElementById('personaEditor').classList.add('hid
       const el = document.getElementById('pe-' + f.id);
       if (!el.disabled) el.selectedIndex = 1 + Math.floor(Math.random() * (el.options.length - 1));
     });
+    // champs facultatifs enrichis : une chance sur deux de rester vides (évite un persona surchargé)
+    ['hair-cut', 'hair-bangs', 'hair-style', 'lingerie-set', 'lingerie-bra', 'lingerie-panties', 'lingerie-detail'].forEach(id => {
+      const el = document.getElementById('pe-' + id); if (el && Math.random() < 0.5) el.value = '';
+    });
+    // coupe très courte : ni longueur, ni coiffure attachée, ni texture de cheveux longs
+    if (/buzz cut|pixie|half-shaved/i.test(document.getElementById('pe-hair-cut').value)) {
+      ['hair-length', 'hair-style', 'hair-texture'].forEach(id => { document.getElementById('pe-' + id).value = ''; });
+    }
     document.querySelectorAll('#pe-actions input').forEach(c => { c.checked = Math.random() > 0.72; });
     peSave(); peGenerate();
   });
