@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <title>Chat</title>
 <style>
   * { box-sizing: border-box; }
@@ -183,6 +184,19 @@
   #gSelBar { display: none; gap: 8px; align-items: center; flex-wrap: wrap; }
   #gallery.selecting #gSelBar { display: flex; }
   #gHead button.danger { background: #6a2020; border-color: #a33; }
+  #avatarPanel { position: fixed; right: 10px; top: 58px; width: min(380px, 46vw); height: min(600px, 74vh); z-index: 6500; border: 1px solid #2a3d33; border-radius: 14px; overflow: hidden; background: radial-gradient(ellipse at 50% 30%, #243029 0%, #0d1210 75%); box-shadow: 0 10px 40px rgba(0,0,0,.55); display: flex; flex-direction: column; }
+  #avatarPanel.hidden { display: none; }
+  #avatarStage { position: relative; flex: 1; min-height: 0; }
+  #avatarStage canvas { display: block; width: 100%; height: 100%; }
+  #avatarBar { display: flex; gap: 6px; align-items: center; padding: 6px 8px; background: rgba(10,14,12,.85); border-top: 1px solid #2a3d33; flex-wrap: wrap; }
+  #avatarBar button, #avatarBar select { background: #1a2a22; border: 1px solid #2a3d33; color: #e8e8e4; border-radius: 8px; padding: 5px 8px; font-size: 11px; cursor: pointer; width: auto; margin: 0; }
+  #avatarBar button.on { background: #e0a34a; border-color: #e0a34a; color: #1a1208; }
+  #avatarStatus { position: absolute; left: 0; right: 0; top: 40%; text-align: center; color: #cfd8d2; font-size: 12px; padding: 0 16px; pointer-events: none; }
+  #avatarClose { position: absolute; right: 6px; top: 6px; z-index: 2; background: rgba(10,14,12,.7); border: 1px solid #2a3d33; color: #fff; border-radius: 8px; padding: 3px 9px; cursor: pointer; width: auto; margin: 0; }
+  @media (max-width: 700px) {
+    #avatarPanel { left: 0; right: 0; top: 52px; width: auto; height: 36vh; border-radius: 0 0 14px 14px; }
+    body.avatar-open #messages { padding-top: calc(36vh + 14px); }
+  }
 </style>
 </head>
 <body>
@@ -285,6 +299,39 @@
         <label style="display:flex; align-items:center; gap:6px; font-size:12px; margin-top:6px; cursor:pointer;">
           <input type="checkbox" id="perchanceKeepTab" style="width:auto;"> Téléphone : garder l'onglet Perchance ouvert après la génération (réutilisé au message suivant)
         </label>
+        <details id="pOptions" style="margin-top:10px; border:1px solid #2a3d33; border-radius:8px; padding:8px 10px;">
+          <summary style="cursor:pointer; font-size:12px; color:#e0a34a;">⚙️ Prompt, seed et négatif (Perchance)</summary>
+          <div style="font-size:11px; color:#aaa; margin:8px 0 4px;">Seed</div>
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <select id="pSeedMode" style="font-size:11px; padding:5px 6px;">
+              <option value="char">Celle du personnage (🔒 du profil), sinon aléatoire</option>
+              <option value="random">Aléatoire à chaque message</option>
+              <option value="fixed">Fixe :</option>
+            </select>
+            <input type="number" id="pSeed" step="1" placeholder="seed" style="width:130px; font-size:12px;">
+            <button type="button" id="pSeedRoll" title="Tirer une seed au hasard" style="font-size:11px; padding:5px 10px; width:auto; margin:0;">🎲</button>
+          </div>
+          <div style="font-size:10px; color:#778; margin-top:3px;">Dernière seed utilisée : <b id="pSeedLast">—</b> <button type="button" id="pSeedKeep" style="font-size:10px; padding:3px 8px; width:auto; margin:0 0 0 6px;" title="Fixer cette seed pour retrouver le même rendu">🔒 la garder</button> — avec 2 images par message, la 2ᵉ a la seed + 1. La seed de chaque image est aussi affichée dans la visionneuse (🎲 pour la réutiliser).</div>
+          <div style="font-size:11px; color:#aaa; margin:10px 0 4px;">Style</div>
+          <label style="display:flex; gap:6px; align-items:center; font-size:11px; cursor:pointer;"><input type="checkbox" id="pStyleOn" style="width:auto;"> Style « Casual Photo » (comme le menu de style du site Perchance, toujours appliqué)</label>
+          <div style="font-size:10px; color:#778; margin-top:2px;">Ajouté à l'envoi, séparément du préfixe et du suffixe ci-dessous. Décoché = « No style » (rendu dessin animé).</div>
+          <div style="font-size:11px; color:#aaa; margin:10px 0 4px;">Texte ajouté à ton prompt (facultatif, cocher = inclus)</div>
+          <label style="display:flex; gap:6px; align-items:center; font-size:11px; cursor:pointer;"><input type="checkbox" id="pPrefixOn" style="width:auto;"> Préfixe</label>
+          <textarea id="pPrefix" rows="1" placeholder="Vide par défaut" style="width:100%; font-size:11px;"></textarea>
+          <label style="display:flex; gap:6px; align-items:center; font-size:11px; cursor:pointer; margin-top:4px;"><input type="checkbox" id="pTagsOn" style="width:auto;"> Mots-clés fixes</label>
+          <textarea id="pTags" rows="1" style="width:100%; font-size:11px;"></textarea>
+          <label style="display:flex; gap:6px; align-items:center; font-size:11px; cursor:pointer; margin-top:4px;"><input type="checkbox" id="pSuffixOn" style="width:auto;"> Suffixe</label>
+          <textarea id="pSuffix" rows="3" placeholder="Vide par défaut" style="width:100%; font-size:11px;"></textarea>
+          <button type="button" id="pTextReset" style="font-size:10px; padding:4px 8px; width:auto; margin:2px 0 0;">↺ Remettre les textes par défaut</button>
+          <div style="font-size:11px; color:#aaa; margin:10px 0 4px;">Prompt négatif</div>
+          <label style="display:flex; gap:6px; align-items:center; font-size:11px; cursor:pointer;"><input type="checkbox" id="pNegOn" style="width:auto;"> Envoyer un prompt négatif</label>
+          <textarea id="pNeg" rows="2" style="width:100%; font-size:11px;"></textarea>
+          <div id="pNegChips" style="display:flex; gap:5px; flex-wrap:wrap; margin-top:4px;"></div>
+          <div style="display:flex; gap:8px; align-items:center; margin-top:10px;">
+            <label style="font-size:11px; color:#aaa;">Guidance (respect du prompt)</label>
+            <input type="number" id="pGuidance" min="1" max="20" step="0.5" style="width:80px; font-size:12px;">
+          </div>
+        </details>
       </div>
       <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:#ccc; text-transform:none; letter-spacing:normal; cursor:pointer;">
         <input type="checkbox" id="genHFSpace" style="width:auto;"> Space Hugging Face
@@ -423,6 +470,12 @@
       <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:#ccc; text-transform:none; letter-spacing:normal; cursor:pointer;">
         <input type="checkbox" id="ttsBrowser" style="width:auto;"> Voix du navigateur (gratuit, local)
       </label>
+      <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:#ccc; text-transform:none; letter-spacing:normal; cursor:pointer;">
+        <input type="checkbox" id="ttsLocal" style="width:auto;"> Voix locale Piper (hors ligne, gratuite, lèvres de l'avatar calées sur le son)
+      </label>
+      <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:#ccc; text-transform:none; letter-spacing:normal; cursor:pointer;">
+        <input type="checkbox" id="micLocal" style="width:auto;"> Dictée locale Whisper (hors ligne) au lieu de Groq
+      </label>
       <select id="ttsVoiceSelect" style="margin-left:22px; font-size:11px; padding:5px 8px;">
         <option value="">Automatique (meilleure voix dispo)</option>
       </select>
@@ -463,6 +516,17 @@
   <button id="startBtn">Démarrer la conversation</button>
 </div>
 
+<div id="avatarPanel" class="hidden">
+  <button id="avatarClose" type="button" title="Fermer l'avatar">✕</button>
+  <div id="avatarStage"><div id="avatarStatus"></div></div>
+  <div id="avatarBar">
+    <button type="button" data-view="corps">Corps</button>
+    <button type="button" data-view="buste" class="on">Buste</button>
+    <button type="button" data-view="visage">Visage</button>
+    <select id="avatarEmoSel" title="Tester une expression"><option value="">Expression…</option></select>
+    <button type="button" id="avatarTalk" title="Faire parler l'avatar (test de la voix et des lèvres)">▶ Parler</button>
+  </div>
+</div>
 <div id="personaEditor" class="hidden">
   <div class="pe-wrap">
     <div class="pe-head">
@@ -536,6 +600,7 @@
       <button id="lbNext" type="button">›</button>
       <button id="lbDownload" type="button" title="Télécharger">⬇</button>
       <button id="lbRef" type="button" title="Définir comme image de référence du personnage">⭐</button>
+      <button id="lbSeed" type="button" title="Utiliser la seed de cette image pour les prochaines images Perchance">🎲</button>
       <button id="lbCopy" type="button" title="Copier le prompt">📋</button>
       <button id="lbDelete" type="button" title="Supprimer de la galerie">🗑</button>
       <button id="lbClose" type="button">✕</button>
@@ -551,6 +616,7 @@
     <button id="sceneBtn" title="Fiche de scène : lieu, moment, tenue, ambiance (suivie automatiquement)">🎬</button>
     <button id="suggestBtn" title="Suggestions de réponse (générées par le modèle du chat)">💡</button>
     <button id="galleryBtn" title="Galerie des images générées">🖼️</button>
+    <button id="avatarBtn" title="Avatar 3D">🧍</button>
     <button id="resetBtn">↺ Vider</button>
     <button id="backBtn">⚙ Config</button>
   </div>
@@ -699,6 +765,7 @@ let hordeAdv = { ...HORDE_ADV_DEFAULT };
 let hordeCatalog = HORDE_DEFAULT_MODELS.map(name => ({ name, count: null }));
 let ttsEleven = true;   // comportement historique : ElevenLabs actif par défaut
 let ttsBrowser = false;
+let ttsLocal = false;    // voix locale Piper (voix/voix-locale.js)
 let ttsVoiceName = '';
 let profileName = '';
 let sampling = {};
@@ -795,6 +862,7 @@ function readTtsFromForm() {
   return {
     eleven: document.getElementById('ttsEleven').checked,
     browser: document.getElementById('ttsBrowser').checked,
+    local: document.getElementById('ttsLocal').checked,
     voiceName: document.getElementById('ttsVoiceSelect').value
   };
 }
@@ -851,6 +919,7 @@ function fillFormFromProfile(name) {
   const ttsForm = p.tts || {};
   document.getElementById('ttsEleven').checked = ttsForm.eleven !== false;
   document.getElementById('ttsBrowser').checked = !!ttsForm.browser;
+  document.getElementById('ttsLocal').checked = !!ttsForm.local;
   document.getElementById('ttsVoiceSelect').value = ttsForm.voiceName || '';
   writeSamplingToForm(p.sampling);
 }
@@ -940,6 +1009,7 @@ function activateProfile(name, isSwitch) {
   const ttsCfg = p.tts || {};
   ttsEleven = ttsCfg.eleven !== false;
   ttsBrowser = !!ttsCfg.browser;
+  ttsLocal = !!ttsCfg.local;
   ttsVoiceName = ttsCfg.voiceName || '';
   sampling = p.sampling || {};
   history = p.history || [];
@@ -1001,6 +1071,7 @@ document.getElementById('startBtn').addEventListener('click', () => {
     const ttsCfg = readTtsFromForm();
     ttsEleven = ttsCfg.eleven;
     ttsBrowser = ttsCfg.browser;
+    ttsLocal = !!ttsCfg.local;
     ttsVoiceName = ttsCfg.voiceName || '';
     sampling = readSamplingFromForm();
     history = [];
@@ -1182,9 +1253,12 @@ async function speakWithEleven(text) {
       <div style="font-size:12px; color:#aaa; margin-bottom:8px;">🔊 Voix générée (ElevenLabs)</div>
       <audio controls style="width:100%; max-width:380px; height:40px;"></audio>
     `;
-    audioDiv.querySelector("audio").src = audioUrl;
+    const audioEl = audioDiv.querySelector("audio");
+    audioEl.src = audioUrl;
     messagesEl.appendChild(audioDiv);
     messagesEl.scrollTop = messagesEl.scrollHeight;
+    const AV = avatarLive();
+    if (AV) await AV.sayAudio(audioEl, text);   // l'avatar parle : lecture automatique, lèvres suivant le son
   } catch (err) {
     console.error("Erreur génération voix (ElevenLabs):", err);
   }
@@ -1247,10 +1321,7 @@ async function speakQuotedText(botText) {
   const textsToSpeak = extractSpeakableTexts(botText);
   if (textsToSpeak.length === 0) return;
 
-  for (const text of textsToSpeak) {
-    if (ttsEleven) await speakWithEleven(text);
-    if (ttsBrowser) speakWithBrowser(text);
-  }
+  for (const text of textsToSpeak) await speakOne(text);
 }
 
 /* ========== MODULE AUDIO MULTI-BOUCLES + GÉMISSEMENTS ========== */
@@ -1506,8 +1577,8 @@ const peO = (...pairs) => pairs.map(p => Array.isArray(p) ? p : [p, p]);
 const PE_SECTIONS = [
   { title: '1. Identité', fields: [
     { id: 'prefix', label: 'Accroche', none: false, opts: peO(['A casual real-life photograph. A casual photo of', 'Photo réelle décontractée'], ['A realistic portrait of', 'Portrait réaliste'], ['A raw candid photo of', 'Photo brute sur le vif']) },
-    { id: 'gender', label: 'Sujet', none: false, opts: peO(['a woman', 'Une femme'], ['two woman', 'Deux femmes'], ['a futanari woman', 'Futa']) },
-    { id: 'age', label: 'Âge (adulte)', opts: peO(['young adult', 'Jeune adulte (19-25)'], ['mid-20s', 'Mi-vingtaine'], ['late 20s', 'Fin de vingtaine'], ['mature', 'Mature (30s)'], ['childish', 'childish']) },
+    { id: 'gender', label: 'Sujet', none: false, opts: peO(['a woman', 'Une femme'], ['a person', 'Une personne'], ['two woman', 'Deux femmes'], ['a futanari woman', 'Futa']) },
+    { id: 'age', label: 'Âge (adulte)', opts: peO(['young adult', 'Jeune adulte (19-25)'], ['mid-20s', 'Mi-vingtaine'], ['late 20s', 'Fin de vingtaine'], ['mature', 'Mature (30s)'], ['MILF', 'MILF']) },
     { id: 'ethnicity', label: 'Ethnie / Origine', opts: peO(['Peruvian', 'Péruvienne / Quechua'], ['Native American', 'Native Américaine / Navajo'], ['French', 'Française'], ['Mediterranean', 'Méditerranéenne'], ['East Asian', 'Est-Asiatique'], ['South Asian', 'Sud-Asiatique'], ['Hispanic', 'Hispanique'], ['Nordic', 'Nordique'], ['Spanish', 'Espagnole']) },
     { id: 'style-subculture', label: 'Style / Sous-culture', opts: peO(['punk aesthetic', 'Punk'], ['goth aesthetic', 'Gothique'], ['chicano lifestyle style', 'Chicano'], ['streetwear fashion', 'Streetwear'], ['vintage bohemian', 'Bohème / Vintage']) }
   ] },
@@ -1540,34 +1611,198 @@ const PE_SECTIONS = [
     { id: 'facial-piercing', label: 'Piercing facial (un seul)', opts: peO(['snakebite piercing', 'Snakebite'], ['septum piercing', 'Septum'], ['nose ring', 'Anneau de nez'], ['nostril piercing', 'Narine'], ['labret piercing', 'Labret'], ['eyebrow piercing', 'Sourcil'], ['monroe piercing', 'Monroe'], ['medusa piercing', 'Medusa'], ['bridge piercing', 'Bridge']) },
     { id: 'face-art', label: 'Peinture / tatouages tribaux', ethnicOnly: true, opts: peO(['traditional face painting, thick line painting', 'Peinture faciale traditionnelle'], ['intricate Native American tribal tattoos', 'Tatouages tribaux Native American'], ['intricate tribal tattoos on arms, shoulders and lower belly', 'Tatouages bras/épaules/ventre']) }
   ] },
-  { title: '5. Cheveux, tenue & scène', fields: [
-    { id: 'hair-texture', label: 'Texture / coupe', opts: peO(['straight sleek hair', 'Raides'], ['wavy textured hair', 'Ondulés'], ['curly voluminous hair', 'Bouclés'], ['long thick wavy hair with bangs', 'Longs ondulés + frange'], ['long flowing thick hair', 'Très longs'], ['ponytail', 'Queue de cheval'], ['high ponytail', 'Queue de cheval haute'], ['bangs', 'Frange'], ['side bangs', 'Frange latérale'], ['messy bun', 'Chignon décoiffé'], ['wet hair', 'Mouillés'], ['short textured pixie cut', 'Pixie'], ['long hair tied back with bangs', 'Frange + longs cheveux attachés'], ['braids', 'Tresses'], ['double ponytails', 'Double queue de cheval']) },
-    { id: 'hair-color', label: 'Couleur', opts: peO(['jet-black', 'Noir jais'], ['deep dark brown', 'Brun'], ['fake blonde', 'Fausse blonde'], ['brunette with 2 strands blond', 'meches blondes'], ['honey blonde', 'Blond miel'], ['striking platinum blonde', 'Platine'], ['vibrant auburn red', 'Roux auburn'], ['long vibrant black hair', 'Noir vibrant'], ['silver gray', 'Gris'], ['pastel pink hue', 'Rose pastel']) },
-    { id: 'outfit', label: 'Tenue (scène)', opts: peO(['completely nude', 'Complètement nue'], ['garter belte', 'Jaretelle'], ['wearing lingerie', 'Lingerie'], ['wearing sheer lingerie', 'Lingerie transparente'], ['wearing long victorian black dress', 'Robe victorienne noire'], ['wearing only panties', 'Seulement culotte'], ['wearing open robe', 'Peignoir ouvert'], ['wearing stockings and garter', 'Bas + porte-jarretelles'], ['wearing micro bikini', 'Micro bikini'], ['wearing ripped clothes', 'Vêtements déchirés'], ['wearing black neck choker', 'Tour de cou noir']) },
-    { id: 'jewelry', label: 'Bijoux (turquoise / Navajo)', ethnicOnly: true, opts: peO(['gleaming traditional Navajo silver and turquoise squash blossom necklace and matching earrings', 'Collier Navajo argent & turquoise'], ['traditional Navajo silver and turquoise jewelry', 'Bijoux Navajo']) },
-    { id: 'position', label: 'Position (scène)', opts: peO(['missionary', 'Missionnaire'], ['doggy style', 'Levrette'], ['cowgirl', 'Cowgirl'], ['reverse cowgirl', 'Reverse cowgirl'], ['standing doggy', 'Levrette debout'], ['legs spread', 'Jambes écartées'], ['on all fours', 'À quatre pattes'], ['lying on back', 'Allongée sur le dos'], ['kneeling', 'À genoux'], ['ballerina sex position, one leg completely up and spread', 'Position ballerine'], ['squatting over a man', 'Accroupie'], ['on her back, legs spread wide and held up next to her head', 'Jambes relevées'], ['legs tied up with wrists up', 'Jambes et poignets attachés']) },
-    { id: 'location', label: 'Lieu (scène)', opts: peO(['she lays on a traditional victorian bed', 'Lit victorien'], ['inside a dimly lit wooden hogan in the deep forest', 'Hogan en bois'], ['on a traditional woven rug', 'Tapis tissé']) }
+  { title: '5. Cheveux (coupe, longueur, couleur)', fields: [
+    { id: 'hair-texture', label: 'Texture / coupe', opts: peO(
+      ['straight sleek hair', 'Raides'], ['wavy textured hair', 'Ondulés'], ['curly voluminous hair', 'Bouclés'],
+      ['long thick wavy hair with bangs', 'Longs + frange'], ['ponytail', 'Queue de cheval'], ['messy bun', 'Chignon'], ['wet hair', 'Mouillés'], ['braids', 'Tresses'],
+      ['long flowing thick hair', 'Très longs'], ['high ponytail', 'Queue de cheval haute'], ['bangs', 'Frange'], ['side bangs', 'Frange latérale'],
+      ['short textured pixie cut', 'Pixie'], ['long hair tied back with bangs', 'Frange + longs cheveux attachés'], ['double ponytails', 'Double queue de cheval'],
+      ['coily natural hair', 'Crépus naturels'], ['frizzy hair', 'Frisottis'], ['silky smooth hair', 'Soyeux et lisses'], ['thick heavy hair', 'Épais et lourds'], ['fine thin hair', 'Fins']
+    )},
+    { id: 'hair-length', label: 'Longueur', opts: peO(
+      ['very short hair', 'Très courts'], ['chin-length hair', 'Au menton'], ['shoulder-length hair', 'Aux épaules'], ['collarbone-length hair', 'Aux clavicules'],
+      ['mid-back length hair', 'Mi-dos'], ['long hair', 'Longs'], ['waist-length hair', 'Jusqu\'à la taille'], ['hip-length hair', 'Jusqu\'aux hanches']
+    )},
+    { id: 'hair-cut', label: 'Coupe', opts: peO(
+      ['mullet haircut', 'Mullet'], ['shaggy mullet with feathered layers', 'Mullet shaggy plumé'], ['rocker mullet with spiky top', 'Mullet rock'],
+      ['wolf cut', 'Wolf cut'], ['butterfly cut', 'Butterfly cut'], ['shag haircut with choppy layers', 'Shag effilé'],
+      ['classic bob cut', 'Carré'], ['asymmetrical bob cut', 'Carré asymétrique'], ['long bob haircut', 'Long bob'], ['pixie cut', 'Pixie'],
+      ['undercut with long hair on top', 'Undercut'], ['shaved sides with long hair on top', 'Côtés rasés'], ['half-shaved head', 'Demi-tête rasée'], ['buzz cut', 'Crâne rasé'],
+      ['layered haircut', 'Dégradé'], ['long feathered layers', 'Dégradé plumes'], ['blunt straight cut', 'Coupe droite nette'], ['razor-cut choppy ends', 'Pointes effilées'],
+      ['hime cut', 'Hime cut'], ['natural afro', 'Afro']
+    )},
+    { id: 'hair-bangs', label: 'Frange', opts: peO(
+      ['curtain bangs', 'Frange rideau'], ['blunt straight bangs', 'Frange droite'], ['wispy bangs', 'Frange légère'], ['side-swept bangs', 'Frange de côté'],
+      ['micro bangs', 'Micro-frange'], ['baby bangs', 'Baby bangs'], ['face-framing strands', 'Mèches encadrant le visage'], ['hair swept back off the forehead', 'Coiffés en arrière']
+    )},
+    { id: 'hair-style', label: 'Coiffure', opts: peO(
+      ['low ponytail', 'Queue basse'], ['side ponytail', 'Queue de côté'], ['pigtails', 'Couettes'], ['space buns', 'Macarons'], ['high top knot', 'Chignon haut'],
+      ['half-up half-down hairstyle', 'Mi-attachés'], ['french braid', 'Tresse française'], ['two braids', 'Deux tresses'], ['fishtail braid', 'Tresse épi'], ['box braids', 'Box braids'],
+      ['cornrows', 'Nattes collées'], ['dreadlocks', 'Dreadlocks'], ['tousled bedhead hair', 'Décoiffés (bedhead)'], ['slicked-back wet look hair', 'Plaqués mouillés'],
+      ['windswept hair', 'Au vent'], ['hair covering one eye', 'Mèche sur un œil'], ['hair tucked behind one ear', 'Mèche derrière l\'oreille'], ['hair clips and a scrunchie', 'Barrettes et chouchou']
+    )},
+    { id: 'hair-color', label: 'Couleur', opts: peO(
+      ['jet-black', 'Noir jais'], ['deep dark brown', 'Brun'], ['honey blonde', 'Blond miel'], ['striking platinum blonde', 'Platine'], ['vibrant auburn red', 'Roux auburn'], ['pastel pink hue', 'Rose pastel'],
+      ['long vibrant black hair', 'Noir vibrant'], ['silver gray', 'Gris'],
+      ['chestnut brown', 'Châtain'], ['chocolate brown', 'Chocolat'], ['strawberry blonde', 'Blond vénitien'], ['ash blonde', 'Blond cendré'], ['dirty blonde', 'Blond foncé'],
+      ['copper red', 'Cuivré'], ['deep burgundy red', 'Rouge bordeaux'], ['ginger orange', 'Roux orangé'], ['bright blue dyed', 'Bleu électrique'], ['teal green dyed', 'Vert canard'],
+      ['lavender purple', 'Lavande'], ['salt-and-pepper', 'Poivre et sel'], ['black with blonde highlights', 'Noir + mèches blondes'], ['dark brown ombre fading to blonde', 'Ombré brun → blond'],
+      ['balayage highlighted', 'Balayage'], ['platinum blonde with dark roots', 'Platine, racines sombres'], ['two-tone split dyed', 'Bicolore (split dye)']
+    )}
   ] },
-  { title: '6. Peau & imperfections', fields: [
-    { id: 'skin-blemish', label: 'Imperfections', opts: peO(['prominent organic freckles scattered across the nose and cheeks', 'Taches de rousseur'], ['actual freckles across nose and cheeks', 'Freckles réalistes'], ['pale freckled skin', 'Peau pâle frecklée'], ['visible enlarged skin pores and real oily skin texture', 'Pores dilatés'], ['noticeable acne blemishes, pores, and natural light redness', 'Acné']) },
-    { id: 'skin-marks', label: 'Signes & charme', opts: peO(['a small dark hyper-realistic beauty mark near the upper lip', 'Grain de beauté'], ['deep natural dimples on the cheeks when smiling', 'Fossettes'], ["subtle crow's feet wrinkles and fine lines around the eyes", 'Rides patte d\'oie'], ['pronounced tired dark circles under the eyes', 'Cernes']) }
-  ] }
+  { title: '6. Tenue & accessoires', fields: [
+    { id: 'outfit-mode', label: 'Mode de tenue', opts: peO(
+      ['completely nude', 'Complètement nue'],
+      ['wearing only panties', 'Seulement culotte'],
+      ['wearing lingerie', 'Lingerie'],
+      ['wearing sheer lingerie', 'Lingerie transparente'],
+      ['wearing micro bikini', 'Micro bikini'],
+      ['wearing open robe', 'Peignoir ouvert'],
+      ['wearing ripped clothes', 'Vêtements déchirés'],
+      ['topless', 'Topless'],
+      ['bottomless', 'Sans bas'],
+      ['wearing only a bra', 'Seulement soutien-gorge'],
+      ['wearing only a thong', 'Seulement un string'],
+      ['wearing only stockings and heels', 'Seulement bas et talons'],
+      ['wearing a bodysuit', 'Body'],
+      ['wearing a nightgown', 'Chemise de nuit'],
+      ['wearing a full outfit', 'Tenue complète']
+    )},
+    { id: 'outfit-color', label: 'Couleur principale', opts: peO(
+      ['beige','Beige'],['black','Noir'],['blue','Bleu'],['brown','Marron'],['burgundy','Bordeaux'],
+      ['cream','Crème'],['gold','Doré'],['green','Vert'],['grey','Gris'],['ivory','Ivoire'],
+      ['navy','Marine'],['olive','Olive'],['orange','Orange'],['pink','Rose'],['purple','Violet'],
+      ['red','Rouge'],['silver','Argenté'],['white','Blanc'],['yellow','Jaune']
+    )},
+    { id: 'outfit-material', label: 'Matière / Style', opts: peO(
+      ['chiffon','Mousseline'],['denim','Denim'],['floral','Floral'],['lace','Dentelle'],
+      ['leather','Cuir'],['mesh','Résille'],['satin','Satin'],['silk','Soie'],['velvet','Velours'],
+      ['sheer','Transparent'],['ripped','Déchiré'],['knit','Maille'],['tulle','Tulle']
+    )},
+    { id: 'outfit-top', label: 'Haut', opts: peO(
+      ['blouse','Chemisier'],['camisole','Caraco'],['shirt','Chemise'],['sweater','Pull'],
+      ['hoodie','Sweat'],['corset','Corset'],['bra','Soutien-gorge'],['crop top','Crop top'],['tank top','Débardeur']
+    )},
+    { id: 'outfit-outer', label: 'Veste / Manteau', opts: peO(
+      ['cardigan','Cardigan'],['coat','Manteau'],['jacket','Veste'],['robe','Peignoir'],
+      ['blazer','Blazer'],['denim jacket','Veste jean'],['leather jacket','Perfecto']
+    )},
+    { id: 'outfit-bottom', label: 'Bas', opts: peO(
+      ['skirt','Jupe'],['mini skirt','Mini jupe'],['midi skirt','Jupe midi'],['shorts','Short'],
+      ['pants','Pantalon'],['jeans','Jean'],['leggings','Legging']
+    )},
+    { id: 'outfit-dress', label: 'Robe / Une pièce', opts: peO(
+      ['dress','Robe'],['mini dress','Mini robe'],['midi dress','Robe midi'],['maxi dress','Robe longue'],
+      ['slip dress','Nuisette'],['corset dress','Robe corset'],['swimsuit','Maillot'],['bikini','Bikini'],['micro bikini','Micro bikini']
+    )},
+    { id: 'outfit-legs', label: 'Bas / Collants', opts: peO(
+      ['socks','Chaussettes'],['thigh-high socks','Chaussettes hautes'],['tights','Collants'],
+      ['stockings','Bas'],['garter belt','Porte-jarretelles'],['fishnet stockings','Bas résille'],['frill stockings','Collants Sexy'],['bare legs','Jambes nues']
+    )},
+    { id: 'outfit-shoes', label: 'Chaussures', opts: peO(
+      ['sneakers','Baskets'],['boots','Bottes'],['high heels','Talons hauts'],['hight military boots','Bottes Goth'],
+      ['sandals','Sandales'],['platform heels','Talons plateforme'],['barefoot','Pieds nus']
+    )},
+    { id: 'outfit-acc', label: 'Accessoires', opts: peO(
+      ['choker','Tour de cou'],['necklace','Collier'],['earrings','Boucles d\'oreilles'],
+      ['spike choker','Collier à piques'],['hat','Chapeau'],['satin gloves','Gants'],['scarf','Écharpe'],['sunglasses','Lunettes soleil']
+    )},
+
+    { id: 'jewelry', label: 'Bijoux (Navajo)', ethnicOnly: true, opts: peO(
+      ['gleaming traditional Navajo silver and turquoise squash blossom necklace and matching earrings', 'Collier Navajo turquoise'],
+      ['traditional Navajo silver and turquoise jewelry', 'Bijoux Navajo']
+    )},
+  ] },
+  { title: '7. Lingerie', fields: [
+    { id: 'lingerie-set', label: 'Pièce / ensemble', opts: peO(
+      ['matching lingerie set', 'Ensemble assorti'], ['lace bodysuit lingerie', 'Body dentelle'], ['teddy lingerie', 'Teddy'], ['babydoll nightie', 'Babydoll'],
+      ['silk chemise nightgown', 'Chemise de nuit en soie'], ['sheer negligee', 'Négligé transparent'], ['corset with garter straps', 'Corset + jarretelles'], ['bustier lingerie', 'Bustier'],
+      ['strappy harness lingerie', 'Lingerie harnais'], ['fishnet bodystocking', 'Combinaison résille'], ['lace-up front bodysuit', 'Body lacé'], ['cage lingerie set', 'Lingerie cage'],
+      ['open-cup lingerie set', 'Ensemble à bonnets ouverts']
+    )},
+    { id: 'lingerie-bra', label: 'Soutien-gorge', opts: peO(
+      ['push-up bra', 'Push-up'], ['balconette bra', 'Balconnet'], ['lace bralette', 'Bralette dentelle'], ['triangle bra', 'Triangle'], ['plunge bra', 'Décolleté plongeant'],
+      ['underwire bra', 'À armatures'], ['strapless bra', 'Bustier sans bretelles'], ['bandeau bra', 'Bandeau'], ['quarter-cup bra', 'Quart de bonnet'], ['open-cup bra', 'Bonnets ouverts'],
+      ['cupless bra', 'Sans bonnets'], ['sports bra', 'Brassière de sport']
+    )},
+    { id: 'lingerie-panties', label: 'Culotte / string', opts: peO(
+      ['thong', 'String'], ['g-string', 'G-string'], ['lace panties', 'Culotte dentelle'], ['high-waisted panties', 'Culotte taille haute'], ['boyshort panties', 'Shorty'],
+      ['brazilian cut panties', 'Coupe brésilienne'], ['cheeky panties', 'Culotte échancrée'], ['string bikini briefs', 'Slip à ficelles'], ['ruffled panties', 'Culotte à volants'],
+      ['garter panties', 'Culotte à jarretelles'], ['open-back panties', 'Dos ouvert'], ['crotchless panties', 'Culotte ouverte']
+    )},
+    { id: 'lingerie-detail', label: 'Détails de lingerie', opts: peO(
+      ['lace trim', 'Bordure dentelle'], ['satin bows', 'Petits nœuds satin'], ['ribbon ties', 'Rubans à nouer'], ['ruffles', 'Volants'], ['garter straps', 'Jarretelles'],
+      ['criss-cross straps', 'Bretelles croisées'], ['rhinestone embellishments', 'Strass'], ['embroidered floral lace', 'Dentelle brodée de fleurs'], ['see-through mesh panels', 'Panneaux en résille'],
+      ['scalloped lace edges', 'Bords festonnés'], ['lace-up detailing', 'Laçages'], ['cut-out details', 'Découpes'], ['o-ring details', 'Anneaux'], ['chain details', 'Chaînes'], ['thigh-high lace tops', 'Hauts de bas en dentelle']
+    )}
+  ] },
+  { title: '8. Scène', fields: [
+    { id: 'position', label: 'Position (scène)', opts: peO(
+      ['missionary','Missionnaire'],['doggy style','Levrette'],['cowgirl','Cowgirl'],['reverse cowgirl','Reverse cowgirl'],
+      ['legs spread','Jambes écartées'],['on all fours','À quatre pattes'],['lying on back','Allongée'],['kneeling','À genoux'],
+      ['standing doggy','Levrette debout'],['ballerina sex position, one leg completely up and spread','Position ballerine'],['squatting over a man','Accroupie'],
+      ['on her back, legs spread wide and held up next to her head','Jambes relevées'],['legs tied up with wrists up','Jambes et poignets attachés']
+    )},
+    { id: 'location', label: 'Lieu (scène)', opts: peO(
+      ['she lays on a traditional victorian bed','Lit victorien'],
+      ['inside a dimly lit wooden hogan in the deep forest','Hogan en bois'],
+      ['on a traditional woven rug','Tapis tissé'],
+      ['in a modern bedroom','Chambre moderne']
+    )}
+  ]},
+  { title: '9. Peau & imperfections', fields: [
+    { id: 'skin-blemish', label: 'Imperfections', opts: peO(
+      ['prominent organic freckles scattered across the nose and cheeks','Taches de rousseur'],
+      ['actual freckles across nose and cheeks','Freckles réalistes'],
+      ['pale freckled skin','Peau pâle frecklée'],
+      ['visible enlarged skin pores and real oily skin texture','Pores dilatés'],
+      ['noticeable acne blemishes, pores, and natural light redness','Acné']
+    )},
+    { id: 'skin-marks', label: 'Signes & charme', opts: peO(
+      ['a small dark hyper-realistic beauty mark near the upper lip','Grain de beauté'],
+      ['deep natural dimples on the cheeks when smiling','Fossettes'],
+      ["subtle crow's feet wrinkles and fine lines around the eyes",'Rides patte d\'oie'],
+      ['pronounced tired dark circles under the eyes','Cernes']
+    )}
+  ]}
 ];
-const PE_ACTIONS = peO(['sucking huge penis', 'Sucer un énorme pénis'], ['deepthroat', 'Deepthroat'], ['rubbing her clitoris', 'Frotter le clitoris'], ['fingering pussy', 'Doigter'], ['licking nipples', 'Lécher les tétons'], ['titjob', 'Titjob'], ['the penis is in her anus', 'Pénétration anale'], ['hollowed cheeks sucking penis', 'Succion joues creuses'],
- ['mushroom glans wider than shaft', 'Gland champignon'],
- ['a man gripping her wrists behind her back', 'Poignets dans le dos'], ['cum dripping', 'Sperme qui coule'], ['holding her asscheeks stretched open', 'Écarter les fesses'], ['looking at camera', 'Regarder la caméra']);
+const PE_ACTIONS = peO(['sucking huge penis', 'Sucer un énorme pénis'], ['deepthroat', 'Deepthroat'], ['rubbing her clitoris', 'Frotter le clitoris'], ['fingering pussy', 'Doigter'], ['licking nipples', 'Lécher les tétons'], ['titjob', 'Titjob'], ['the penis is in her anus', 'Pénétration anale'], ['cum dripping', 'Sperme qui coule'], ['holding her asscheeks stretched open', 'Écarter les fesses'], ['looking at camera', 'Regarder la caméra']);
 const PE_FIELDS = PE_SECTIONS.flatMap(sec => sec.fields);
 
 // Composition pure (testable) : valeurs choisies → description fixe, ancre, prompt complet
+// Tenue : mode + (couleur + matière appliquées aux vêtements) + chaussures et accessoires
+// Cheveux : couleur + longueur (« jet-black long hair »), puis texture, coupe, frange et coiffure
+function peHair(v) {
+  const c = v['hair-color'], len = v['hair-length'];
+  const cHasHair = !!c && /\bhair\b/i.test(c);
+  const lead = c ? (cHasHair ? c : c + ' ' + (len || 'hair')) : (len || '');
+  return [lead, cHasHair && len ? len : '', v['hair-texture'], v['hair-cut'], v['hair-bangs'], v['hair-style']].filter(Boolean).join(', ');
+}
+function peOutfit(v) {
+  const mode = v['outfit-mode'];
+  const look = [v['outfit-color'], v['outfit-material']].filter(Boolean).join(' ');
+  // vêtements et lingerie reçoivent la couleur / matière ; détails de lingerie, chaussures et accessoires non
+  const garments = ['outfit-top', 'outfit-outer', 'outfit-bottom', 'outfit-dress', 'lingerie-set', 'lingerie-bra', 'lingerie-panties', 'outfit-legs']
+    .map(k => v[k]).filter(Boolean).map(g => (look && g !== 'bare legs' ? look + ' ' : '') + g);
+  const extras = ['lingerie-detail', 'outfit-shoes', 'outfit-acc'].map(k => v[k]).filter(Boolean);
+  const parts = [mode, ...garments, ...extras];
+  // couleur / matière choisies sans aucun vêtement : on les garde quand même (sauf nue)
+  if (look && !garments.length && mode && !/nude/i.test(mode)) parts.splice(1, 0, look + ' outfit');
+  return parts.filter(Boolean).join(', ');
+}
+
 function peCompose(v, addSuffix) {
-  const art = (t) => (/^[aeiou]/i.test(t) ? 'an ' : 'a ') + t;
-  const base = String(v.gender || 'a woman').replace(/^an? /, '');
+  const base0 = String(v.gender || 'a woman').replace(/^an? /, '');
+  const plural = /^two\b/i.test(base0);   // « two woman » → « two <âge> <origine> women »
+  const art = (t) => plural ? t : (/^[aeiou]/i.test(t) ? 'an ' : 'a ') + t;
+  const base = plural ? 'women' : base0;
   // Sans âge choisi, le personnage est explicitement « adult »
-  const core = [v.age || 'adult', v.ethnicity, base].filter(Boolean).join(' ');
+  const core0 = [v.age || 'adult', v.ethnicity, base].filter(Boolean).join(' ');
+  const core = plural ? 'two ' + core0 : core0;
   const mods = [v['body-shape'], v['height-proportion'], v['style-subculture']].filter(Boolean);
   const subject = art(mods.length ? mods.join(', ') + ' ' + core : core);
   const pick = (keys) => keys.map(k => v[k]).filter(Boolean);
-  const hair = [v['hair-color'], v['hair-texture']].filter(Boolean).join(' ');
+  const hair = peHair(v);
   const faceKeys = ['face-shape', 'cheeks', 'eyes', 'eye-makeup', 'brows', 'lashes', 'nose', 'lips', 'jaw', 'glasses', 'facial-piercing', 'face-art'];
   // description fixe : l'ordre sert aussi de priorité pour l'ancre (visage d'abord)
   // description : sujet simple puis traits en expressions séparées (plus lisible pour les moteurs)
@@ -1582,7 +1817,7 @@ function peCompose(v, addSuffix) {
   if (hair) parts.push(hair);
   const faceAll = [v['face-shape'], v.cheeks, v.eyes, v['eye-makeup'], v.brows, v.lashes, v.nose, v.lips, v.jaw, v.expression, v.glasses, v['facial-piercing'], v['face-art']].filter(Boolean);
   if (faceAll.length) parts.push(faceAll.join(', '));
-  [v['skin-blemish'], v['skin-marks'], v.outfit, v.jewelry].filter(Boolean).forEach(x => parts.push(x));
+  [v['skin-blemish'], v['skin-marks'], peOutfit(v), v.jewelry].filter(Boolean).forEach(x => parts.push(x));
   // « in missionary » mais pas « in on all fours » : on ne préfixe que les noms de positions
   if (v.position) parts.push(/^(on |in |she |legs |lying|kneeling|squatting|ballerina)/i.test(v.position) ? v.position : 'in ' + v.position);
   const acts = (v.actions || []);
@@ -1648,7 +1883,7 @@ function peBuildForm() {
     });
     box.appendChild(grid);
     form.appendChild(box);
-    if (sec.title.startsWith('5.')) { // actions juste après la section « scène »
+    if (sec.title.startsWith('8.')) { // actions juste après la section « scène »
       const ab = document.createElement('div'); ab.className = 'pe-sec';
       const ah = document.createElement('h4'); ah.textContent = 'Actions (plusieurs possibles)'; ab.appendChild(ah);
       const acts = document.createElement('div'); acts.className = 'pe-acts'; acts.id = 'pe-actions';
@@ -1686,6 +1921,14 @@ function peClose() { document.getElementById('personaEditor').classList.add('hid
       const el = document.getElementById('pe-' + f.id);
       if (!el.disabled) el.selectedIndex = 1 + Math.floor(Math.random() * (el.options.length - 1));
     });
+    // champs facultatifs enrichis : une chance sur deux de rester vides (évite un persona surchargé)
+    ['hair-cut', 'hair-bangs', 'hair-style', 'lingerie-set', 'lingerie-bra', 'lingerie-panties', 'lingerie-detail'].forEach(id => {
+      const el = document.getElementById('pe-' + id); if (el && Math.random() < 0.5) el.value = '';
+    });
+    // coupe très courte : ni longueur, ni coiffure attachée, ni texture de cheveux longs
+    if (/buzz cut|pixie|half-shaved/i.test(document.getElementById('pe-hair-cut').value)) {
+      ['hair-length', 'hair-style', 'hair-texture'].forEach(id => { document.getElementById('pe-' + id).value = ''; });
+    }
     document.querySelectorAll('#pe-actions input').forEach(c => { c.checked = Math.random() > 0.72; });
     peSave(); peGenerate();
   });
@@ -2110,12 +2353,12 @@ async function fetchImageBlob(url) {
   }
   return null;
 }
-async function archiveImage({ url, source, prompt, profile }) {
+async function archiveImage({ url, source, prompt, profile, seed }) {
   try {
     const blob = await fetchImageBlob(url);
     await gallerySave({
       profile: profile ?? (profileName || ''), ts: Date.now(), source: source || '',
-      prompt: String(prompt || '').slice(0, 1500),
+      prompt: String(prompt || '').slice(0, 1500), seed: seed ?? null,
       blob: blob, url: blob ? '' : (url.startsWith('blob:') ? '' : url),
       pubUrl: /^https:\/\//i.test(url) ? url : ''
     });
@@ -2129,13 +2372,13 @@ function appendMsgEl(el, epoch) {
 }
 
 // Crée l'<img> d'une image générée : cliquable (visionneuse) et archivée dans la galerie une fois chargée
-function makeImageEl({ url, source, prompt, onError, onOpen }) {
+function makeImageEl({ url, source, prompt, onError, onOpen, seed }) {
   const img = document.createElement('img');
   img.alt = 'Image générée (' + source + ')';
   img.style.cssText = 'max-width:100%; border-radius:10px; cursor:zoom-in; display:block;';
-  img.onclick = onOpen || (() => openLightbox([{ src: img.src, caption: source + (prompt ? ' — ' + prompt : ''), prompt, pubUrl: /^https:\/\//i.test(url) ? url : '' }], 0));
+  img.onclick = onOpen || (() => openLightbox([{ src: img.src, caption: source + (seed != null ? ' · seed ' + seed : '') + (prompt ? ' — ' + prompt : ''), prompt, seed, pubUrl: /^https:\/\//i.test(url) ? url : '' }], 0));
   const prof = profileName || '';
-  img.onload = () => archiveImage({ url, source, prompt, profile: prof });
+  img.onload = () => archiveImage({ url, source, prompt, profile: prof, seed });
   img.onerror = () => onError && onError(url);
   img.src = url;
   return img;
@@ -2143,15 +2386,15 @@ function makeImageEl({ url, source, prompt, onError, onOpen }) {
 
 // Affiche une image dans la conversation (cliquable → visionneuse) et l'archive.
 // En mode comparateur, elle va dans la carte de comparaison du message en cours.
-function showGeneratedImage({ url, source, prompt, onError, epoch, profile }) {
+function showGeneratedImage({ url, source, prompt, onError, epoch, profile, seed }) {
   // Image d'un profil / d'une conversation qui n'est plus affichée : rangée dans la galerie de
   // son profil d'origine, mais pas ajoutée à la conversation courante
-  if (epoch !== undefined && epoch !== convEpoch) { archiveImage({ url, source, prompt, profile }); return null; }
-  if (compareSession && compareSession.accepts(source)) return compareSession.add({ url, source, prompt });
+  if (epoch !== undefined && epoch !== convEpoch) { archiveImage({ url, source, prompt, profile, seed }); return null; }
+  if (compareSession && compareSession.accepts(source)) return compareSession.add({ url, source, prompt, seed });
   const wrap = document.createElement('div');
   wrap.className = 'msg bot';
   const img = makeImageEl({
-    url, source, prompt,
+    url, source, prompt, seed,
     onError: (u) => {
       if (onError) return onError(wrap, u);
       wrap.className = 'msg image-loading';
@@ -2239,12 +2482,12 @@ function startCompareSession(keys) {
   const sess = {
     keys, t0: Date.now(), voted: false, tiles: [], seenEngines: new Set(),
     accepts(source) { return keys.includes(engineKeyOf(source)) && Date.now() - sess.t0 < 15 * 60000; },
-    add({ url, source, prompt }) {
+    add({ url, source, prompt, seed }) {
       const engine = engineKeyOf(source);
       if (!sess.seenEngines.has(engine)) { sess.seenEngines.add(engine); bumpEngineStat(shotKey, engine, 'seen'); }
       const tile = document.createElement('div');
       tile.className = 'cmp-tile';
-      const item = { src: url, caption: source + (prompt ? ' — ' + prompt : ''), prompt, pubUrl: /^https:\/\//i.test(url) ? url : '' };
+      const item = { src: url, caption: source + (seed != null ? ' · seed ' + seed : '') + (prompt ? ' — ' + prompt : ''), prompt, seed, pubUrl: /^https:\/\//i.test(url) ? url : '' };
       sess.tiles.push({ tile, item, engine });
       const label = document.createElement('div');
       label.className = 'cmp-label';
@@ -2308,6 +2551,7 @@ function lbRender() {
   document.getElementById('lbPrev').style.display = multi ? '' : 'none';
   document.getElementById('lbNext').style.display = multi ? '' : 'none';
   document.getElementById('lbDelete').style.display = lbDeletable && it.id != null ? '' : 'none';
+  document.getElementById('lbSeed').style.display = it.seed != null ? '' : 'none';
   document.getElementById('lbCopy').style.display = it.prompt ? '' : 'none';
   document.getElementById('lbRef').style.display = it.pubUrl ? '' : 'none';
 }
@@ -2357,6 +2601,11 @@ document.getElementById('lbRef').onclick = () => {
   showMediaToast(/r2\.cloudflarestorage|aihorde/i.test(it.pubUrl)
     ? '⭐ Référence définie (lien Horde temporaire : il expirera)'
     : '⭐ Image de référence définie pour ce profil');
+};
+document.getElementById('lbSeed').onclick = () => {
+  const it = lbItems[lbIdx]; if (!it || it.seed == null) return;
+  savePerchanceOpts({ seedMode: 'fixed', seed: it.seed }); syncPerchanceUI();
+  showMediaToast('🎲 Seed ' + it.seed + ' fixée pour les prochaines images Perchance');
 };
 document.getElementById('lbCopy').onclick = async () => {
   const it = lbItems[lbIdx]; if (!it || !it.prompt) return;
@@ -2409,8 +2658,8 @@ async function renderGallery() {
     let src = r.url;
     if (r.blob) { src = URL.createObjectURL(r.blob); galleryUrls.push(src); }
     const when = new Date(r.ts).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
-    return { id: r.id, src, ts: r.ts, mime: r.blob ? r.blob.type : '', prompt: r.prompt, pubUrl: r.pubUrl || '',
-             caption: [r.source, when, r.profile && document.getElementById('gAll').checked ? r.profile : '', r.prompt].filter(Boolean).join(' · ') };
+    return { id: r.id, src, ts: r.ts, mime: r.blob ? r.blob.type : '', prompt: r.prompt, seed: r.seed ?? null, pubUrl: r.pubUrl || '',
+             caption: [r.source, r.seed != null ? 'seed ' + r.seed : '', when, r.profile && document.getElementById('gAll').checked ? r.profile : '', r.prompt].filter(Boolean).join(' · ') };
   });
   if (!items.length) {
     grid.innerHTML = '<div id="gEmpty" style="grid-column:1/-1;">Aucune image pour le moment. Elles sont enregistrées ici automatiquement à chaque génération.</div>';
@@ -2598,7 +2847,8 @@ async function generatePerchanceViaDaemon(botText) {
   label.textContent = mobile ? '🎨 Image prête : appuie sur le bouton pour la générer avec Perchance.' : '🎨 Perchance : travail envoyé au générateur permanent…';
 
   const prompt = buildPerchancePrompt(botText, 1300);
-  console.log('[Perchance permanent] prompt :', prompt);
+  const baseSeed = perchanceSeed();   // les images de ce message : baseSeed, baseSeed + 1…
+  console.log('[Perchance permanent] prompt :', prompt, '| envoyé avec style :', perchanceStyled(prompt), '| seed', baseSeed, '| négatif :', perchanceNegative());
   const token = perchanceToken();
   const id = hex24();
   const N = perchanceCount();
@@ -2610,9 +2860,9 @@ async function generatePerchanceViaDaemon(botText) {
     const res = await fetch(WORKER_BASE + 'perchance-job', {
       method: 'POST', headers,
       body: JSON.stringify({
-        token, id, prompt, count: N, seed: charSeedValue() ?? Math.floor(Math.random() * 1e9),
-        resolution: imageSize().w + 'x' + imageSize().h, guidanceScale: 7, replace: true, // le dernier message prime
-        negativePrompt: 'blurry, low quality, deformed, bad anatomy, text, watermark'
+        token, id, prompt: perchanceStyled(prompt), count: N, seed: baseSeed,
+        resolution: imageSize().w + 'x' + imageSize().h, guidanceScale: perchanceOpts().guidance, replace: true, // le dernier message prime
+        negativePrompt: perchanceNegative()
       })
     });
     if (!res.ok) throw new Error('Worker HTTP ' + res.status);
@@ -2653,7 +2903,7 @@ async function generatePerchanceViaDaemon(botText) {
           if (d && d.url) {
             got.add(ids[i]);
             console.log('[Perchance permanent] image ' + (i + 1) + ' reçue :', d.url);
-            showGeneratedImage({ url: d.url, source: 'Perchance #' + (i + 1), prompt, epoch, profile });
+            showGeneratedImage({ url: d.url, source: 'Perchance #' + (i + 1), prompt, epoch, profile, seed: baseSeed + i });
             refreshLabel();
             return;
           }
@@ -2748,15 +2998,16 @@ async function generateNSFWImage(botText, popup) {
 
   const prompt = buildPerchancePrompt(botText, 1300);
   console.log('[Perchance] prompt :', prompt);
+  const popupSeed = perchanceSeed();
   const baseOpts = {
     resolution: imageSize().w + 'x' + imageSize().h,
-    guidanceScale: 7,
-    negativePrompt: 'blurry, low quality, deformed, bad anatomy, text, watermark',
-    ...(charSeedValue() !== null ? { seed: String(charSeedValue()) } : {})
+    guidanceScale: perchanceOpts().guidance,
+    negativePrompt: perchanceNegative(),
+    seed: String(popupSeed)
   };
 
   function addImageMessage(url) {
-    showGeneratedImage({ url, source: 'Perchance', prompt, epoch, profile });
+    showGeneratedImage({ url, source: 'Perchance', prompt, epoch, profile, seed: popupSeed });
   }
 
   // L'URL peut arriver sous plusieurs noms selon la version de l'API Perchance
@@ -2774,7 +3025,7 @@ async function generateNSFWImage(botText, popup) {
     return new Promise((resolve) => {
       // id long et imprévisible : il sert aussi de « clé » pour la boîte aux lettres du Worker
       const id = Array.from(crypto.getRandomValues(new Uint8Array(12))).map(b => b.toString(16).padStart(2, '0')).join('');
-      const params = new URLSearchParams({ prompt, format: 'html', id, ...baseOpts });
+      const params = new URLSearchParams({ prompt: perchanceStyled(prompt), format: 'html', id, ...baseOpts });
       params.set('return', location.origin + location.pathname);
       params.set('relay', WORKER_BASE);
       try {
@@ -2988,7 +3239,6 @@ Example patterns (optional inspiration):
 Style rules:
 - Name the contact: penis in her pussy, fingers rubbing her clitoris, fist in her anus, ejaculating onto her face — not vague "touching herself" or only "thrusting into her".
 - If arms are held, wrists gripped, leg raised, back arched — say so when the messages show it.
-- Oral acts should read as face/genital close-ups in the action wording.
 - No hair color, ethnicity, body type, breast size (character lock has that).
 - No dialogue, names, quotes, dashes.`;
 
@@ -3152,8 +3402,12 @@ function buildImagePrompt(botText, maxLen) {
 // Tes constantes de style (valeurs d'origine, simplement remontées ici pour que tous les moteurs
 // puissent s'en servir) :
 const PERCHANCE_TAGS = ' detailed anatomy, cinematic lighting';
-const PERCHANCE_PREFIX = 'A casual real-life photograph, ';
-const PERCHANCE_SUFFIX = ". (((actual, actual photo))) 2020s Western-style porn film screencap. Kodak 400 film, natural colors, raw unedited aesthetic, shallow depth of field, skin pores visible, no retouching, muted color grading, 8K resolution, documentary realism, HDR, professional lighting, taken with Canon EOS R1, DSLR, 50mm lens. It's a casual photo. Overall it's an actual real-life photograph";
+// Style « Casual Photo » (celui du menu de style du site Perchance) : couche PERMANENTE, ajoutée à l'envoi
+// et jamais mélangée au préfixe / suffixe ci-dessous (qui sont des ajouts facultatifs, vides par défaut).
+const CASUAL_PHOTO_PREFIX = 'A casual real-life photograph, ';
+const CASUAL_PHOTO_SUFFIX = ". (((actual, actual photo))) 2020s Western-style porn film screencap. Kodak 400 film, natural colors, raw unedited aesthetic, shallow depth of field, skin pores visible, no retouching, muted color grading, 8K resolution, documentary realism, HDR, professional lighting, taken with Canon EOS R1, DSLR, 50mm lens. It's a casual photo. Overall it's an actual real-life photograph";
+const PERCHANCE_PREFIX = '';   // texte facultatif ajouté AVANT le prompt (en plus du style)
+const PERCHANCE_SUFFIX = '';   // texte facultatif ajouté APRÈS le prompt (en plus du style)
 
 // Découpe un texte en expressions courtes, retire la ponctuation parasite (« exertion., futanari »)
 // et les doublons. L'ordre est conservé : la première expression est la plus importante.
@@ -3211,7 +3465,7 @@ function buildProsePrompt(botText, maxLen) {
   if (rawPromptOverride) return rawPromptOverride.slice(0, 1500);
   const { shot, subject, actionList } = promptParts(botText);
   // « (((actual, actual photo))) » → « actual photo » : doublons retirés, poids SD supprimés
-  const style = compactSuffix(PERCHANCE_SUFFIX).replace(/\b(\w+),\s*\1\b/gi, '$1').replace(/[()]/g, '').replace(/^[\s.]+/, '');
+  const style = compactSuffix(CASUAL_PHOTO_SUFFIX).replace(/\b(\w+),\s*\1\b/gi, '$1').replace(/[()]/g, '').replace(/^[\s.]+/, '');
   const sentences = [
     'A candid real-life photograph.',
     shot ? capFirst(shot) + '.' : '',
@@ -3264,9 +3518,11 @@ function buildPerchancePrompt(botText, maxLen, compact) {
   const shot = shotPhrase();
   // action d'abord, décor ensuite ; aucune expression n'est coupée en son milieu
   const actionAll = prioritizePhrases(dedupePhrases(toPhrases(shot ? stripFraming(extractAction(botText)) : extractAction(botText))));
-  const tags = PERCHANCE_TAGS;
-  const prefix = PERCHANCE_PREFIX;
-  const suffixFull = PERCHANCE_SUFFIX;
+  const po = perchanceOpts();
+  const tags = po.tagsOn ? (po.tags ?? PERCHANCE_TAGS) : '';
+  let prefix = po.prefixOn ? (po.prefix ?? PERCHANCE_PREFIX) : '';
+  if (prefix && !/\s$/.test(prefix)) prefix += ' ';
+  const suffixFull = po.suffixOn ? (po.suffix ?? PERCHANCE_SUFFIX) : '';
   const suffix = compact ? compactSuffix(suffixFull) : suffixFull;
   const budget = Math.max((maxLen || 1300) - prefix.length - suffix.length - tags.length - 2 - (shot ? shot.length + 2 : 0), 0);
   // Avec une ancre visuelle, c'est elle qu'on garde entière (elle fait le visage) ; sinon la
@@ -3282,9 +3538,88 @@ function buildPerchancePrompt(botText, maxLen, compact) {
     actionPart = fitPhrases(actionAll, Math.max(budget - descBudget - 2, 120)).join(', ');
     descPart = fitText(d0, Math.max(budget - actionPart.length - 2, 0));
   }
-  const variable = [shot, descPart, actionPart].filter(Boolean).join(', ');
-  return (prefix + (variable ? variable + ', ' : '') + tags + suffix).replace(/ {2,}/g, ' ');
+  const middle = [shot, descPart, actionPart, tags.replace(/^[\s,]+|[\s,]+$/g, '')].filter(Boolean).join(', ');
+  return (prefix + middle + suffix).replace(/ {2,}/g, ' ').trim();
 }
+
+// Style « Casual Photo » appliqué à l'ENVOI (comme le menu de style du site Perchance). Le prompt gardé
+// dans la galerie reste sans style : coller ce prompt sur le site avec ce style donne la même image.
+function perchanceStyled(prompt) {
+  if (!perchanceOpts().styleOn) return prompt;
+  return (CASUAL_PHOTO_PREFIX + prompt + CASUAL_PHOTO_SUFFIX).replace(/ {2,}/g, ' ').trim();
+}
+
+// ----- Réglages Perchance : seed, prompt négatif, préfixe / suffixe -----
+const PERCHANCE_NEG_DEFAULT = 'blurry, low quality, deformed, bad anatomy, text, watermark';
+const PERCHANCE_NEG_CHIPS = {
+  'mains / doigts': 'extra fingers, missing fingers, malformed hands, fused fingers',
+  'anatomie': 'extra limbs, extra arms, extra legs, disfigured, mutated, bad proportions',
+  'texte / logo': 'text, watermark, logo, signature, caption, username',
+  'anime / dessin': 'anime, cartoon, illustration, drawing, painting, 3d render, cgi',
+  'visage': 'asymmetrical face, crossed eyes, distorted face, ugly face',
+  'qualité': 'blurry, lowres, jpeg artifacts, grainy, overexposed, underexposed'
+};
+function perchanceOpts() {
+  let o = {}; try { o = JSON.parse(localStorage.getItem('perchanceOpts') || '{}') || {}; } catch (e) {}
+  return {
+    styleOn: o.styleOn !== false, prefixOn: o.prefixOn !== false, tagsOn: o.tagsOn !== false, suffixOn: o.suffixOn !== false,
+    prefix: typeof o.prefix === 'string' ? o.prefix : null, tags: typeof o.tags === 'string' ? o.tags : null, suffix: typeof o.suffix === 'string' ? o.suffix : null,   // null = texte par défaut
+    negOn: o.negOn !== false, neg: typeof o.neg === 'string' ? o.neg : PERCHANCE_NEG_DEFAULT,
+    guidance: Number(o.guidance) > 0 ? Math.min(Number(o.guidance), 30) : 7,
+    seedMode: ['char', 'random', 'fixed'].includes(o.seedMode) ? o.seedMode : 'char', seed: o.seed ?? ''
+  };
+}
+function savePerchanceOpts(patch) { localStorage.setItem('perchanceOpts', JSON.stringify({ ...perchanceOpts(), ...patch })); }
+function perchanceNegative() { const o = perchanceOpts(); return o.negOn ? o.neg.trim().slice(0, 900) : ''; }
+function perchanceSeed() {
+  const o = perchanceOpts(); let sd = null;
+  if (o.seedMode === 'fixed' && String(o.seed).trim() !== '' && Number.isFinite(Number(o.seed))) sd = Math.trunc(Number(o.seed));
+  else if (o.seedMode === 'char') sd = charSeedValue();
+  if (sd === null || sd === undefined) sd = Math.floor(Math.random() * 1e9);
+  localStorage.setItem('perchanceLastSeed', String(sd));
+  const lastEl = document.getElementById('pSeedLast'); if (lastEl) lastEl.textContent = String(sd);
+  return sd;
+}
+function syncPerchanceUI() {
+  const o = perchanceOpts(), g = (id) => document.getElementById(id);
+  g('pSeedMode').value = o.seedMode; g('pSeed').value = o.seed; g('pSeed').disabled = o.seedMode !== 'fixed';
+  g('pSeedLast').textContent = localStorage.getItem('perchanceLastSeed') || '—';
+  g('pStyleOn').checked = o.styleOn; g('pPrefixOn').checked = o.prefixOn; g('pTagsOn').checked = o.tagsOn; g('pSuffixOn').checked = o.suffixOn;
+  g('pPrefix').value = o.prefix ?? PERCHANCE_PREFIX; g('pTags').value = (o.tags ?? PERCHANCE_TAGS).trim(); g('pSuffix').value = o.suffix ?? PERCHANCE_SUFFIX;
+  g('pPrefix').disabled = !o.prefixOn; g('pTags').disabled = !o.tagsOn; g('pSuffix').disabled = !o.suffixOn;
+  g('pNegOn').checked = o.negOn; g('pNeg').value = o.neg; g('pNeg').disabled = !o.negOn; g('pGuidance').value = o.guidance;
+}
+(function bindPerchanceUI() {
+  const g = (id) => document.getElementById(id);
+  const dflt = { pPrefix: PERCHANCE_PREFIX, pTags: PERCHANCE_TAGS.trim(), pSuffix: PERCHANCE_SUFFIX };
+  g('pSeedMode').addEventListener('change', () => { savePerchanceOpts({ seedMode: g('pSeedMode').value }); syncPerchanceUI(); });
+  g('pSeed').addEventListener('input', () => savePerchanceOpts({ seed: g('pSeed').value.trim() }));
+  g('pSeedRoll').addEventListener('click', () => { savePerchanceOpts({ seedMode: 'fixed', seed: Math.floor(Math.random() * 1e9) }); syncPerchanceUI(); });
+  g('pSeedKeep').addEventListener('click', () => {
+    const last = localStorage.getItem('perchanceLastSeed'); if (!last) return;
+    savePerchanceOpts({ seedMode: 'fixed', seed: last }); syncPerchanceUI(); showMediaToast('🔒 Seed ' + last + ' fixée');
+  });
+  [['pStyleOn', 'styleOn'], ['pPrefixOn', 'prefixOn'], ['pTagsOn', 'tagsOn'], ['pSuffixOn', 'suffixOn'], ['pNegOn', 'negOn']].forEach(([id, k]) =>
+    g(id).addEventListener('change', () => { savePerchanceOpts({ [k]: g(id).checked }); syncPerchanceUI(); }));
+  [['pPrefix', 'prefix'], ['pTags', 'tags'], ['pSuffix', 'suffix']].forEach(([id, k]) =>   // un texte identique au défaut n'est pas mémorisé comme « modifié »
+    g(id).addEventListener('input', () => savePerchanceOpts({ [k]: g(id).value === dflt[id] ? null : g(id).value })));
+  g('pTextReset').addEventListener('click', () => { savePerchanceOpts({ prefix: null, tags: null, suffix: null }); syncPerchanceUI(); });
+  g('pNeg').addEventListener('input', () => savePerchanceOpts({ neg: g('pNeg').value }));
+  g('pGuidance').addEventListener('input', () => { const v = Number(g('pGuidance').value); if (v > 0) savePerchanceOpts({ guidance: v }); });
+  const chips = g('pNegChips');
+  Object.entries(PERCHANCE_NEG_CHIPS).forEach(([label, terms]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = '+ ' + label; b.title = terms;
+    b.style.cssText = 'font-size:10px; padding:3px 8px; width:auto; margin:0; border-radius:12px;';
+    b.onclick = () => {
+      const cur = g('pNeg').value.trim(); const have = new Set(cur.split(',').map(x => x.trim().toLowerCase()));
+      const add = terms.split(',').map(x => x.trim()).filter(x => !have.has(x.toLowerCase()));
+      g('pNeg').value = [cur.replace(/,\s*$/, ''), ...add].filter(Boolean).join(', ');
+      savePerchanceOpts({ neg: g('pNeg').value, negOn: true }); syncPerchanceUI();
+    };
+    chips.appendChild(b);
+  });
+  syncPerchanceUI();
+})();
 
 // Isole chaque appel de générateur : une erreur synchrone dans l'un ne peut plus jamais
 // empêcher les suivants de se déclencher (c'est ce qui s'est passé avec Pollination).
@@ -3881,17 +4216,32 @@ function stripThink(t) {
 
 // Voix en continu : chaque réplique entre guillemets est lue dès qu'elle est terminée, sans
 // attendre la fin du message. Sans guillemets, on retombe sur les premières phrases à la fin.
+// Dit une réplique avec les voix cochées. Avec l'avatar ouvert, ses lèvres suivent le son.
+let avatarCtxText = '', curLocalVoice = null;
+async function speakOne(t) {
+  const AV = avatarLive();
+  if (AV) AV.react(avatarCtxText || t, { mood: (getSceneSheet() || {}).mood });
+  if (ttsLocal && await localVoiceReady()) {
+    const v = window.VoixLocale.parler(t, { sexe: 'Femme' });
+    curLocalVoice = v;
+    if (AV) AV.sayVoice(t, v);
+    await v.fin;
+    if (curLocalVoice === v) curLocalVoice = null;
+  }
+  if (ttsEleven) await speakWithEleven(t);
+  if (ttsBrowser) { if (AV) await AV.say(t); else speakWithBrowser(t); }
+}
 function makeStreamSpeaker() {
   let fed = 0, stopped = false, chain = Promise.resolve();
   const speak = (t) => {
     chain = chain.then(async () => {
       if (stopped) return;
-      if (ttsEleven) await speakWithEleven(t);
-      if (ttsBrowser) speakWithBrowser(t);
+      await speakOne(t);
     }).catch(() => {});
   };
   return {
     feed(text) {
+      avatarCtxText = text;
       const m = [...text.matchAll(/"([^"]+)"/g)];
       for (; fed < m.length; fed++) {
         const t = m[fed][1].trim();
@@ -3903,7 +4253,7 @@ function makeStreamSpeaker() {
       this.feed(text);
       if (fed === 0) extractSpeakableTexts(text).forEach(speak);
     },
-    stop() { stopped = true; }
+    stop() { stopped = true; if (curLocalVoice) { try { curLocalVoice.stop(); } catch (e) {} curLocalVoice = null; } const AV = avatarLive(); if (AV) AV.stop(); }
   };
 }
 
@@ -4077,6 +4427,7 @@ async function sendToWorker(userText, userTs) {
       return; // pas de voix ni d'images pour une réponse interrompue
     }
     speaker.end(finalText);
+    avatarReact(finalText);
     const analysis = analyzeReply(botDiv); // suggestions + fiche de scène, sans bloquer l'interface
     if (finalText.length > 20) {
       if (genPerchance || genHFSpace || genPollination || genAIHorde) prepareScene(finalText, userText); // en parallèle de l'analyse
@@ -4164,7 +4515,28 @@ async function transcribe(blob, ext) {
   }
 }
 
+let micLocalRec = false;
+async function micLocalToggle() {
+  try {
+    const D = await loadDictee();
+    if (!D) { showMediaToast('🎤 Dictée locale indisponible (voix/whisper-base manquant) : retour à Groq'); localStorage.setItem('micLocal', '0'); document.getElementById('micLocal').checked = false; return false; }
+    if (!micLocalRec) {
+      await D.commencer(); micLocalRec = true; micBtn.classList.add('rec'); micBtn.textContent = '■';
+    } else {
+      micLocalRec = false; micBtn.classList.remove('rec'); micBtn.textContent = '…'; micBtn.disabled = true;
+      const text = (await D.terminer((t) => showMediaToast('🎤 ' + t))).trim();
+      if (!text) showMediaToast('🎤 Rien compris, réessaie');
+      else { input.value = (input.value ? input.value.replace(/\s+$/, '') + ' ' : '') + text; input.dispatchEvent(new Event('input')); input.focus(); }
+      micBtn.disabled = false; micBtn.textContent = '🎤';
+    }
+    return true;
+  } catch (e) {
+    console.error('Dictée locale :', e); micLocalRec = false; micBtn.disabled = false; micBtn.classList.remove('rec'); micBtn.textContent = '🎤';
+    showMediaToast('🎤 Dictée locale : ' + (e.message || e)); return true;
+  }
+}
 micBtn.addEventListener('click', async () => {
+  if (localStorage.getItem('micLocal') === '1' && !(micRecorder && micRecorder.state === 'recording')) { if (await micLocalToggle()) return; }
   if (micRecorder && micRecorder.state === 'recording') { micRecorder.stop(); return; }
   if (!password) { showMediaToast('🎤 Entre d\'abord le mot de passe du Worker'); return; }
   if (!navigator.mediaDevices || !window.MediaRecorder) { showMediaToast('🎤 Micro non pris en charge par ce navigateur'); return; }
@@ -4199,6 +4571,80 @@ input.addEventListener('input', () => {
   input.style.height = 'auto';
   input.style.height = Math.min(input.scrollHeight, 100) + 'px';
 });
+
+// ========== AVATAR 3D (la femme) + VOIX LOCALE ==========
+// Le panneau 3D se charge à la demande (three.js depuis le CDN, avatar/avatar-rp.js) ; rien n'est téléchargé tant qu'il est fermé.
+let avatarMod = null, avatarOn = false;
+const avEl = (id) => document.getElementById(id);
+function avatarLive() { return (avatarOn && avatarMod && avatarMod.AvatarRP.ready) ? avatarMod.AvatarRP : null; }
+function avatarStatus(t) { avEl('avatarStatus').textContent = t || ''; }
+async function openAvatar() {
+  avatarOn = true; localStorage.setItem('avatarOn', '1');
+  avEl('avatarPanel').classList.remove('hidden'); document.body.classList.add('avatar-open'); avEl('avatarBtn').classList.add('on');
+  avatarStatus('Chargement du modèle 3D…');
+  try {
+    if (!avatarMod) avatarMod = await import('./avatar/avatar-rp.js');
+    const sel = avEl('avatarEmoSel');
+    if (sel.options.length < 2) Object.keys(avatarMod.AvatarRP.EMOTIONS).forEach(k => sel.add(new Option(k, k)));
+    await avatarMod.AvatarRP.start(avEl('avatarStage'), {});
+    avatarStatus('');
+    avatarMod.AvatarRP.resize();
+  } catch (e) {
+    console.error('Avatar :', e);
+    avatarStatus('⚠️ Avatar indisponible : ' + (e && e.message || e) + ' — vérifie le dossier avatar/ (voir LISEZMOI_3D_voix.txt)');
+  }
+}
+function closeAvatar() {
+  avatarOn = false; localStorage.setItem('avatarOn', '0');
+  if (avatarMod) { avatarMod.AvatarRP.stop(); avatarMod.AvatarRP.dispose(); }   // libère la carte graphique
+  avEl('avatarPanel').classList.add('hidden'); document.body.classList.remove('avatar-open'); avEl('avatarBtn').classList.remove('on');
+}
+function avatarReact(text) {
+  const AV = avatarLive(); if (!AV) return;
+  const e = AV.react(text, { mood: (getSceneSheet() || {}).mood });
+  avEl('avatarEmoSel').value = EMO_OK(e);
+}
+const EMO_OK = (e) => [...avEl('avatarEmoSel').options].some(o => o.value === e) ? e : '';
+avEl('avatarBtn').addEventListener('click', () => (avatarOn ? closeAvatar() : openAvatar()));
+avEl('avatarClose').addEventListener('click', closeAvatar);
+avEl('avatarBar').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-view]'); if (!b || !avatarLive()) return;
+  avatarMod.AvatarRP.view(b.dataset.view);
+  avEl('avatarBar').querySelectorAll('button[data-view]').forEach(x => x.classList.toggle('on', x === b));
+});
+avEl('avatarEmoSel').addEventListener('change', (e) => { if (e.target.value && avatarLive()) avatarMod.AvatarRP.setEmotion(e.target.value); });
+avEl('avatarTalk').addEventListener('click', () => { if (avatarLive()) speakOne('Bonjour… je suis contente de te voir. Qu’est-ce que tu as envie de faire ?'); });
+
+// voix locale Piper et dictée locale Whisper : fichiers dans voix/ (voir LISEZMOI_3D_voix.txt)
+let voixLocalePromise = null;
+function loadVoixLocale() {
+  if (window.VoixLocale) return Promise.resolve(window.VoixLocale);
+  if (!voixLocalePromise) voixLocalePromise = new Promise((ok, ko) => {
+    const sc = document.createElement('script'); sc.src = 'voix/voix-locale.js';
+    sc.onload = () => ok(window.VoixLocale); sc.onerror = () => { voixLocalePromise = null; ko(new Error('voix/voix-locale.js introuvable')); };
+    document.head.appendChild(sc);
+  });
+  return voixLocalePromise;
+}
+let voixAnnoncee = false;
+async function localVoiceReady() {
+  if (!ttsLocal) return false;
+  try {
+    const V = await loadVoixLocale();
+    if (!voixAnnoncee) { voixAnnoncee = true; showMediaToast('🔊 Chargement de la voix locale (première fois : quelques secondes)…'); }
+    return await V.activer(true);
+  } catch (e) { console.warn('Voix locale indisponible :', e); return false; }
+}
+async function loadDictee() {
+  const V = await loadVoixLocale();
+  if (!window.DicteeLocale || !(await window.DicteeLocale.verifier())) return null;
+  return window.DicteeLocale;
+}
+(function () {
+  const ml = avEl('micLocal'); ml.checked = localStorage.getItem('micLocal') === '1';
+  ml.addEventListener('change', () => localStorage.setItem('micLocal', ml.checked ? '1' : '0'));
+  if (localStorage.getItem('avatarOn') === '1') setTimeout(() => { if (!avatarOn) openAvatar(); }, 600);   // rouvert comme à la dernière visite
+})();
 </script>
 </body>
 </html>

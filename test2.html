@@ -473,6 +473,10 @@
       <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:#ccc; text-transform:none; letter-spacing:normal; cursor:pointer;">
         <input type="checkbox" id="ttsLocal" style="width:auto;"> Voix locale Piper (hors ligne, gratuite, lèvres de l'avatar calées sur le son)
       </label>
+      <div style="margin-left:22px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <button type="button" id="ttsLocalTest" style="font-size:11px; padding:5px 10px; width:auto;">🔊 Tester la voix Piper</button>
+        <span id="ttsLocalInfo" style="font-size:10px; color:#888;"></span>
+      </div>
       <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:#ccc; text-transform:none; letter-spacing:normal; cursor:pointer;">
         <input type="checkbox" id="micLocal" style="width:auto;"> Dictée locale Whisper (hors ligne) au lieu de Groq
       </label>
@@ -707,6 +711,7 @@ function lockMedia() {
       moanState.baseAudio.pause();
       moanState = null;
     }
+    if (typeof stopGag === 'function') stopGag();
     document.querySelectorAll('#loopButtons button').forEach(b => {
       b.style.background = '#1a2a22'; b.style.color = '#e8e8e4'; b.style.borderColor = '#2a3d33';
     });
@@ -1392,6 +1397,9 @@ function applyMasterVolumeLive() {
   if (moanState && moanState.baseAudio) {
     moanState.baseAudio.volume = (moanState.ducking ? 0.25 : 0.65) * masterVolume;
   }
+  if (typeof gagState !== 'undefined' && gagState && gagState.baseAudio) {
+    gagState.baseAudio.volume = Math.min(1, gagState.baseVol * masterVolume);
+  }
 }
 
 document.getElementById('masterVolume')?.addEventListener('input', (e) => {
@@ -1470,6 +1478,103 @@ function createLoopButton(sound) {
   return btn;
 }
 
+/* ----- Bouton Gag : enchaîne des clips aléatoires et « respire » de temps en temps ----- */
+const GAG_BASE = "https://raw.githubusercontent.com/zacbov/IA/main/vfx/";
+const GAG_CONFIG = {
+  label: "Gag",
+  pool: [
+    ...Array.from({ length: 22 }, (_, i) => GAG_BASE + "gag" + (i + 1) + ".mp3"),
+    GAG_BASE + "fastgag.mp3",
+    GAG_BASE + "fastgag2.mp3"
+  ],
+  interruptions: [
+    "resprire-joui.mp3", "respire-continue.mp3", "respire-baisemagorge.mp3",
+    "respireshock.mp3", "respireshock2.mp3", "respireshock3.mp3"
+  ].map(f => GAG_BASE + f),
+  minInterval: 5,
+  maxInterval: 16
+};
+let gagState = null;
+const GAG_BASE_VOL = 0.7;    // volume du gag seul
+const GAG_BOOST_VOL = 1.0;   // volume du gag pendant une respiration (qui, elle, reste discrète : 0.3)
+
+function setGagButtonOn(btn, on) {
+  if (!btn) return;
+  btn.style.background = on ? "#e0a34a" : "#1a2a22";
+  btn.style.color = on ? "#1a1208" : "#e8e8e4";
+  btn.style.borderColor = on ? "#e0a34a" : "#2a3d33";
+}
+function stopGag(btn) {
+  if (!gagState) return;
+  clearTimeout(gagState.timer);
+  try { gagState.baseAudio.removeEventListener("ended", gagState.onEnded); } catch (e) {}
+  gagState.baseAudio.pause();
+  gagState.baseAudio.currentTime = 0;
+  gagState = null;
+  setGagButtonOn(btn, false);
+}
+function startGag(btn) {
+  if (gagState) { stopGag(btn); return; }
+  if (!requireMedia()) return;
+  const pool = GAG_CONFIG.pool.filter(Boolean);
+  const breaths = GAG_CONFIG.interruptions.filter(Boolean);
+  if (!pool.length) { alert("Aucun fichier gag"); return; }
+
+  let lastSrc = "";
+  const pick = (list) => {
+    if (list.length === 1) return list[0];
+    let src;
+    do { src = list[Math.floor(Math.random() * list.length)]; } while (src === lastSrc);
+    lastSrc = src;
+    return src;
+  };
+
+  const baseAudio = new Audio();
+  baseAudio.volume = GAG_BASE_VOL * masterVolume;
+  const playNextGag = () => {
+    if (!gagState) return;
+    baseAudio.src = pick(pool);
+    baseAudio.play().catch(console.error);
+  };
+  const onEnded = () => { if (gagState && !gagState.ducking) playNextGag(); };
+  baseAudio.addEventListener("ended", onEnded);
+
+  const scheduleBreath = () => {
+    if (!gagState || !breaths.length) return;
+    gagState.timer = setTimeout(() => {
+      if (!mediaUnlocked || !gagState) return;
+      const breath = new Audio(pick(breaths));
+      breath.volume = 0.3 * masterVolume;
+      gagState.ducking = true;
+      gagState.baseVol = GAG_BOOST_VOL;
+      baseAudio.volume = GAG_BOOST_VOL * masterVolume;
+      breath.play().catch(console.error);
+      breath.addEventListener("ended", () => {
+        if (!gagState) return;
+        gagState.ducking = false;
+        if (baseAudio.paused || baseAudio.ended) playNextGag();
+        scheduleBreath();
+      });
+    }, randomBetween(GAG_CONFIG.minInterval, GAG_CONFIG.maxInterval) * 1000);
+  };
+
+  gagState = { baseAudio, timer: null, ducking: false, onEnded, baseVol: GAG_BASE_VOL };
+  playNextGag();
+  scheduleBreath();
+  setGagButtonOn(btn, true);
+}
+function createGagButton() {
+  const btn = document.createElement("button");
+  btn.textContent = GAG_CONFIG.label;
+  btn.dataset.id = "gag";
+  btn.style.cssText = `
+    background:#1a2a22; border:1px solid #2a3d33; color:#e8e8e4;
+    border-radius:6px; padding:6px 12px; font-size:12px; cursor:pointer;
+  `;
+  btn.addEventListener("click", () => startGag(btn));
+  return btn;
+}
+
 function createMoanButton() {
   const btn = document.createElement("button");
   btn.textContent = "Gémissements +";
@@ -1536,6 +1641,7 @@ function initAudioLooper() {
     container.appendChild(createLoopButton(sound));
   });
   container.appendChild(createMoanButton());
+  container.appendChild(createGagButton());   // ← bouton Gag
 
   document.getElementById("stopAllLoops")?.addEventListener("click", () => {
     Object.values(activeLoops).forEach(loop => {
@@ -1549,6 +1655,7 @@ function initAudioLooper() {
       moanState.baseAudio.pause();
       moanState = null;
     }
+    stopGag();
 
     document.querySelectorAll("#loopButtons button").forEach(btn => {
       btn.style.background = "#1a2a22";
@@ -1659,6 +1766,10 @@ const PE_SECTIONS = [
       ['wearing micro bikini', 'Micro bikini'],
       ['wearing open robe', 'Peignoir ouvert'],
       ['wearing ripped clothes', 'Vêtements déchirés'],
+      ['wearing white lingerie', 'Lingerie blanche'],
+      ['wearing long victorian black dress', 'Robe victorienne noire'],
+      ['wearing stockings and garter', 'Bas + porte-jarretelles'],
+      ['wearing black neck choker', 'Tour de cou noir'],
       ['topless', 'Topless'],
       ['bottomless', 'Sans bas'],
       ['wearing only a bra', 'Seulement soutien-gorge'],
@@ -1845,6 +1956,8 @@ function peRead() {
   return v;
 }
 function peWrite(v) {
+  // personas enregistrés avec l'ancien champ unique « Tenue » : repris comme mode de tenue
+  if (v && v.outfit != null && v['outfit-mode'] == null) v = { ...v, 'outfit-mode': v.outfit };
   PE_FIELDS.forEach(f => {
     const el = document.getElementById('pe-' + f.id);
     const want = (v && v[f.id] != null) ? v[f.id] : (f.none === false ? f.opts[0][0] : '');
@@ -4222,11 +4335,16 @@ async function speakOne(t) {
   const AV = avatarLive();
   if (AV) AV.react(avatarCtxText || t, { mood: (getSceneSheet() || {}).mood });
   if (ttsLocal && await localVoiceReady()) {
-    const v = window.VoixLocale.parler(t, { sexe: 'Femme' });
-    curLocalVoice = v;
-    if (AV) AV.sayVoice(t, v);
-    await v.fin;
-    if (curLocalVoice === v) curLocalVoice = null;
+    let v = null;
+    try {
+      v = window.VoixLocale.parler(t, { sexe: 'Femme' });
+      if (!v || !v.fin) throw new Error('parler() n\'a renvoyé aucune lecture');
+      curLocalVoice = v;
+      if (AV) AV.sayVoice(t, v);
+      // la voix ne doit jamais bloquer la suite : au bout de 90 s on abandonne cette réplique
+      await Promise.race([v.fin, new Promise((_, ko) => setTimeout(() => ko(new Error('délai dépassé : la voix ne se termine pas')), 90000))]);
+    } catch (e) { voixFail('lecture impossible — ' + (e && e.message || e)); }
+    finally { if (v && curLocalVoice === v) curLocalVoice = null; }
   }
   if (ttsEleven) await speakWithEleven(t);
   if (ttsBrowser) { if (AV) await AV.say(t); else speakWithBrowser(t); }
@@ -4627,19 +4745,53 @@ function loadVoixLocale() {
   return voixLocalePromise;
 }
 let voixAnnoncee = false;
+// Échec de la voix Piper : on le dit (au plus une fois par 15 s) au lieu de rester muet
+let lastVoixToast = 0;
+function voixFail(msg) {
+  console.warn('Voix Piper :', msg);
+  if (Date.now() - lastVoixToast > 15000) { lastVoixToast = Date.now(); showMediaToast('🔇 Voix Piper : ' + msg); }
+}
 async function localVoiceReady() {
   if (!ttsLocal) return false;
   try {
     const V = await loadVoixLocale();
+    if (!V || typeof V.parler !== 'function' || typeof V.activer !== 'function') {
+      voixFail('voix/voix-locale.js est chargé mais incomplet (VoixLocale.parler / activer absents)'); return false;
+    }
     if (!voixAnnoncee) { voixAnnoncee = true; showMediaToast('🔊 Chargement de la voix locale (première fois : quelques secondes)…'); }
-    return await V.activer(true);
-  } catch (e) { console.warn('Voix locale indisponible :', e); return false; }
+    const ok = await V.activer(true);
+    if (!ok) { voixFail('le moteur n\'a pas démarré (fichiers du modèle de voix introuvables dans voix/ ?)'); return false; }
+    return true;
+  } catch (e) {
+    voixFail(location.protocol === 'file:'
+      ? 'page ouverte en file:// — lance-la depuis un serveur (http://localhost ou ton hébergement), sinon les fichiers de voix ne se chargent pas'
+      : (e && e.message || String(e)));
+    return false;
+  }
 }
 async function loadDictee() {
   const V = await loadVoixLocale();
   if (!window.DicteeLocale || !(await window.DicteeLocale.verifier())) return null;
   return window.DicteeLocale;
 }
+// Test pas à pas de la voix Piper : dit à quelle étape ça casse
+document.getElementById('ttsLocalTest').addEventListener('click', async () => {
+  const info = document.getElementById('ttsLocalInfo');
+  const step = (t) => { info.textContent = t; };
+  try {
+    if (location.protocol === 'file:') throw new Error('page ouverte en file:// — lance-la depuis un serveur (http://localhost ou ton hébergement)');
+    step('1/3 chargement de voix/voix-locale.js…');
+    const V = await loadVoixLocale();
+    if (!V || typeof V.parler !== 'function' || typeof V.activer !== 'function') throw new Error('module chargé mais VoixLocale.parler / activer absents');
+    step('2/3 démarrage du moteur (quelques secondes la première fois)…');
+    if (!(await V.activer(true))) throw new Error('moteur non démarré : fichiers du modèle de voix introuvables dans voix/ ?');
+    step('3/3 lecture…');
+    const v = V.parler('Bonjour, ceci est un test de la voix locale.', { sexe: 'Femme' });
+    if (!v || !v.fin) throw new Error('parler() ne renvoie aucune lecture');
+    await Promise.race([v.fin, new Promise((_, ko) => setTimeout(() => ko(new Error('aucun son après 30 s')), 30000))]);
+    step('✅ La voix Piper fonctionne.' + (ttsLocal ? '' : ' Coche « Voix locale Piper », puis enregistre le profil et redémarre la conversation pour l\'utiliser.'));
+  } catch (e) { step('❌ ' + (e && e.message || e)); }
+});
 (function () {
   const ml = avEl('micLocal'); ml.checked = localStorage.getItem('micLocal') === '1';
   ml.addEventListener('change', () => localStorage.setItem('micLocal', ml.checked ? '1' : '0'));
