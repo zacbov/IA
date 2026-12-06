@@ -312,13 +312,16 @@
             <button type="button" id="pSeedRoll" title="Tirer une seed au hasard" style="font-size:11px; padding:5px 10px; width:auto; margin:0;">🎲</button>
           </div>
           <div style="font-size:10px; color:#778; margin-top:3px;">Dernière seed utilisée : <b id="pSeedLast">—</b> <button type="button" id="pSeedKeep" style="font-size:10px; padding:3px 8px; width:auto; margin:0 0 0 6px;" title="Fixer cette seed pour retrouver le même rendu">🔒 la garder</button> — avec 2 images par message, la 2ᵉ a la seed + 1. La seed de chaque image est aussi affichée dans la visionneuse (🎲 pour la réutiliser).</div>
-          <div style="font-size:11px; color:#aaa; margin:10px 0 4px;">Texte envoyé à Perchance (cocher = inclus)</div>
+          <div style="font-size:11px; color:#aaa; margin:10px 0 4px;">Style</div>
+          <label style="display:flex; gap:6px; align-items:center; font-size:11px; cursor:pointer;"><input type="checkbox" id="pStyleOn" style="width:auto;"> Style « Casual Photo » (comme le menu de style du site Perchance, toujours appliqué)</label>
+          <div style="font-size:10px; color:#778; margin-top:2px;">Ajouté à l'envoi, séparément du préfixe et du suffixe ci-dessous. Décoché = « No style » (rendu dessin animé).</div>
+          <div style="font-size:11px; color:#aaa; margin:10px 0 4px;">Texte ajouté à ton prompt (facultatif, cocher = inclus)</div>
           <label style="display:flex; gap:6px; align-items:center; font-size:11px; cursor:pointer;"><input type="checkbox" id="pPrefixOn" style="width:auto;"> Préfixe</label>
-          <textarea id="pPrefix" rows="1" style="width:100%; font-size:11px;"></textarea>
+          <textarea id="pPrefix" rows="1" placeholder="Vide par défaut" style="width:100%; font-size:11px;"></textarea>
           <label style="display:flex; gap:6px; align-items:center; font-size:11px; cursor:pointer; margin-top:4px;"><input type="checkbox" id="pTagsOn" style="width:auto;"> Mots-clés fixes</label>
           <textarea id="pTags" rows="1" style="width:100%; font-size:11px;"></textarea>
-          <label style="display:flex; gap:6px; align-items:center; font-size:11px; cursor:pointer; margin-top:4px;"><input type="checkbox" id="pSuffixOn" style="width:auto;"> Suffixe (style photo)</label>
-          <textarea id="pSuffix" rows="3" style="width:100%; font-size:11px;"></textarea>
+          <label style="display:flex; gap:6px; align-items:center; font-size:11px; cursor:pointer; margin-top:4px;"><input type="checkbox" id="pSuffixOn" style="width:auto;"> Suffixe</label>
+          <textarea id="pSuffix" rows="3" placeholder="Vide par défaut" style="width:100%; font-size:11px;"></textarea>
           <button type="button" id="pTextReset" style="font-size:10px; padding:4px 8px; width:auto; margin:2px 0 0;">↺ Remettre les textes par défaut</button>
           <div style="font-size:11px; color:#aaa; margin:10px 0 4px;">Prompt négatif</div>
           <label style="display:flex; gap:6px; align-items:center; font-size:11px; cursor:pointer;"><input type="checkbox" id="pNegOn" style="width:auto;"> Envoyer un prompt négatif</label>
@@ -2671,7 +2674,7 @@ async function generatePerchanceViaDaemon(botText) {
 
   const prompt = buildPerchancePrompt(botText, 1300);
   const baseSeed = perchanceSeed();   // les images de ce message : baseSeed, baseSeed + 1…
-  console.log('[Perchance permanent] prompt :', prompt, '| seed', baseSeed, '| négatif :', perchanceNegative());
+  console.log('[Perchance permanent] prompt :', prompt, '| envoyé avec style :', perchanceStyled(prompt), '| seed', baseSeed, '| négatif :', perchanceNegative());
   const token = perchanceToken();
   const id = hex24();
   const N = perchanceCount();
@@ -2683,7 +2686,7 @@ async function generatePerchanceViaDaemon(botText) {
     const res = await fetch(WORKER_BASE + 'perchance-job', {
       method: 'POST', headers,
       body: JSON.stringify({
-        token, id, prompt, count: N, seed: baseSeed,
+        token, id, prompt: perchanceStyled(prompt), count: N, seed: baseSeed,
         resolution: imageSize().w + 'x' + imageSize().h, guidanceScale: perchanceOpts().guidance, replace: true, // le dernier message prime
         negativePrompt: perchanceNegative()
       })
@@ -2848,7 +2851,7 @@ async function generateNSFWImage(botText, popup) {
     return new Promise((resolve) => {
       // id long et imprévisible : il sert aussi de « clé » pour la boîte aux lettres du Worker
       const id = Array.from(crypto.getRandomValues(new Uint8Array(12))).map(b => b.toString(16).padStart(2, '0')).join('');
-      const params = new URLSearchParams({ prompt, format: 'html', id, ...baseOpts });
+      const params = new URLSearchParams({ prompt: perchanceStyled(prompt), format: 'html', id, ...baseOpts });
       params.set('return', location.origin + location.pathname);
       params.set('relay', WORKER_BASE);
       try {
@@ -3225,8 +3228,12 @@ function buildImagePrompt(botText, maxLen) {
 // Tes constantes de style (valeurs d'origine, simplement remontées ici pour que tous les moteurs
 // puissent s'en servir) :
 const PERCHANCE_TAGS = ' detailed anatomy, cinematic lighting';
-const PERCHANCE_PREFIX = 'A casual real-life photograph, ';
-const PERCHANCE_SUFFIX = ". (((actual, actual photo))) 2020s Western-style porn film screencap. Kodak 400 film, natural colors, raw unedited aesthetic, shallow depth of field, skin pores visible, no retouching, muted color grading, 8K resolution, documentary realism, HDR, professional lighting, taken with Canon EOS R1, DSLR, 50mm lens. It's a casual photo. Overall it's an actual real-life photograph";
+// Style « Casual Photo » (celui du menu de style du site Perchance) : couche PERMANENTE, ajoutée à l'envoi
+// et jamais mélangée au préfixe / suffixe ci-dessous (qui sont des ajouts facultatifs, vides par défaut).
+const CASUAL_PHOTO_PREFIX = 'A casual real-life photograph, ';
+const CASUAL_PHOTO_SUFFIX = ". (((actual, actual photo))) 2020s Western-style porn film screencap. Kodak 400 film, natural colors, raw unedited aesthetic, shallow depth of field, skin pores visible, no retouching, muted color grading, 8K resolution, documentary realism, HDR, professional lighting, taken with Canon EOS R1, DSLR, 50mm lens. It's a casual photo. Overall it's an actual real-life photograph";
+const PERCHANCE_PREFIX = '';   // texte facultatif ajouté AVANT le prompt (en plus du style)
+const PERCHANCE_SUFFIX = '';   // texte facultatif ajouté APRÈS le prompt (en plus du style)
 
 // Découpe un texte en expressions courtes, retire la ponctuation parasite (« exertion., futanari »)
 // et les doublons. L'ordre est conservé : la première expression est la plus importante.
@@ -3284,7 +3291,7 @@ function buildProsePrompt(botText, maxLen) {
   if (rawPromptOverride) return rawPromptOverride.slice(0, 1500);
   const { shot, subject, actionList } = promptParts(botText);
   // « (((actual, actual photo))) » → « actual photo » : doublons retirés, poids SD supprimés
-  const style = compactSuffix(PERCHANCE_SUFFIX).replace(/\b(\w+),\s*\1\b/gi, '$1').replace(/[()]/g, '').replace(/^[\s.]+/, '');
+  const style = compactSuffix(CASUAL_PHOTO_SUFFIX).replace(/\b(\w+),\s*\1\b/gi, '$1').replace(/[()]/g, '').replace(/^[\s.]+/, '');
   const sentences = [
     'A candid real-life photograph.',
     shot ? capFirst(shot) + '.' : '',
@@ -3361,6 +3368,12 @@ function buildPerchancePrompt(botText, maxLen, compact) {
   return (prefix + middle + suffix).replace(/ {2,}/g, ' ').trim();
 }
 
+// Style « Casual Photo » appliqué à l'ENVOI (comme le menu de style du site Perchance). Le prompt gardé
+// dans la galerie reste sans style : coller ce prompt sur le site avec ce style donne la même image.
+function perchanceStyled(prompt) {
+  if (!perchanceOpts().styleOn) return prompt;
+  return (CASUAL_PHOTO_PREFIX + prompt + CASUAL_PHOTO_SUFFIX).replace(/ {2,}/g, ' ').trim();
+}
 
 // ----- Réglages Perchance : seed, prompt négatif, préfixe / suffixe -----
 const PERCHANCE_NEG_DEFAULT = 'blurry, low quality, deformed, bad anatomy, text, watermark';
@@ -3375,7 +3388,7 @@ const PERCHANCE_NEG_CHIPS = {
 function perchanceOpts() {
   let o = {}; try { o = JSON.parse(localStorage.getItem('perchanceOpts') || '{}') || {}; } catch (e) {}
   return {
-    prefixOn: o.prefixOn !== false, tagsOn: o.tagsOn !== false, suffixOn: o.suffixOn !== false,
+    styleOn: o.styleOn !== false, prefixOn: o.prefixOn !== false, tagsOn: o.tagsOn !== false, suffixOn: o.suffixOn !== false,
     prefix: typeof o.prefix === 'string' ? o.prefix : null, tags: typeof o.tags === 'string' ? o.tags : null, suffix: typeof o.suffix === 'string' ? o.suffix : null,   // null = texte par défaut
     negOn: o.negOn !== false, neg: typeof o.neg === 'string' ? o.neg : PERCHANCE_NEG_DEFAULT,
     guidance: Number(o.guidance) > 0 ? Math.min(Number(o.guidance), 30) : 7,
@@ -3397,7 +3410,7 @@ function syncPerchanceUI() {
   const o = perchanceOpts(), g = (id) => document.getElementById(id);
   g('pSeedMode').value = o.seedMode; g('pSeed').value = o.seed; g('pSeed').disabled = o.seedMode !== 'fixed';
   g('pSeedLast').textContent = localStorage.getItem('perchanceLastSeed') || '—';
-  g('pPrefixOn').checked = o.prefixOn; g('pTagsOn').checked = o.tagsOn; g('pSuffixOn').checked = o.suffixOn;
+  g('pStyleOn').checked = o.styleOn; g('pPrefixOn').checked = o.prefixOn; g('pTagsOn').checked = o.tagsOn; g('pSuffixOn').checked = o.suffixOn;
   g('pPrefix').value = o.prefix ?? PERCHANCE_PREFIX; g('pTags').value = (o.tags ?? PERCHANCE_TAGS).trim(); g('pSuffix').value = o.suffix ?? PERCHANCE_SUFFIX;
   g('pPrefix').disabled = !o.prefixOn; g('pTags').disabled = !o.tagsOn; g('pSuffix').disabled = !o.suffixOn;
   g('pNegOn').checked = o.negOn; g('pNeg').value = o.neg; g('pNeg').disabled = !o.negOn; g('pGuidance').value = o.guidance;
@@ -3412,7 +3425,7 @@ function syncPerchanceUI() {
     const last = localStorage.getItem('perchanceLastSeed'); if (!last) return;
     savePerchanceOpts({ seedMode: 'fixed', seed: last }); syncPerchanceUI(); showMediaToast('🔒 Seed ' + last + ' fixée');
   });
-  [['pPrefixOn', 'prefixOn'], ['pTagsOn', 'tagsOn'], ['pSuffixOn', 'suffixOn'], ['pNegOn', 'negOn']].forEach(([id, k]) =>
+  [['pStyleOn', 'styleOn'], ['pPrefixOn', 'prefixOn'], ['pTagsOn', 'tagsOn'], ['pSuffixOn', 'suffixOn'], ['pNegOn', 'negOn']].forEach(([id, k]) =>
     g(id).addEventListener('change', () => { savePerchanceOpts({ [k]: g(id).checked }); syncPerchanceUI(); }));
   [['pPrefix', 'prefix'], ['pTags', 'tags'], ['pSuffix', 'suffix']].forEach(([id, k]) =>   // un texte identique au défaut n'est pas mémorisé comme « modifié »
     g(id).addEventListener('input', () => savePerchanceOpts({ [k]: g(id).value === dflt[id] ? null : g(id).value })));
