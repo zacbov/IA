@@ -1,0 +1,1674 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Personnage 3D Articulé — Visage & Anatomie Haute Précision (Tout-en-un)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #181c22; color: #ece8df; font-family: system-ui, -apple-system, sans-serif; overflow: hidden; }
+    #hud {
+      position: absolute; top: 14px; left: 14px;
+      background: rgba(20, 25, 31, 0.92); border: 1px solid #3f4856;
+      border-radius: 8px; padding: 12px 14px; width: 275px;
+      display: flex; flex-direction: column; gap: 10px; z-index: 10;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    h1 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: #dec48c; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; }
+    select, button {
+      background: #2b333e; color: #f4f1ea; border: 1px solid #525d6d;
+      border-radius: 4px; padding: 5px 8px; font-size: 12px; cursor: pointer;
+    }
+    button:hover { background: #3b4758; }
+    .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .hint { font-size: 11px; color: #9aa7b8; line-height: 1.4; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="hud">
+    <h1>Personnage 3D Articulé</h1>
+    <div class="row">
+      <label>Archétype :</label>
+      <select id="archetype">
+        <option value="civil" selected>Agent / Survivant</option>
+        <option value="retro">Scientifique Rétrofutur</option>
+        <option value="tarkov">Opérateur Tactique</option>
+      </select>
+    </div>
+    <div class="row">
+      <label>État :</label>
+      <select id="action">
+        <option value="idle" selected>Garde (Idle)</option>
+        <option value="aim">Visée (Aim)</option>
+        <option value="walk">Marche (Walk)</option>
+        <option value="run">Course (Run)</option>
+        <option value="crouch">Accroupi (Crouch)</option>
+      </select>
+    </div>
+    <div class="row">
+      <label>Caméra :</label>
+      <select id="camView">
+        <option value="face" selected>Gros plan Visage</option>
+        <option value="profil">Profil Visage</option>
+        <option value="bust">Buste & Épaules</option>
+        <option value="full">Corps entier</option>
+      </select>
+    </div>
+    <div class="btns">
+      <button id="btnFire">Tir / Recul</button>
+      <button id="btnHit">Impact</button>
+    </div>
+    <div class="hint">
+      • Déplacez la souris pour orienter le regard et la tête.<br>
+      • Cliquez-glissez pour tourner librement autour du modèle.
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    // =========================================================================
+    // 1. MODULE PERSONNAGE PROCÉDURAL ARTICULÉ (VISAGE & ANATOMIE LISSÉE)
+    // =========================================================================
+
+    const DEFAULT_MORPH_PARAMS = {
+      teteScale: 1.05,
+      largeurCrane: 0.080,
+      largeurMachoire: 0.055,
+      carreMachoire: 0.14,
+      hauteurMenton: -0.095,
+      avanceMenton: 0.077,
+      avanceNez: 0.107,
+      hauteurNez: -0.011,
+      largeurNez: 0.0080,
+      hauteurBouche: -0.042,
+      avanceBouche: 0.0875,
+      largeurBouche: 0.0242,
+      epaisseurLevres: 0.0044,
+      ecartYeux: 0.0272,
+      hauteurYeux: 0.015,
+      profondeurYeux: 0.0715,
+      tailleIris: 114,
+      ouverturePaupieres: 0.64,
+      reliefPaupieres: 0.0021,
+      hauteurSourcils: 0.0345,
+      epaisseurCheveux: 0.0078,
+      volumeSommetCheveux: 0.004,
+      ligneFrontale: 0.062,
+      descenteNuque: -0.075,
+      rayonCou: 0.048,
+      largeurEpaules: 0.168,
+      hauteurEpaules: 0.405,
+      epaisseurTorse: 0.106
+    };
+
+    const ARCHETYPES = {
+      civil: {
+        veste: 0x465666, gilet: 0x69452e, pantalon: 0x353b42,
+        peau: '#dfa88a', paupiere: '#cf9274', levres: '#c08275',
+        iris: '#3b6c8a', cheveux: 0x261c16, gant: 0x2a2623, botte: 0x302118
+      },
+      tarkov: {
+        veste: 0x52614b, gilet: 0x343934, pantalon: 0x615a4c,
+        peau: '#d8a284', paupiere: '#c98e6f', levres: '#b6766a',
+        iris: '#4e6352', cheveux: 0x241c17, gant: 0x24272a, botte: 0x24221f
+      },
+      retro: {
+        veste: 0xe5decb, gilet: 0xc9652c, pantalon: 0x425261,
+        peau: '#e0ad90', paupiere: '#d1987a', levres: '#c28276',
+        iris: '#4b6b82', cheveux: 0x383431, gant: 0xdca788, botte: 0x38322e
+      }
+    };
+
+    // Interpolation cubique Catmull-Rom 1D : garantit une pente continue sans stries
+    function catmullRom1D(vals, fIdx) {
+      const n = vals.length - 1;
+      const i = Math.max(0, Math.min(n - 1, Math.floor(fIdx)));
+      const t = fIdx - i;
+      const p0 = vals[Math.max(0, i - 1)];
+      const p1 = vals[i];
+      const p2 = vals[Math.min(n, i + 1)];
+      const p3 = vals[Math.min(n, i + 2)];
+      const t2 = t * t;
+      const t3 = t2 * t;
+      return 0.5 * (
+        (2 * p1) +
+        (-p0 + p2) * t +
+        (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 +
+        (-p0 + 3 * p1 - 3 * p2 + p3) * t3
+      );
+    }
+
+    function souderNormalesCouture(geo, segV, segU) {
+      geo.computeVertexNormals();
+      const norm = geo.attributes.normal;
+      const stride = segU + 1;
+      const v0 = new THREE.Vector3(), v1 = new THREE.Vector3();
+      for (let iv = 0; iv <= segV; iv++) {
+        const idx0 = iv * stride;
+        const idxLast = iv * stride + segU;
+        v0.fromBufferAttribute(norm, idx0);
+        v1.fromBufferAttribute(norm, idxLast);
+        v0.add(v1).normalize();
+        norm.setXYZ(idx0, v0.x, v0.y, v0.z);
+        norm.setXYZ(idxLast, v0.x, v0.y, v0.z);
+      }
+      norm.needsUpdate = true;
+    }
+
+    // --- TEXTURES PROCÉDURALES ---
+
+    function creerTextureOeil(couleurIrisHex = '#3b6c8a', rIris = 114) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      const cx = 256, cy = 256;
+
+      const sclereGrad = ctx.createRadialGradient(cx, cy, rIris * 0.85, cx, cy, 256);
+      sclereGrad.addColorStop(0.0, '#f8f6f2');
+      sclereGrad.addColorStop(0.55, '#ede7de');
+      sclereGrad.addColorStop(0.85, '#d5c5ba');
+      sclereGrad.addColorStop(1.0, '#b3968d');
+      ctx.fillStyle = sclereGrad;
+      ctx.fillRect(0, 0, 512, 512);
+
+      ctx.strokeStyle = 'rgba(185, 75, 70, 0.12)';
+      ctx.lineWidth = 1.0;
+      for (let i = 0; i < 16; i++) {
+        const ang = (i / 16) * Math.PI * 2 + Math.random() * 0.2;
+        ctx.beginPath();
+        let r = 240, a = ang;
+        ctx.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+        for (let s = 0; s < 5; s++) {
+          r -= 20;
+          a += (Math.random() - 0.5) * 0.14;
+          ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+        }
+        ctx.stroke();
+      }
+
+      const rPupille = Math.round(rIris * 0.36);
+      const lidShadow = ctx.createLinearGradient(0, cy - rIris * 1.15, 0, cy + rIris * 0.25);
+      lidShadow.addColorStop(0, 'rgba(28, 20, 18, 0.26)');
+      lidShadow.addColorStop(1, 'rgba(28, 20, 18, 0)');
+      ctx.fillStyle = lidShadow;
+      ctx.fillRect(0, 0, 512, 512);
+
+      const colIris = new THREE.Color(couleurIrisHex);
+      const rC = (colIris.r * 255) | 0, gC = (colIris.g * 255) | 0, bC = (colIris.b * 255) | 0;
+      const irisGrad = ctx.createRadialGradient(cx, cy, rPupille * 0.85, cx, cy, rIris);
+      irisGrad.addColorStop(0.0, `rgb(${Math.min(255, rC + 52)}, ${Math.min(255, gC + 46)}, ${Math.min(255, bC + 36)})`);
+      irisGrad.addColorStop(0.55, `rgb(${rC}, ${gC}, ${bC})`);
+      irisGrad.addColorStop(0.88, `rgb(${(rC * 0.48) | 0}, ${(gC * 0.48) | 0}, ${(bC * 0.48) | 0})`);
+      irisGrad.addColorStop(1.0, '#121a20');
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, rIris, 0, Math.PI * 2);
+      ctx.fillStyle = irisGrad;
+      ctx.fill();
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, rIris - 2, 0, Math.PI * 2);
+      ctx.clip();
+      for (let i = 0; i < 200; i++) {
+        const a = (i / 200) * Math.PI * 2;
+        const clair = i % 3 === 0;
+        ctx.strokeStyle = clair ? 'rgba(225, 242, 252, 0.24)' : 'rgba(15, 25, 35, 0.24)';
+        ctx.lineWidth = clair ? 1.2 : 1.5;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * rPupille, cy + Math.sin(a) * rPupille);
+        const midR = (rPupille + rIris) * 0.55;
+        const aMid = a + (Math.random() - 0.5) * 0.04;
+        ctx.lineTo(cx + Math.cos(aMid) * midR, cy + Math.sin(aMid) * midR);
+        ctx.lineTo(cx + Math.cos(a) * rIris, cy + Math.sin(a) * rIris);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, rPupille + 9, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(195, 160, 105, 0.35)';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, rPupille, 0, Math.PI * 2);
+      ctx.fillStyle = '#060709';
+      ctx.fill();
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function creerTextureLevres(hexBase = '#c08275') {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      const col = new THREE.Color(hexBase);
+      const r = (col.r * 255) | 0, g = (col.g * 255) | 0, b = (col.b * 255) | 0;
+
+      const grad = ctx.createLinearGradient(0, 0, 0, 256);
+      grad.addColorStop(0.0, `rgb(${Math.min(255, r + 28)}, ${Math.min(255, g + 25)}, ${Math.min(255, b + 23)})`);
+      grad.addColorStop(0.44, `rgb(${r}, ${g}, ${b})`);
+      grad.addColorStop(0.50, `rgb(${(r * 0.50) | 0}, ${(g * 0.42) | 0}, ${(b * 0.42) | 0})`);
+      grad.addColorStop(0.56, `rgb(${Math.min(255, r + 15)}, ${Math.min(255, g + 11)}, ${Math.min(255, b + 9)})`);
+      grad.addColorStop(1.0, `rgb(${Math.min(255, r + 30)}, ${Math.min(255, g + 27)}, ${Math.min(255, b + 23)})`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 256, 256);
+
+      for (let i = 0; i < 180; i++) {
+        const x = Math.random() * 256;
+        ctx.strokeStyle = i % 2 === 0 ? 'rgba(255, 225, 215, 0.04)' : 'rgba(90, 35, 30, 0.05)';
+        ctx.lineWidth = 1.0;
+        ctx.beginPath();
+        ctx.moveTo(x, 14);
+        ctx.quadraticCurveTo(x + (Math.random() - 0.5) * 4, 128, x, 242);
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function creerTextureTissu(hex, contraste = 14, maille = 3) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      const col = new THREE.Color(hex);
+      const r = col.r * 255, g = col.g * 255, b = col.b * 255;
+      ctx.fillStyle = `rgb(${r|0},${g|0},${b|0})`;
+      ctx.fillRect(0, 0, 256, 256);
+      for (let y = 0; y < 256; y += maille) {
+        for (let x = 0; x < 256; x += maille) {
+          const trame = (((x / maille + y / maille) % 2 === 0) ? contraste : -contraste);
+          const d = trame + (Math.random() - 0.5) * 12;
+          ctx.fillStyle = `rgb(${Math.min(255,Math.max(0,r+d))|0},${Math.min(255,Math.max(0,g+d))|0},${Math.min(255,Math.max(0,b+d))|0})`;
+          ctx.fillRect(x, y, maille, maille);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(6, 6);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function creerTexturePeau(hex, barbe = true) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = hex;
+      ctx.fillRect(0, 0, 512, 512);
+
+      function peindreZone(uCenter, tvCenter, rx, ry, rgba) {
+        const x = uCenter * 512;
+        const y = (1 - tvCenter) * 512;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(rx, ry);
+        const g = ctx.createRadialGradient(0, 0, 0.1, 0, 0, 1);
+        g.addColorStop(0, rgba);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, 0, 1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Chaleur subdermique naturelle (pommettes, pointe du nez, front)
+      [0.08, 0.92].forEach(u => peindreZone(u, 0.48, 48, 36, 'rgba(195, 88, 72, 0.10)'));
+      [0.0, 1.0].forEach(u => peindreZone(u, 0.46, 26, 22, 'rgba(198, 92, 76, 0.11)'));
+
+      // Ombres douces des orbites, commissures des lèvres & dessous du menton
+      [0.056, 0.944].forEach(u => peindreZone(u, 0.56, 30, 22, 'rgba(92, 56, 46, 0.14)'));
+      [0.052, 0.948].forEach(u => peindreZone(u, 0.34, 14, 12, 'rgba(95, 58, 48, 0.12)'));
+      [0.0, 1.0].forEach(u => peindreZone(u, 0.40, 24, 14, 'rgba(95, 58, 48, 0.10)'));
+      [0.0, 1.0].forEach(u => peindreZone(u, 0.12, 55, 22, 'rgba(85, 52, 42, 0.14)'));
+
+      for (let i = 0; i < 9000; i++) {
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,235,220,0.028)' : 'rgba(130,68,52,0.034)';
+        ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+      }
+
+      if (barbe) {
+        const grad = ctx.createLinearGradient(0, 320, 0, 495);
+        grad.addColorStop(0, 'rgba(46, 38, 34, 0)');
+        grad.addColorStop(0.45, 'rgba(46, 38, 34, 0.07)');
+        grad.addColorStop(1, 'rgba(46, 38, 34, 0.11)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 320, 512, 192);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function creerTextureCheveux(hex) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      const col = new THREE.Color(hex);
+      const r = col.r * 255, g = col.g * 255, b = col.b * 255;
+      ctx.fillStyle = `rgb(${r|0},${g|0},${b|0})`;
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 3200; i++) {
+        const x = Math.random() * 256, y = Math.random() * 256;
+        const d = (Math.random() - 0.5) * 38;
+        ctx.fillStyle = `rgb(${Math.min(255,Math.max(0,r+d))|0},${Math.min(255,Math.max(0,g+d))|0},${Math.min(255,Math.max(0,b+d))|0})`;
+        ctx.fillRect(x, y, 1.5, 22);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(4, 4);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // --- GÉOMÉTRIE TUBULAIRE SANS TORSION (TRANSPORT PARALLÈLE, ZÉRO VRILLE) ---
+    function creerMembreContinu(pointsCourbe, rayons, segLong = 24, segRad = 24, plis = 0.002, fermer = true) {
+      const courbe = new THREE.CatmullRomCurve3(pointsCourbe);
+      const pos = [], uvs = [], idx = [];
+      const pt = new THREE.Vector3(), v = new THREE.Vector3();
+
+      // Transport parallèle pour éviter tout retournement brutal de Frenet (épaule/hanche)
+      const tangents = [];
+      for (let i = 0; i <= segLong; i++) {
+        tangents.push(courbe.getTangentAt(i / segLong).normalize());
+      }
+      const normals = new Array(segLong + 1);
+      const binormals = new Array(segLong + 1);
+
+      const refUp = Math.abs(tangents[0].z) < 0.9 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0);
+      normals[0] = new THREE.Vector3().crossVectors(refUp, tangents[0]).normalize();
+      binormals[0] = new THREE.Vector3().crossVectors(tangents[0], normals[0]).normalize();
+
+      const rotAxis = new THREE.Vector3();
+      const rotQuat = new THREE.Quaternion();
+      for (let i = 1; i <= segLong; i++) {
+        normals[i] = normals[i - 1].clone();
+        rotAxis.crossVectors(tangents[i - 1], tangents[i]);
+        if (rotAxis.lengthSq() > 1e-10) {
+          rotAxis.normalize();
+          const angle = Math.acos(THREE.MathUtils.clamp(tangents[i - 1].dot(tangents[i]), -1, 1));
+          rotQuat.setFromAxisAngle(rotAxis, angle);
+          normals[i].applyQuaternion(rotQuat).normalize();
+        }
+        binormals[i] = new THREE.Vector3().crossVectors(tangents[i], normals[i]).normalize();
+      }
+
+      for (let i = 0; i <= segLong; i++) {
+        const t = i / segLong;
+        courbe.getPointAt(t, pt);
+        const fIdx = t * (rayons.length - 1);
+        const i0 = Math.floor(fIdx);
+        const i1 = Math.min(rayons.length - 1, i0 + 1);
+        const alpha = fIdx - i0;
+        const rx = THREE.MathUtils.lerp(rayons[i0].rx, rayons[i1].rx, alpha);
+        const rz = THREE.MathUtils.lerp(rayons[i0].rz, rayons[i1].rz, alpha);
+        const N = normals[i], B = binormals[i];
+
+        for (let j = 0; j <= segRad; j++) {
+          const u = j / segRad;
+          const a = u * Math.PI * 2;
+          const cos = Math.cos(a), sin = Math.sin(a);
+          const facteurPli = Math.exp(-Math.pow((t - 0.5) * 5, 2));
+          const pli = Math.sin(t * 36 + cos * 2) * plis * facteurPli;
+
+          v.copy(pt).addScaledVector(N, cos * (rx + pli)).addScaledVector(B, sin * (rz + pli));
+          pos.push(v.x, v.y, v.z);
+          uvs.push(u, t);
+        }
+      }
+
+      const stride = segRad + 1;
+      for (let i = 0; i < segLong; i++) {
+        for (let j = 0; j < segRad; j++) {
+          const a = i * stride + j, b = a + stride, c = b + 1, d = a + 1;
+          idx.push(a, d, b, b, d, c);
+        }
+      }
+
+      if (fermer) {
+        const pStart = courbe.getPointAt(0);
+        const startCenterIdx = pos.length / 3;
+        pos.push(pStart.x, pStart.y, pStart.z);
+        uvs.push(0.5, 0);
+        for (let j = 0; j < segRad; j++) idx.push(startCenterIdx, j, j + 1);
+
+        const pEnd = courbe.getPointAt(1);
+        const endCenterIdx = pos.length / 3;
+        pos.push(pEnd.x, pEnd.y, pEnd.z);
+        uvs.push(0.5, 1);
+        const lastRingStart = segLong * stride;
+        for (let j = 0; j < segRad; j++) idx.push(endCenterIdx, lastRingStart + j + 1, lastRingStart + j);
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(idx);
+      souderNormalesCouture(geo, segLong, segRad);
+      return geo;
+    }
+
+    // --- ŒIL ET PAUPIÈRES EN AMANDE NATURELLE ---
+    function creerOeilDetaille(cote, mats, p) {
+      const oeilGrp = new THREE.Group();
+      oeilGrp.position.set(cote * p.ecartYeux, p.hauteurYeux, p.profondeurYeux);
+      oeilGrp.rotation.y = cote * -0.04;
+
+      const R = 0.0102;
+      const geoGlobe = new THREE.SphereGeometry(R, 32, 24);
+      const posG = geoGlobe.attributes.position;
+      const uvG = geoGlobe.attributes.uv;
+      for (let i = 0; i < posG.count; i++) {
+        const vx = posG.getX(i), vy = posG.getY(i);
+        const u = 0.5 + (vx / (R * 2.15));
+        const v = 0.5 + (vy / (R * 2.15));
+        uvG.setXY(i, THREE.MathUtils.clamp(u, 0.01, 0.99), THREE.MathUtils.clamp(v, 0.01, 0.99));
+      }
+      const globe = new THREE.Mesh(geoGlobe, mats.oeil);
+      oeilGrp.add(globe);
+
+      const geoCornee = new THREE.SphereGeometry(R * 1.028, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.24);
+      geoCornee.rotateX(Math.PI / 2);
+      const cornee = new THREE.Mesh(geoCornee, mats.cornee);
+      cornee.position.z = 0.0004;
+      oeilGrp.add(cornee);
+
+      const caroncule = new THREE.Mesh(new THREE.SphereGeometry(0.0017, 10, 10), mats.caroncule);
+      caroncule.scale.set(1.2, 0.65, 0.8);
+      caroncule.position.set(-cote * (R * 0.86), -0.0005, 0.0054);
+      oeilGrp.add(caroncule);
+
+      function construirePaupiere(estSuperieure) {
+        const segU = 36, segV = 12;
+        const pos = [], uvs = [], idx = [];
+        const rExt = R + p.reliefPaupieres;
+        const rInt = R + 0.0002;
+
+        for (let iu = 0; iu <= segU; iu++) {
+          const u = iu / segU;
+          const t = u * 2 - 1;
+          const xNorm = -cote * t;
+
+          const angH = xNorm * 1.34;
+          const arche = Math.pow(Math.sin(u * Math.PI), 1.38);
+          const asym = Math.sin(u * Math.PI * 2) * 0.032;
+          const releveExterne = u * 0.044;
+
+          const ouvertureBase = p.ouverturePaupieres;
+          const angBord = estSuperieure
+            ? (0.01 + arche * (0.42 * ouvertureBase + 0.05) + asym + releveExterne)
+            : (-0.01 - arche * (0.18 * ouvertureBase + 0.03) + releveExterne * 0.55);
+
+          const angFond = estSuperieure ? 1.18 : -1.08;
+
+          for (let iv = 0; iv <= segV; iv++) {
+            const vFrac = iv / segV;
+            let rCur, angV;
+            if (vFrac < 0.22) {
+              const f = vFrac / 0.22;
+              rCur = THREE.MathUtils.lerp(rInt, rExt, f);
+              angV = angBord;
+            } else {
+              const f = (vFrac - 0.22) / 0.78;
+              const pli = estSuperieure
+                ? Math.sin(f * Math.PI) * 0.0014 * arche
+                : Math.sin(f * Math.PI) * 0.0005 * arche;
+              rCur = rExt + pli;
+              angV = THREE.MathUtils.lerp(angBord, angFond, f);
+            }
+
+            const cosV = Math.cos(angV), sinV = Math.sin(angV);
+            const sinH = Math.sin(angH), cosH = Math.cos(angH);
+            pos.push(rCur * cosV * sinH, rCur * sinV, rCur * cosV * cosH);
+            uvs.push(u, vFrac);
+          }
+        }
+
+        const stride = segV + 1;
+        for (let iu = 0; iu < segU; iu++) {
+          for (let iv = 0; iv < segV; iv++) {
+            const a = iu * stride + iv, b = a + stride, c = b + 1, d = a + 1;
+            idx.push(a, d, b, b, d, c);
+          }
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+        geo.setIndex(idx);
+        geo.computeVertexNormals();
+        return geo;
+      }
+
+      const paupiereSupGrp = new THREE.Group();
+      paupiereSupGrp.add(new THREE.Mesh(construirePaupiere(true), mats.paupiere));
+
+      const nbCils = 24;
+      for (let i = 3; i < nbCils - 2; i++) {
+        const u = i / nbCils;
+        const t = u * 2 - 1;
+        const xNorm = -cote * t;
+        const angH = xNorm * 1.15;
+        const arche = Math.pow(Math.sin(u * Math.PI), 1.38);
+        const asym = Math.sin(u * Math.PI * 2) * 0.032;
+        const releveExterne = u * 0.044;
+        const angBord = 0.01 + arche * (0.42 * p.ouverturePaupieres + 0.05) + asym + releveExterne;
+
+        const rBase = R + p.reliefPaupieres * 0.90;
+        const p0 = new THREE.Vector3(
+          rBase * Math.cos(angBord) * Math.sin(angH),
+          rBase * Math.sin(angBord),
+          rBase * Math.cos(angBord) * Math.cos(angH)
+        );
+        const longCil = (0.0010 + arche * 0.0011) * (0.75 + u * 0.35);
+        const p1 = p0.clone().add(new THREE.Vector3(cote * 0.0004 * u, longCil * 0.22, longCil * 0.85));
+        const p2 = p1.clone().add(new THREE.Vector3(cote * 0.0007 * u, longCil * 0.58, longCil * 0.35));
+
+        const cilCurve = new THREE.CatmullRomCurve3([p0, p1, p2]);
+        const cilGeo = new THREE.TubeGeometry(cilCurve, 4, 0.00013, 4, false);
+        paupiereSupGrp.add(new THREE.Mesh(cilGeo, mats.cheveux));
+      }
+
+      oeilGrp.add(paupiereSupGrp);
+      oeilGrp.add(new THREE.Mesh(construirePaupiere(false), mats.paupiere));
+
+      return { group: oeilGrp, globe, paupiereSup: paupiereSupGrp };
+    }
+
+    function creerBoucheSculptee(mats, p) {
+      const boucheGrp = new THREE.Group();
+      boucheGrp.position.set(0, p.hauteurBouche, p.avanceBouche);
+
+      const lb = p.largeurBouche;
+      const ep = p.epaisseurLevres;
+      const segU = 44, segV = 24;
+      const pos = [], uvs = [], idx = [];
+
+      for (let iv = 0; iv <= segV; iv++) {
+        const v = iv / segV;
+        for (let iu = 0; iu <= segU; iu++) {
+          const u = iu / segU;
+          const tx = u * 2 - 1;
+          const absX = Math.abs(tx);
+          const x = tx * lb;
+
+          const zCourbeVisage = -Math.pow(absX, 2) * 0.0068;
+          const creteCupidon = Math.exp(-Math.pow((absX - 0.24) / 0.16, 2)) * 0.32;
+          const creuxCentral = Math.exp(-Math.pow(absX / 0.11, 2)) * 0.13;
+          const enveloppeLarg = Math.cos(absX * (Math.PI / 2));
+
+          const hSup = ep * (0.82 + creteCupidon - creuxCentral) * Math.pow(enveloppeLarg, 0.62);
+          const hInf = ep * 1.08 * Math.pow(enveloppeLarg, 0.70);
+
+          const tubercule = Math.exp(-Math.pow(absX / 0.18, 2)) * -0.0005;
+          const releveCommissure = Math.pow(absX, 2.4) * 0.0008;
+          const yOcclusion = tubercule + releveCommissure;
+
+          let y, zRel;
+          if (v <= 0.5) {
+            const t = v / 0.5;
+            y = THREE.MathUtils.lerp(yOcclusion + hSup, yOcclusion, Math.pow(t, 0.85));
+            const galbe = Math.sin(t * Math.PI * 0.92);
+            const projTubercule = 1.0 + Math.exp(-Math.pow(absX / 0.22, 2)) * 0.24;
+            zRel = galbe * ep * 0.80 * enveloppeLarg * projTubercule;
+          } else {
+            const t = (v - 0.5) / 0.5;
+            y = THREE.MathUtils.lerp(yOcclusion, yOcclusion - hInf, Math.pow(t, 0.88));
+            const galbe = Math.sin(Math.pow(t, 0.78) * Math.PI * 0.95);
+            const coussinet = 1.0 + Math.exp(-Math.pow(absX / 0.42, 2)) * 0.20;
+            zRel = galbe * ep * 0.92 * enveloppeLarg * coussinet;
+          }
+
+          const ancrageZ = THREE.MathUtils.lerp(0.0008, -0.0024, Math.pow(absX, 2.0));
+          pos.push(x, y, zCourbeVisage + zRel + ancrageZ);
+          uvs.push(u, v);
+        }
+      }
+
+      const stride = segU + 1;
+      for (let iv = 0; iv < segV; iv++) {
+        for (let iu = 0; iu < segU; iu++) {
+          const a = iv * stride + iu, b = a + stride, c = b + 1, d = a + 1;
+          idx.push(a, b, d, b, c, d);
+        }
+      }
+
+      const geoLevres = new THREE.BufferGeometry();
+      geoLevres.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geoLevres.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geoLevres.setIndex(idx);
+      geoLevres.computeVertexNormals();
+
+      boucheGrp.add(new THREE.Mesh(geoLevres, mats.levres));
+      return boucheGrp;
+    }
+
+    function creerSourcilDetaille(cote, matCheveux, p) {
+      const courbe = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(cote * (p.ecartYeux - 0.0155), p.hauteurSourcils - 0.0015, 0.0910),
+        new THREE.Vector3(cote * (p.ecartYeux - 0.0040), p.hauteurSourcils + 0.0018, 0.0905),
+        new THREE.Vector3(cote * (p.ecartYeux + 0.0085), p.hauteurSourcils + 0.0032, 0.0862),
+        new THREE.Vector3(cote * (p.ecartYeux + 0.0185), p.hauteurSourcils - 0.0015, 0.0772)
+      ]);
+      const rayons = [
+        { rx: 0.0013, rz: 0.0021 },
+        { rx: 0.0016, rz: 0.0023 },
+        { rx: 0.0012, rz: 0.0018 },
+        { rx: 0.0003, rz: 0.0005 }
+      ];
+      return new THREE.Mesh(creerMembreContinu(courbe.points, rayons, 16, 10, 0, true), matCheveux);
+    }
+
+    function creerOreilleDetaillee(cote, matPeau, matCreux) {
+      const grp = new THREE.Group();
+      const pavillon = new THREE.Mesh(new THREE.SphereGeometry(0.0170, 16, 16), matPeau);
+      pavillon.scale.set(0.30, 1.18, 0.68);
+      grp.add(pavillon);
+
+      const helixCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(cote * 0.001,  0.004,  0.007),
+        new THREE.Vector3(cote * 0.003,  0.016,  0.002),
+        new THREE.Vector3(cote * 0.004,  0.012, -0.008),
+        new THREE.Vector3(cote * 0.003, -0.005, -0.009),
+        new THREE.Vector3(cote * 0.002, -0.014, -0.003)
+      ]);
+      grp.add(new THREE.Mesh(new THREE.TubeGeometry(helixCurve, 14, 0.0021, 8, false), matPeau));
+
+      const conque = new THREE.Mesh(new THREE.SphereGeometry(0.0088, 10, 10), matCreux);
+      conque.scale.set(0.28, 1.0, 0.65);
+      conque.position.set(cote * 0.0028, -0.001, -0.001);
+      grp.add(conque);
+      return grp;
+    }
+
+    // --- SPLINE CRÂNIENNE CONTINUE C1 (ZÉRO STRIES SUR LES JOUES + GORGE ANATOMIQUE) ---
+    function getSplineCrane(p) {
+      const w = p.largeurCrane;
+      const jm = p.largeurMachoire;
+      const cM = p.carreMachoire;
+      // Points ordonnés de la gorge (t=0) jusqu'au sommet du crâne (t=1)
+      const pts = [
+        { y: -0.076,                  rx: 0.038,            zAv: 0.024,                zAr: 0.044, carre: 0.0 },
+        { y: p.hauteurMenton + 0.002, rx: 0.032,            zAv: 0.062,                zAr: 0.048, carre: cM * 0.15 },
+        { y: p.hauteurMenton,         rx: 0.026,            zAv: p.avanceMenton,       zAr: 0.052, carre: cM * 0.30 },
+        { y: -0.072,                  rx: jm * 0.96,        zAv: 0.084,                zAr: 0.062, carre: cM * 0.42 },
+        { y: -0.044,                  rx: (jm + w) * 0.50,  zAv: 0.088,                zAr: 0.074, carre: cM * 0.28 },
+        { y: -0.018,                  rx: w * 0.92,         zAv: 0.090,                zAr: 0.084, carre: cM * 0.18 },
+        { y:  0.004,                  rx: w * 0.98,         zAv: 0.090,                zAr: 0.092, carre: 0.14 },
+        { y:  0.020,                  rx: w * 0.97,         zAv: 0.089,                zAr: 0.098, carre: 0.10 },
+        { y:  0.038,                  rx: w * 0.99,         zAv: 0.092,                zAr: 0.102, carre: 0.08 },
+        { y:  0.068,                  rx: w * 0.99,         zAv: 0.087,                zAr: 0.103, carre: 0.04 },
+        { y:  0.096,                  rx: w * 0.84,         zAv: 0.068,                zAr: 0.090, carre: 0.0 },
+        { y:  0.114,                  rx: w * 0.52,         zAv: 0.040,                zAr: 0.056, carre: 0.0 },
+        { y:  0.122,                  rx: 0.0,              zAv: 0.0,                  zAr: 0.0,   carre: 0.0 }
+      ];
+      return {
+        y: pts.map(k => k.y),
+        rx: pts.map(k => k.rx),
+        zAv: pts.map(k => k.zAv),
+        zAr: pts.map(k => k.zAr),
+        carre: pts.map(k => k.carre),
+        count: pts.length
+      };
+    }
+
+    function evaluerPointCrane(spline, tv, theta, p) {
+      const fIdx = tv * (spline.count - 1);
+      const y = catmullRom1D(spline.y, fIdx);
+      const rx = Math.max(0, catmullRom1D(spline.rx, fIdx));
+      const zAv = Math.max(0, catmullRom1D(spline.zAv, fIdx));
+      const zAr = Math.max(0, catmullRom1D(spline.zAr, fIdx));
+      const carre = Math.max(0, catmullRom1D(spline.carre, fIdx));
+
+      if (rx <= 1e-5 && zAv <= 1e-5) {
+        return new THREE.Vector3(0, y, 0);
+      }
+
+      const sinT = Math.sin(theta), cosT = Math.cos(theta);
+      const exp = 2.0 + carre * 0.50;
+      const xBase = Math.sign(sinT) * Math.pow(Math.abs(sinT), 2 / exp) * rx;
+      const zRayon = cosT >= 0 ? zAv : zAr;
+      let zBase = Math.sign(cosT) * Math.pow(Math.abs(cosT), 2 / exp) * zRayon;
+
+      if (cosT > 0.35 && tv > 0.12 && tv < 0.88) {
+        const absX = Math.abs(xBase);
+
+        // 1. Pommettes & rebord orbitaire externe
+        const mPommetteX = Math.exp(-Math.pow((absX - (p.ecartYeux + 0.013)) / 0.014, 2));
+        const mPommetteY = Math.exp(-Math.pow((y - (p.hauteurYeux - 0.011)) / 0.014, 2));
+        zBase += 0.0034 * mPommetteX * mPommetteY;
+
+        // 2. Orbite oculaire
+        if (Math.abs(y - p.hauteurYeux) < 0.014) {
+          const mY = Math.cos(((y - p.hauteurYeux) / 0.014) * (Math.PI / 2));
+          const mX = Math.exp(-Math.pow((absX - (p.ecartYeux - 0.0022)) / 0.0096, 2));
+          zBase -= 0.0128 * mY * mX;
+        }
+
+        // 3. Nez continu sculpté dans le maillage facial
+        const yRoot = p.hauteurYeux + 0.015;
+        const yTip = p.hauteurNez;
+        const ySub = p.hauteurNez - 0.009;
+        const tipProj = Math.max(0.010, p.avanceNez - 0.089);
+
+        if (y <= yRoot + 0.006 && y >= ySub - 0.004 && absX < 0.028) {
+          let projBridge = 0;
+          let sigmaX = 0.0065;
+
+          if (y >= yTip) {
+            const tB = THREE.MathUtils.clamp((y - yTip) / (yRoot - yTip), 0, 1);
+            const smoothTB = tB * tB * (3 - 2 * tB);
+            projBridge = THREE.MathUtils.lerp(tipProj, 0.0022, smoothTB);
+            sigmaX = THREE.MathUtils.lerp(0.0074, 0.0052, smoothTB);
+          } else {
+            const tU = THREE.MathUtils.clamp((yTip - y) / (yTip - ySub), 0, 1);
+            projBridge = tipProj * Math.pow(Math.cos(tU * (Math.PI / 2)), 0.72);
+            sigmaX = THREE.MathUtils.lerp(0.0074, 0.0046, tU);
+          }
+
+          const noseCenter = projBridge * Math.exp(-Math.pow(absX / sigmaX, 2));
+          const xAla = p.largeurNez * 1.12;
+          const yAla = p.hauteurNez - 0.0025;
+          const alaLobe = (tipProj * 0.44)
+            * Math.exp(-Math.pow((absX - xAla) / 0.0048, 2))
+            * Math.exp(-Math.pow((y - yAla) / 0.0052, 2));
+
+          zBase += noseCenter + alaLobe;
+        }
+
+        // 4. Galbe péri-buccal & sillon du philtrum
+        const yMidPhiltrum = (ySub + p.hauteurBouche + 0.004) * 0.5;
+        if (Math.abs(y - yMidPhiltrum) < 0.011 && absX < 0.012) {
+          const mY = Math.cos(((y - yMidPhiltrum) / 0.011) * (Math.PI / 2));
+          const creux = Math.exp(-Math.pow(absX / 0.0030, 2)) * 0.0013;
+          const cretes = Math.exp(-Math.pow((absX - 0.0045) / 0.0026, 2)) * 0.0009;
+          zBase += (cretes - creux) * mY;
+        }
+
+        if (Math.abs(y - p.hauteurBouche) < 0.014 && absX < 0.028) {
+          const mY = Math.cos(((y - p.hauteurBouche) / 0.014) * (Math.PI / 2));
+          const mX = Math.exp(-Math.pow(absX / 0.019, 2));
+          zBase += 0.0022 * mY * mX;
+        }
+
+        // 5. Sillon labio-mentonnier
+        const ySillonMenton = p.hauteurBouche - 0.0115;
+        if (Math.abs(y - ySillonMenton) < 0.009 && absX < 0.022) {
+          const mY = Math.cos(((y - ySillonMenton) / 0.009) * (Math.PI / 2));
+          const mX = Math.exp(-Math.pow(absX / 0.014, 2));
+          zBase -= 0.0022 * mY * mX;
+        }
+      }
+      return new THREE.Vector3(xBase, y, zBase);
+    }
+
+    function creerMaillageTeteAnatomique(p) {
+      const spline = getSplineCrane(p);
+      const segV = 84, segU = 120;
+      const pos = [], uvs = [], idx = [];
+
+      for (let iv = 0; iv <= segV; iv++) {
+        const tv = iv / segV;
+        for (let iu = 0; iu <= segU; iu++) {
+          const u = iu / segU;
+          const pt = evaluerPointCrane(spline, tv, u * Math.PI * 2, p);
+          pos.push(pt.x, pt.y, pt.z);
+          uvs.push(u, tv);
+        }
+      }
+      const stride = segU + 1;
+      for (let iv = 0; iv < segV; iv++) {
+        for (let iu = 0; iu < segU; iu++) {
+          const a = iv * stride + iu, b = a + stride, c = b + 1, d = a + 1;
+          idx.push(a, d, b, b, d, c);
+        }
+      }
+      const bottomCenter = pos.length / 3;
+      pos.push(0, spline.y[0], (spline.zAv[0] - spline.zAr[0]) * 0.5);
+      uvs.push(0.5, 0);
+      for (let iu = 0; iu < segU; iu++) idx.push(bottomCenter, iu, iu + 1);
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(idx);
+      souderNormalesCouture(geo, segV, segU);
+      return geo;
+    }
+
+    // --- COIFFURE AVEC SOMMET FERMÉ SANS PINCE NI TROU ---
+    function creerMaillageCheveuxExact(p) {
+      const spline = getSplineCrane(p);
+      const segV = 34, segU = 80;
+      const pos = [], uvs = [], idx = [];
+      const stride = segV + 1;
+
+      function construireCoque(estExterne) {
+        const baseIdx = pos.length / 3;
+        for (let iu = 0; iu <= segU; iu++) {
+          const u = iu / segU;
+          const theta = u * Math.PI * 2;
+          const absTheta = Math.abs(Math.atan2(Math.sin(theta), Math.cos(theta)));
+
+          let yBord;
+          if (absTheta < 1.05) {
+            const tFront = absTheta / 1.05;
+            yBord = THREE.MathUtils.lerp(p.ligneFrontale, p.ligneFrontale - 0.012, tFront * tFront);
+            yBord += Math.sin(theta * 14 + 0.5) * 0.0014;
+          } else if (absTheta < 1.90) {
+            // Dégagement net autour du pavillon de l'oreille
+            const oreilleCreux = Math.exp(-Math.pow((absTheta - 1.56) / 0.28, 2)) * 0.028;
+            const baseSide = THREE.MathUtils.lerp(p.ligneFrontale - 0.012, p.descenteNuque * 0.4, (absTheta - 1.05) / 0.85);
+            yBord = baseSide + oreilleCreux;
+          } else {
+            const tNuque = (absTheta - 1.90) / (Math.PI - 1.90);
+            yBord = THREE.MathUtils.lerp(p.descenteNuque * 0.4, p.descenteNuque, Math.sin(tNuque * (Math.PI / 2)));
+          }
+
+          const tvBord = THREE.MathUtils.clamp((yBord - (-0.076)) / (0.122 - (-0.076)), 0.16, 0.90);
+
+          for (let iv = 0; iv <= segV; iv++) {
+            const frac = iv / segV;
+            const tv = THREE.MathUtils.lerp(tvBord, 1.0, frac);
+            const pt = evaluerPointCrane(spline, tv, theta, p);
+
+            if (estExterne) {
+              const sommetY = 0.122 + p.volumeSommetCheveux + p.epaisseurCheveux;
+              if (frac >= 0.999) {
+                // Pôle supérieur parfaitement fermé (plus aucun point beige ni rayonnement en étoile)
+                pt.set(0, sommetY, -0.008);
+              } else {
+                const centre = new THREE.Vector3(0, 0.032, -0.008);
+                const dir = pt.clone().sub(centre).normalize();
+                const profilBord = Math.sin(Math.min(1, frac * 4.5) * (Math.PI / 2));
+                const attenuSommet = Math.pow(1 - frac, 1.6);
+                const stries = Math.sin(theta * 24 + frac * 6) * 0.0009 * profilBord * attenuSommet;
+                const epaisseur = (p.epaisseurCheveux + stries) * profilBord;
+                pt.addScaledVector(dir, epaisseur);
+
+                if (pt.y > 0.045) {
+                  const facteurHaut = ((pt.y - 0.045) / 0.085) * profilBord;
+                  pt.y += facteurHaut * p.volumeSommetCheveux;
+                }
+              }
+            } else if (frac >= 0.999) {
+              pt.set(0, 0.122, 0);
+            }
+            pos.push(pt.x, pt.y, pt.z);
+            uvs.push(u, frac);
+          }
+        }
+
+        for (let iu = 0; iu < segU; iu++) {
+          for (let iv = 0; iv < segV; iv++) {
+            const a = baseIdx + iu * stride + iv, b = a + stride, c = b + 1, d = a + 1;
+            if (estExterne) idx.push(a, b, d, b, c, d);
+            else idx.push(a, d, b, b, d, c);
+          }
+        }
+      }
+
+      construireCoque(true);
+      construireCoque(false);
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(idx);
+      souderNormalesCouture(geo, segU, segV);
+      return geo;
+    }
+
+    // --- GILET ENVELOPPANT AJUSTÉ AU TORSE (ZÉRO FLOTTEMENT NI CORNE D'ÉPAULE) ---
+    function creerGiletSubdivise(matGilet, matSangle, p) {
+      const grp = new THREE.Group();
+      const segU = 56, segV = 22;
+      const pos = [], uvs = [], idx = [];
+      const scaleZ = p.epaisseurTorse / 0.106;
+      const lEp = p.largeurEpaules * 1.12;
+
+      const torsoY = [0.00, 0.14, 0.30, 0.43, 0.48];
+      const torsoRx = [0.154, 0.152, lEp * 0.90, lEp, 0.108];
+      const torsoRz = [0.096 * scaleZ, 0.094 * scaleZ, 0.113 * scaleZ, 0.106 * scaleZ, 0.080 * scaleZ];
+      const torsoZc = [0.000, 0.004, 0.008, 0.002, -0.004];
+
+      for (let iv = 0; iv <= segV; iv++) {
+        const ty = iv / segV;
+        const yBase = 0.045 + ty * 0.365; // 0.045 -> 0.410
+        const fIdx = (yBase / 0.48) * 4;
+        const rx = catmullRom1D(torsoRx, fIdx) + 0.011;
+        const rz = catmullRom1D(torsoRz, fIdx) + 0.011;
+        const zc = catmullRom1D(torsoZc, fIdx);
+
+        for (let iu = 0; iu <= segU; iu++) {
+          const u = iu / segU;
+          const theta = u * Math.PI * 2; // 0 = avant (+Z)
+          const cosT = Math.cos(theta), sinT = Math.sin(theta);
+          const absTheta = Math.abs(Math.atan2(sinT, cosT));
+
+          // Échancrure en V devant et dégagement des emmanchures sur les côtés
+          let y = yBase;
+          if (ty > 0.68) {
+            const fTop = (ty - 0.68) / 0.32;
+            const creuxFront = Math.exp(-Math.pow(absTheta / 0.55, 2)) * 0.068;
+            const creuxBack = Math.exp(-Math.pow((Math.PI - absTheta) / 0.65, 2)) * 0.032;
+            const creuxBras = Math.exp(-Math.pow((absTheta - Math.PI * 0.5) / 0.48, 2)) * 0.062;
+            y -= (creuxFront + creuxBack + creuxBras) * fTop;
+          }
+
+          // Plaque balistique avant & arrière légèrement plus épaisse que les flancs
+          const plaque = (Math.abs(cosT) > 0.45 ? 0.007 : 0.0) * Math.sin(ty * Math.PI);
+          const x = sinT * (rx + plaque * 0.4);
+          const z = zc + cosT * (rz + plaque);
+          pos.push(x, y, z);
+          uvs.push(u, ty);
+        }
+      }
+
+      const stride = segU + 1;
+      for (let iv = 0; iv < segV; iv++) {
+        for (let iu = 0; iu < segU; iu++) {
+          const a = iv * stride + iu, b = a + stride, c = b + 1, d = a + 1;
+          idx.push(a, d, b, b, d, c);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(idx);
+      souderNormalesCouture(geo, segV, segU);
+      grp.add(new THREE.Mesh(geo, matGilet));
+
+      // Bretelles d'épaule posées exactement sur le trapèze + poches avant plaquées
+      [-1, 1].forEach(c => {
+        const courbeSangle = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(c * 0.088, 0.355,  0.108 * scaleZ),
+          new THREE.Vector3(c * 0.095, 0.448,  0.035),
+          new THREE.Vector3(c * 0.095, 0.452, -0.035),
+          new THREE.Vector3(c * 0.088, 0.365, -0.102 * scaleZ)
+        ]);
+        const sangle = new THREE.Mesh(new THREE.TubeGeometry(courbeSangle, 14, 0.016, 8, false), matSangle);
+        sangle.scale.set(1.35, 0.42, 1.0);
+        grp.add(sangle);
+
+        const poche = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.105, 0.022), matSangle);
+        poche.position.set(c * 0.062, 0.165, 0.114 * scaleZ + 0.014);
+        poche.rotation.y = c * 0.16;
+        grp.add(poche);
+      });
+      return grp;
+    }
+
+    function creerTeteComplete(archetype, mats, p) {
+      const head = new THREE.Group();
+      const paupieresAnims = [];
+      const globesYeux = [];
+
+      if (archetype === 'tarkov') {
+        head.add(new THREE.Mesh(creerMaillageTeteAnatomique(p), mats.tissuSombre));
+
+        const casque = new THREE.Mesh(
+          new THREE.SphereGeometry(0.114, 28, 22, 0, Math.PI * 2, 0, Math.PI * 0.56),
+          mats.gilet
+        );
+        casque.scale.set(0.92, 1.04, 1.08);
+        casque.position.set(0, 0.028, -0.008);
+        casque.rotation.x = -0.1;
+        head.add(casque);
+
+        const mount = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.040, 0.020), mats.metal);
+        mount.position.set(0, 0.072, 0.110);
+        head.add(mount);
+
+        const visiere = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.102, 0.102, 0.038, 24, 1, false, -Math.PI * 0.35, Math.PI * 0.7),
+          mats.visiere
+        );
+        visiere.position.set(0, 0.022, 0.004);
+        head.add(visiere);
+
+        const masque = new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.058, 0.068, 20), mats.caoutchouc);
+        masque.position.set(0, -0.055, 0.026);
+        head.add(masque);
+        head.scale.setScalar(p.teteScale);
+        return { group: head, paupieres: paupieresAnims, globes: globesYeux };
+      }
+
+      head.add(new THREE.Mesh(creerMaillageTeteAnatomique(p), mats.peau));
+
+      [-1, 1].forEach(c => {
+        const narine = new THREE.Mesh(new THREE.SphereGeometry(p.largeurNez * 0.30, 8, 8), mats.narine);
+        narine.scale.set(0.82, 0.38, 1.35);
+        narine.position.set(c * (p.largeurNez * 0.56), p.hauteurNez - 0.0068, p.avanceNez - 0.0115);
+        narine.rotation.y = c * 0.22;
+        head.add(narine);
+      });
+
+      head.add(creerBoucheSculptee(mats, p));
+
+      [-1, 1].forEach(c => {
+        const oeilObj = creerOeilDetaille(c, mats, p);
+        head.add(oeilObj.group);
+        paupieresAnims.push(oeilObj.paupiereSup);
+        globesYeux.push(oeilObj.globe);
+
+        head.add(creerSourcilDetaille(c, mats.cheveux, p));
+
+        const oreille = creerOreilleDetaillee(c, mats.peau, mats.caroncule);
+        oreille.position.set(c * (p.largeurCrane * 0.96), 0.006, -0.006);
+        oreille.rotation.y = c * -0.15;
+        head.add(oreille);
+      });
+
+      head.add(new THREE.Mesh(creerMaillageCheveuxExact(p), mats.cheveux));
+
+      if (archetype === 'retro') {
+        [-1, 1].forEach(c => {
+          const monture = new THREE.Mesh(new THREE.TorusGeometry(0.0155, 0.0019, 10, 24), mats.metal);
+          monture.position.set(c * p.ecartYeux, p.hauteurYeux, 0.091);
+          head.add(monture);
+        });
+        const pont = new THREE.Mesh(new THREE.BoxGeometry(p.ecartYeux * 0.9, 0.0024, 0.0024), mats.metal);
+        pont.position.set(0, p.hauteurYeux + 0.002, 0.093);
+        head.add(pont);
+      }
+
+      head.scale.setScalar(p.teteScale);
+      return { group: head, paupieres: paupieresAnims, globes: globesYeux };
+    }
+
+    function creerMainPropre(cote, mat) {
+      const grp = new THREE.Group();
+      const paume = new THREE.Mesh(new THREE.CapsuleGeometry(0.021, 0.035, 8, 14), mat);
+      paume.scale.set(0.68, 1.0, 1.24);
+      paume.position.set(0, -0.031, 0.004);
+      grp.add(paume);
+
+      const doigts = new THREE.Mesh(new THREE.CapsuleGeometry(0.019, 0.031, 8, 14), mat);
+      doigts.scale.set(0.62, 1.0, 1.20);
+      doigts.position.set(cote * -0.004, -0.066, 0.010);
+      doigts.rotation.z = cote * -0.22;
+      grp.add(doigts);
+
+      const pouce = new THREE.Mesh(new THREE.CapsuleGeometry(0.008, 0.025, 6, 10), mat);
+      pouce.position.set(cote * -0.012, -0.037, 0.030);
+      pouce.rotation.set(0.55, 0, cote * -0.35);
+      grp.add(pouce);
+      return grp;
+    }
+
+    function createCharacter(options = {}) {
+      const archetype = options.archetype || 'civil';
+      const p = { ...DEFAULT_MORPH_PARAMS, ...(options.morphParams || {}) };
+      const pal = ARCHETYPES[archetype] || ARCHETYPES.civil;
+      const castShadow = options.castShadow !== false;
+
+      const mats = {
+        veste: new THREE.MeshStandardMaterial({ map: creerTextureTissu(pal.veste, 14), roughness: 0.82 }),
+        gilet: new THREE.MeshStandardMaterial({ map: creerTextureTissu(pal.gilet, 16), roughness: 0.74 }),
+        pantalon: new THREE.MeshStandardMaterial({ map: creerTextureTissu(pal.pantalon, 15), roughness: 0.86 }),
+        tissuSombre: new THREE.MeshStandardMaterial({ color: 0x262a30, roughness: 0.86 }),
+        caoutchouc: new THREE.MeshStandardMaterial({ color: 0x262a30, roughness: 0.65 }),
+        metal: new THREE.MeshStandardMaterial({ color: 0xa4acb5, roughness: 0.28, metalness: 0.85 }),
+        botte: new THREE.MeshStandardMaterial({ color: pal.botte, roughness: 0.56 }),
+        gant: new THREE.MeshStandardMaterial({ color: pal.gant, roughness: 0.65 }),
+        peau: new THREE.MeshStandardMaterial({ map: creerTexturePeau(pal.peau, archetype !== 'retro'), roughness: 0.74 }),
+        paupiere: new THREE.MeshStandardMaterial({ map: creerTexturePeau(pal.paupiere, false), roughness: 0.70, side: THREE.DoubleSide }),
+        levres: new THREE.MeshStandardMaterial({ map: creerTextureLevres(pal.levres), roughness: 0.48, side: THREE.DoubleSide }),
+        caroncule: new THREE.MeshStandardMaterial({ color: 0xc47d74, roughness: 0.55 }),
+        narine: new THREE.MeshStandardMaterial({ color: 0x4a2a24, roughness: 0.92 }),
+        oeil: new THREE.MeshStandardMaterial({ map: creerTextureOeil(pal.iris, p.tailleIris), roughness: 0.22 }),
+        cornee: new THREE.MeshPhysicalMaterial({
+          color: 0xffffff, transparent: true, opacity: 0.14,
+          roughness: 0.04, metalness: 0.0, clearcoat: 1.0, clearcoatRoughness: 0.03, ior: 1.376
+        }),
+        cheveux: new THREE.MeshStandardMaterial({ map: creerTextureCheveux(pal.cheveux), roughness: 0.82 }),
+        visiere: new THREE.MeshPhysicalMaterial({ color: 0x182833, roughness: 0.08, metalness: 0.25, clearcoat: 1.0 })
+      };
+
+      const root = new THREE.Group();
+      root.name = 'CharacterRoot';
+
+      const hips = new THREE.Group();
+      hips.position.y = 0.96;
+      root.add(hips);
+
+      const meshBassin = new THREE.Mesh(creerMembreContinu(
+        [new THREE.Vector3(0, -0.15, 0), new THREE.Vector3(0, -0.04, 0), new THREE.Vector3(0, 0.05, 0)],
+        [{ rx: 0.156, rz: 0.108 }, { rx: 0.172, rz: 0.118 }, { rx: 0.158, rz: 0.108 }],
+        14, 24, 0.002, true
+      ), mats.pantalon);
+      hips.add(meshBassin);
+
+      const ceinture = new THREE.Mesh(new THREE.CylinderGeometry(0.166, 0.170, 0.044, 28), mats.caoutchouc);
+      ceinture.scale.z = 0.73;
+      ceinture.position.y = 0.032;
+      hips.add(ceinture);
+
+      const boucle = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.050, 0.018), mats.metal);
+      boucle.position.set(0, 0.032, 0.124);
+      hips.add(boucle);
+
+      [-1, 1].forEach(c => {
+        const sacoche = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.10, 0.080), mats.gilet);
+        sacoche.position.set(c * 0.180, -0.015, 0.01);
+        hips.add(sacoche);
+      });
+
+      const spine = new THREE.Group();
+      spine.position.y = 0.04;
+      hips.add(spine);
+
+      const epT = p.epaisseurTorse;
+      const lEp = p.largeurEpaules * 1.12;
+      const meshTorse = new THREE.Mesh(creerMembreContinu(
+        [
+          new THREE.Vector3(0, 0.00, 0),
+          new THREE.Vector3(0, 0.14, 0.004),
+          new THREE.Vector3(0, 0.30, 0.008),
+          new THREE.Vector3(0, 0.43, 0.002),
+          new THREE.Vector3(0, 0.48, -0.004)
+        ],
+        [
+          { rx: 0.154, rz: epT * 0.91 },
+          { rx: 0.152, rz: epT * 0.89 },
+          { rx: lEp * 0.90, rz: epT * 1.07 },
+          { rx: lEp, rz: epT },
+          { rx: 0.108, rz: epT * 0.76 }
+        ],
+        22, 28, 0.003, true
+      ), mats.veste);
+      spine.add(meshTorse);
+
+      spine.add(creerGiletSubdivise(mats.gilet, mats.caoutchouc, p));
+
+      const socketBack = new THREE.Group();
+      socketBack.position.set(0, 0.28, -(epT * 1.08 + 0.025));
+      spine.add(socketBack);
+
+      // Col fermé et ajusté autour de la base du cou (plus d'ouverture ni de rabats pointus)
+      const col = new THREE.Mesh(
+        new THREE.CylinderGeometry(p.rayonCou + 0.009, p.rayonCou + 0.020, 0.036, 28, 1, true),
+        mats.veste
+      );
+      col.position.set(0, 0.482, -0.003);
+      col.rotation.x = 0.06;
+      spine.add(col);
+
+      const neck = new THREE.Group();
+      neck.position.set(0, 0.47, -0.003);
+      spine.add(neck);
+
+      const meshCou = new THREE.Mesh(
+        new THREE.CylinderGeometry(p.rayonCou, p.rayonCou * 1.24, 0.130, 24),
+        archetype === 'tarkov' ? mats.tissuSombre : mats.peau
+      );
+      meshCou.position.set(0, 0.058, -0.002);
+      meshCou.rotation.x = 0.06;
+      neck.add(meshCou);
+
+      const teteObj = creerTeteComplete(archetype, mats, p);
+      const head = teteObj.group;
+      head.position.set(0, 0.165, 0.005);
+      neck.add(head);
+
+      // --- BRAS ARTICULÉS (ÉPAULE SPHÉRIQUE + MEMBRE SANS TORSION) ---
+      const arms = {};
+      [-1, 1].forEach(c => {
+        const key = c === -1 ? 'right' : 'left';
+
+        const shoulder = new THREE.Group();
+        shoulder.position.set(c * p.largeurEpaules, p.hauteurEpaules, 0);
+        spine.add(shoulder);
+
+        // Coiffe deltoïde sphérique lisse qui fusionne l'épaule avec le buste
+        const deltoide = new THREE.Mesh(new THREE.SphereGeometry(0.058, 18, 16), mats.veste);
+        deltoide.scale.set(0.95, 1.05, 1.0);
+        deltoide.position.set(c * 0.006, -0.008, 0);
+        shoulder.add(deltoide);
+
+        const elbowPos = new THREE.Vector3(c * 0.044, -0.285, -0.014);
+        const geoUpperArm = creerMembreContinu(
+          [
+            new THREE.Vector3(c * 0.006, -0.008, 0.00),
+            new THREE.Vector3(c * 0.028, -0.145, -0.007),
+            elbowPos
+          ],
+          [
+            { rx: 0.056, rz: 0.058 },
+            { rx: 0.050, rz: 0.052 },
+            { rx: 0.044, rz: 0.046 }
+          ],
+          16, 22, 0.0025, true
+        );
+        shoulder.add(new THREE.Mesh(geoUpperArm, mats.veste));
+
+        const elbow = new THREE.Group();
+        elbow.position.copy(elbowPos);
+        shoulder.add(elbow);
+
+        elbow.add(new THREE.Mesh(new THREE.SphereGeometry(0.043, 14, 14), mats.veste));
+
+        const wristPos = new THREE.Vector3(c * -0.012, -0.255, 0.032);
+        const geoForeArm = creerMembreContinu(
+          [
+            new THREE.Vector3(0, 0, 0),
+            new THREE.Vector3(c * -0.006, -0.130, 0.016),
+            wristPos
+          ],
+          [
+            { rx: 0.043, rz: 0.045 },
+            { rx: 0.039, rz: 0.039 },
+            { rx: 0.032, rz: 0.030 }
+          ],
+          16, 22, 0.0025, true
+        );
+        elbow.add(new THREE.Mesh(geoForeArm, mats.veste));
+
+        const wrist = new THREE.Group();
+        wrist.position.copy(wristPos);
+        elbow.add(wrist);
+
+        const revers = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.036, 0.024, 18), mats.gilet);
+        revers.position.set(0, 0.006, 0);
+        wrist.add(revers);
+
+        const hand = creerMainPropre(c, mats.gant);
+        wrist.add(hand);
+
+        const socket = new THREE.Group();
+        socket.position.set(c * -0.006, -0.048, 0.022);
+        wrist.add(socket);
+
+        arms[key] = { shoulder, elbow, wrist, hand, socket };
+      });
+
+      // --- JAMBES ARTICULÉES ---
+      const legs = {};
+      [-1, 1].forEach(c => {
+        const key = c === -1 ? 'right' : 'left';
+        const hip = new THREE.Group();
+        hip.position.set(c * 0.088, -0.085, 0);
+        hips.add(hip);
+
+        const rotuleHanche = new THREE.Mesh(new THREE.SphereGeometry(0.092, 16, 14), mats.pantalon);
+        hip.add(rotuleHanche);
+
+        const kneePos = new THREE.Vector3(0, -0.40, 0.010);
+        const geoThigh = creerMembreContinu(
+          [
+            new THREE.Vector3(0, 0.01, 0.00),
+            new THREE.Vector3(0, -0.20, 0.006),
+            kneePos
+          ],
+          [
+            { rx: 0.094, rz: 0.100 },
+            { rx: 0.082, rz: 0.086 },
+            { rx: 0.066, rz: 0.068 }
+          ],
+          16, 22, 0.003, true
+        );
+        hip.add(new THREE.Mesh(geoThigh, mats.pantalon));
+
+        const knee = new THREE.Group();
+        knee.position.copy(kneePos);
+        hip.add(knee);
+
+        knee.add(new THREE.Mesh(new THREE.SphereGeometry(0.065, 14, 14), mats.pantalon));
+
+        const geoShin = creerMembreContinu(
+          [
+            new THREE.Vector3(0, 0, 0),
+            new THREE.Vector3(0, -0.18, -0.014),
+            new THREE.Vector3(0, -0.35, -0.008)
+          ],
+          [
+            { rx: 0.065, rz: 0.067 },
+            { rx: 0.067, rz: 0.071 },
+            { rx: 0.052, rz: 0.054 }
+          ],
+          16, 22, 0.003, true
+        );
+        knee.add(new THREE.Mesh(geoShin, mats.pantalon));
+
+        const ankle = new THREE.Group();
+        ankle.position.set(0, -0.38, -0.008);
+        knee.add(ankle);
+
+        ankle.add(new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.052, 0.13, 20), mats.botte));
+
+        const empeigne = new THREE.Mesh(new THREE.CapsuleGeometry(0.044, 0.125, 8, 14), mats.botte);
+        empeigne.rotation.x = Math.PI / 2;
+        empeigne.scale.set(1.06, 1.0, 0.72);
+        empeigne.position.set(0, -0.065, 0.048);
+        ankle.add(empeigne);
+
+        const semelle = new THREE.Mesh(new THREE.BoxGeometry(0.102, 0.022, 0.235), mats.caoutchouc);
+        semelle.position.set(0, -0.095, 0.048);
+        ankle.add(semelle);
+
+        legs[key] = { hip, knee, ankle };
+      });
+
+      if (castShadow) {
+        root.traverse(obj => { if (obj.isMesh) obj.castShadow = true; });
+      }
+
+      let elapsed = 0;
+      let recoilImpulse = 0;
+      let hitImpulse = 0;
+      const smoothLook = new THREE.Vector2(0, 0);
+      const localTarget = new THREE.Vector3();
+
+      function triggerRecoil(strength = 1.0) {
+        recoilImpulse = Math.min(1.5, recoilImpulse + strength);
+      }
+
+      function triggerHit(strength = 1.0) {
+        hitImpulse = Math.min(1.5, hitImpulse + strength);
+      }
+
+      function update(dt, state = {}) {
+        elapsed += dt;
+        const action = state.action || 'idle';
+        const lookTarget = state.lookTarget || null;
+
+        recoilImpulse = Math.max(0, recoilImpulse - dt * 6.5);
+        hitImpulse = Math.max(0, hitImpulse - dt * 5.0);
+
+        const cycleClignement = elapsed % 4.2;
+        const blink = cycleClignement < 0.16 ? Math.sin((cycleClignement / 0.16) * Math.PI) : 0;
+        teteObj.paupieres.forEach(pSup => { pSup.rotation.x = blink * 0.30; });
+
+        let targetYaw = Math.sin(elapsed * 0.65) * 0.06;
+        let targetPitch = 0;
+        if (lookTarget) {
+          localTarget.copy(lookTarget);
+          root.worldToLocal(localTarget);
+          const dx = localTarget.x;
+          const dy = localTarget.y - 1.62;
+          const dz = Math.max(0.25, localTarget.z);
+          targetYaw = THREE.MathUtils.clamp(Math.atan2(dx, dz), -0.65, 0.65);
+          targetPitch = THREE.MathUtils.clamp(-Math.atan2(dy, dz), -0.45, 0.45);
+        }
+        const lerpRate = 1 - Math.exp(-dt * 10);
+        smoothLook.x = THREE.MathUtils.lerp(smoothLook.x, targetYaw, lerpRate);
+        smoothLook.y = THREE.MathUtils.lerp(smoothLook.y, targetPitch, lerpRate);
+
+        neck.rotation.y = smoothLook.x * 0.65;
+        neck.rotation.x = smoothLook.y * 0.55 - hitImpulse * 0.25;
+        teteObj.globes.forEach(g => {
+          g.rotation.y = smoothLook.x * 0.25;
+          g.rotation.x = smoothLook.y * 0.25;
+        });
+
+        const breath = Math.sin(elapsed * 2.2);
+
+        if (action === 'walk' || action === 'run') {
+          const freq = action === 'run' ? 9.5 : 5.2;
+          const ampLeg = action === 'run' ? 0.68 : 0.42;
+          const ampKnee = action === 'run' ? 0.95 : 0.48;
+          const ampArm = action === 'run' ? 0.62 : 0.34;
+          const pAnim = elapsed * freq;
+          const s = Math.sin(pAnim), c = Math.cos(pAnim);
+
+          hips.position.y = (action === 'run' ? 0.93 : 0.95) + Math.abs(c) * (action === 'run' ? 0.032 : 0.016);
+          hips.rotation.y = s * 0.06;
+          spine.rotation.y = -s * 0.08;
+          spine.rotation.x = (action === 'run' ? 0.14 : 0.05) - hitImpulse * 0.15;
+
+          legs.right.hip.rotation.x = s * ampLeg;
+          legs.left.hip.rotation.x = -s * ampLeg;
+          legs.right.knee.rotation.x = Math.max(0, -c) * ampKnee;
+          legs.left.knee.rotation.x = Math.max(0, c) * ampKnee;
+          legs.right.ankle.rotation.x = 0;
+          legs.left.ankle.rotation.x = 0;
+
+          arms.right.shoulder.rotation.set(-s * ampArm, 0, -0.06);
+          arms.left.shoulder.rotation.set(s * ampArm, 0, 0.06);
+          arms.right.elbow.rotation.set(action === 'run' ? -0.85 : -0.35, 0, 0);
+          arms.left.elbow.rotation.set(action === 'run' ? -0.85 : -0.35, 0, 0);
+          arms.right.wrist.rotation.set(0, 0, 0);
+          arms.left.wrist.rotation.set(0, 0, 0);
+
+        } else if (action === 'aim') {
+          hips.position.y = 0.94;
+          hips.rotation.y = -0.22;
+          spine.rotation.y = 0.22;
+          spine.rotation.x = 0.04 + breath * 0.008 - recoilImpulse * 0.06 - hitImpulse * 0.18;
+
+          legs.right.hip.rotation.x = -0.14;
+          legs.right.knee.rotation.x = 0.22;
+          legs.right.ankle.rotation.x = -0.08;
+          legs.left.hip.rotation.x = 0.12;
+          legs.left.knee.rotation.x = 0.18;
+          legs.left.ankle.rotation.x = -0.18;
+
+          arms.right.shoulder.rotation.set(-1.18 - recoilImpulse * 0.18, -0.18, -0.12);
+          arms.right.elbow.rotation.set(-0.55 - recoilImpulse * 0.14, 0, 0);
+          arms.right.wrist.rotation.set(0.18, 0.15, 0);
+
+          arms.left.shoulder.rotation.set(-1.05 - recoilImpulse * 0.14, 0.48, 0.22);
+          arms.left.elbow.rotation.set(-0.82 - recoilImpulse * 0.10, 0, 0);
+          arms.left.wrist.rotation.set(0.10, -0.25, 0);
+
+        } else if (action === 'crouch') {
+          hips.position.y = 0.68 + breath * 0.004;
+          hips.rotation.y = 0.08;
+          spine.rotation.y = -0.05;
+          spine.rotation.x = 0.18 + breath * 0.01;
+
+          legs.right.hip.rotation.x = -0.95;
+          legs.right.knee.rotation.x = 1.45;
+          legs.right.ankle.rotation.x = -0.45;
+
+          legs.left.hip.rotation.x = -0.55;
+          legs.left.knee.rotation.x = 1.25;
+          legs.left.ankle.rotation.x = -0.65;
+
+          arms.right.shoulder.rotation.set(-0.25, 0, -0.08);
+          arms.right.elbow.rotation.set(-0.45, 0, 0);
+          arms.right.wrist.rotation.set(0, 0, 0);
+          arms.left.shoulder.rotation.set(-0.25, 0, 0.08);
+          arms.left.elbow.rotation.set(-0.45, 0, 0);
+          arms.left.wrist.rotation.set(0, 0, 0);
+
+        } else {
+          hips.position.y = 0.96;
+          hips.rotation.y = 0.04;
+          spine.rotation.y = -0.05;
+          spine.rotation.x = 0.02 + breath * 0.012 - hitImpulse * 0.18;
+
+          legs.right.hip.rotation.x = 0;
+          legs.right.knee.rotation.x = 0;
+          legs.right.ankle.rotation.x = 0;
+          legs.left.hip.rotation.x = 0;
+          legs.left.knee.rotation.x = 0;
+          legs.left.ankle.rotation.x = 0;
+
+          arms.right.shoulder.rotation.set(0.05, 0, -0.05);
+          arms.right.elbow.rotation.set(-0.28, 0, 0);
+          arms.right.wrist.rotation.set(0, 0, 0);
+
+          arms.left.shoulder.rotation.set(0.04, 0, 0.05);
+          arms.left.elbow.rotation.set(-0.26, 0, 0);
+          arms.left.wrist.rotation.set(0, 0, 0);
+        }
+      }
+
+      function dispose() {
+        root.traverse(obj => {
+          if (obj.geometry) obj.geometry.dispose();
+        });
+        Object.values(mats).forEach(m => {
+          if (m.map) m.map.dispose();
+          m.dispose();
+        });
+      }
+
+      return {
+        mesh: root,
+        rig: {
+          hips,
+          spine,
+          neck,
+          head,
+          arms,
+          legs,
+          sockets: {
+            handR: arms.right.socket,
+            handL: arms.left.socket,
+            back: socketBack
+          }
+        },
+        update,
+        triggerRecoil,
+        triggerHit,
+        dispose
+      };
+    }
+
+    // =========================================================================
+    // 2. SCÈNE DE DÉMONSTRATION INTERACTIVE
+    // =========================================================================
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1b2028);
+
+    const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.04, 50);
+    camera.position.set(0.20, 1.63, 0.48);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    document.body.appendChild(renderer.domElement);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.65;
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 1.62, 0.03);
+    controls.enableDamping = true;
+
+    const dirLight = new THREE.DirectionalLight(0xfff5e8, 1.8);
+    dirLight.position.set(2.5, 4.5, 3.0);
+    dirLight.castShadow = true;
+    scene.add(dirLight);
+
+    const sol = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.6, 1.6, 0.05, 48),
+      new THREE.MeshStandardMaterial({ color: 0x282f38, roughness: 0.8 })
+    );
+    sol.position.y = -0.025;
+    sol.receiveShadow = true;
+    scene.add(sol);
+
+    function creerAccessoireMain() {
+      const gun = new THREE.Group();
+      const matAcier = new THREE.MeshStandardMaterial({ color: 0x3b424a, metalness: 0.75, roughness: 0.35 });
+      const matLaiton = new THREE.MeshStandardMaterial({ color: 0xb58d4c, metalness: 0.85, roughness: 0.25 });
+
+      const corps = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.055, 0.34), matAcier);
+      corps.position.set(0, 0.01, 0.12);
+      gun.add(corps);
+
+      const canon = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.013, 0.24, 14), matLaiton);
+      canon.rotation.x = Math.PI / 2;
+      canon.position.set(0, 0.022, 0.38);
+      gun.add(canon);
+
+      const poignee = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.08, 0.034), matAcier);
+      poignee.position.set(0, -0.04, 0.01);
+      poignee.rotation.x = 0.25;
+      gun.add(poignee);
+
+      gun.rotation.x = Math.PI / 2;
+      return gun;
+    }
+
+    let character = null;
+    const weaponProp = creerAccessoireMain();
+
+    function spawn(archetype) {
+      if (weaponProp.parent) {
+        weaponProp.parent.remove(weaponProp);
+      }
+      if (character) {
+        scene.remove(character.mesh);
+        character.dispose();
+      }
+      character = createCharacter({ archetype });
+      character.rig.sockets.handR.add(weaponProp);
+      scene.add(character.mesh);
+    }
+
+    spawn('civil');
+
+    const lookTarget = new THREE.Vector3(0, 1.62, 1.5);
+    window.addEventListener('pointermove', (e) => {
+      const nx = (e.clientX / window.innerWidth) * 2 - 1;
+      const ny = -(e.clientY / window.innerHeight) * 2 + 1;
+      lookTarget.set(nx * 1.4, 1.55 + ny * 0.9, 1.6);
+    });
+
+    const actionSelect = document.getElementById('action');
+    document.getElementById('archetype').addEventListener('change', (e) => spawn(e.target.value));
+    document.getElementById('btnFire').addEventListener('click', () => {
+      actionSelect.value = 'aim';
+      character.triggerRecoil(1.0);
+    });
+    document.getElementById('btnHit').addEventListener('click', () => character.triggerHit(1.0));
+
+    document.getElementById('camView').addEventListener('change', (e) => {
+      if (e.target.value === 'face') {
+        camera.position.set(0.20, 1.63, 0.48);
+        controls.target.set(0, 1.62, 0.03);
+      } else if (e.target.value === 'profil') {
+        camera.position.set(0.54, 1.63, 0.01);
+        controls.target.set(0, 1.62, 0.01);
+      } else if (e.target.value === 'bust') {
+        camera.position.set(0.55, 1.48, 1.15);
+        controls.target.set(0, 1.38, 0.05);
+      } else {
+        camera.position.set(1.1, 1.35, 2.35);
+        controls.target.set(0, 1.05, 0);
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, clock.getDelta());
+      character.update(dt, { action: actionSelect.value, lookTarget });
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
