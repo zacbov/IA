@@ -1,0 +1,2673 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Banc de Test Google Gemini — REST, Live WebSocket & Quotas</title>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    :root {
+      --bg-main: #0b0f17;
+      --bg-panel: #111827;
+      --bg-card: #161f32;
+      --bg-input: #0d1320;
+      --border: #243049;
+      --text-main: #e2e8f0;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --live: #a78bfa;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --font-mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Header & Config Bar */
+    header {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 10;
+    }
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.96rem;
+    }
+    .auth-badge {
+      font-size: 0.72rem;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      background: rgba(148, 163, 184, 0.15);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+    .auth-badge.ok {
+      background: rgba(16, 185, 129, 0.15);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+    .auth-badge.err {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+    .auth-badge.warn {
+      background: rgba(245, 158, 11, 0.15);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+    .auth-badge.live {
+      background: rgba(167, 139, 250, 0.18);
+      color: #ddd6fe;
+      border-color: rgba(167, 139, 250, 0.5);
+    }
+
+    .proxy-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    input, select, textarea {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.83rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+    .proxy-url { width: 300px; font-family: var(--font-mono); font-size: 0.76rem; }
+
+    /* Groupe Mot de Passe (X-App-Secret) */
+    .pwd-group {
+      display: inline-flex;
+      align-items: center;
+      background: var(--bg-input);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      border-radius: 6px;
+      padding-right: 4px;
+    }
+    .pwd-group:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.15);
+    }
+    .pwd-group input {
+      border: none;
+      background: transparent;
+      width: 185px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      padding: 6px 8px;
+    }
+    .pwd-group button {
+      border: none;
+      background: transparent;
+      padding: 3px 6px;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+    .pwd-group button:hover { color: #fff; }
+
+    /* Barre d'aperçu & quota actif */
+    .wire-preview {
+      background: #080c14;
+      border: 1px solid #1e293b;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: #94a3b8;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .wire-preview code { color: #7dd3fc; }
+    .quota-pill-live {
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #6ee7b7;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    .quota-pill-live.warn {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: rgba(245, 158, 11, 0.4);
+      color: #fcd34d;
+    }
+    .quota-pill-live.zero {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+    .quota-pill-live.unlimited {
+      background: rgba(167, 139, 250, 0.15);
+      border-color: rgba(167, 139, 250, 0.45);
+      color: #ddd6fe;
+    }
+
+    button {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s;
+    }
+    button:hover:not(:disabled) { border-color: var(--accent); color: #fff; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary {
+      background: var(--accent);
+      color: #06101d;
+      border-color: var(--accent);
+    }
+    button.primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      color: #06101d;
+    }
+    button.live-btn {
+      background: var(--live);
+      color: #0c061d;
+      border-color: var(--live);
+    }
+    button.live-btn:hover:not(:disabled) {
+      background: #c4b5fd;
+      color: #0c061d;
+    }
+    button.danger { border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
+    button.danger:hover { background: rgba(239, 68, 68, 0.15); }
+
+    /* Main Layout */
+    .workspace {
+      display: grid;
+      grid-template-columns: 345px 1fr;
+      flex: 1;
+      overflow: hidden;
+    }
+    @media (max-width: 960px) {
+      .workspace { grid-template-columns: 1fr; overflow-y: auto; }
+      body { height: auto; overflow: auto; }
+    }
+
+    /* Sidebar */
+    aside {
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .sidebar-header {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .filter-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .filter-tab {
+      font-size: 0.7rem;
+      padding: 3px 7px;
+      border-radius: 4px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+    .filter-tab.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .model-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .model-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .model-item:hover { border-color: #475569; }
+    .model-item.selected {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.09);
+    }
+    .model-item.selected.live-card {
+      border-color: var(--live);
+      background: rgba(167, 139, 250, 0.1);
+    }
+    .model-item.zero-quota {
+      opacity: 0.55;
+      border-style: dashed;
+    }
+    .model-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .model-id {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #f8fafc;
+      word-break: break-all;
+    }
+    .model-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+    .quota-bar-mini {
+      height: 3px;
+      width: 100%;
+      background: #0b111e;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .quota-bar-fill {
+      height: 100%;
+      background: var(--ok);
+      transition: width 0.25s;
+    }
+    .quota-bar-fill.warn { background: var(--warn); }
+    .quota-bar-fill.err { background: var(--err); }
+    .quota-bar-fill.live { background: var(--live); }
+
+    .pill {
+      font-size: 0.66rem;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      white-space: nowrap;
+    }
+    .pill.chat { background: rgba(56, 189, 248, 0.15); color: #7dd3fc; }
+    .pill.voice { background: rgba(244, 114, 182, 0.15); color: #f9a8d4; }
+    .pill.live { background: rgba(167, 139, 250, 0.2); color: #ddd6fe; }
+    .pill.image { background: rgba(251, 146, 60, 0.15); color: #fdba74; }
+    .pill.video { background: rgba(251, 146, 60, 0.15); color: #fdba74; }
+    .pill.music { background: rgba(52, 211, 153, 0.15); color: #6ee7b7; }
+    .pill.embed { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; }
+
+    .status-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #475569;
+      margin-right: 5px;
+    }
+    .status-dot.ok { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+    .status-dot.live { background: var(--live); box-shadow: 0 0 6px var(--live); }
+    .status-dot.warn { background: var(--warn); }
+    .status-dot.err { background: var(--err); }
+
+    /* Main Stage */
+    main {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg-main);
+    }
+    .stage-header {
+      padding: 10px 18px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .stage-title h2 {
+      font-size: 0.96rem;
+      font-family: var(--font-mono);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .stage-title p {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .mode-switcher {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .mode-btn {
+      font-size: 0.75rem;
+      padding: 5px 9px;
+    }
+    .mode-btn.active {
+      background: var(--accent);
+      color: #06101d;
+      border-color: var(--accent);
+    }
+    .mode-btn[data-mode="live"].active {
+      background: var(--live);
+      color: #0c061d;
+      border-color: var(--live);
+    }
+
+    .stage-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Alert Banner inside panels */
+    .notice-banner {
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.81rem;
+      line-height: 1.45;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      background: rgba(245, 158, 11, 0.1);
+      color: #fde68a;
+    }
+    .notice-banner.info {
+      border-color: rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.08);
+      color: #bae6fd;
+    }
+    .notice-banner.live {
+      border-color: rgba(167, 139, 250, 0.45);
+      background: rgba(167, 139, 250, 0.1);
+      color: #ede9fe;
+    }
+
+    /* Mode Panels */
+    .mode-panel { display: none; flex-direction: column; gap: 14px; flex: 1; }
+    .mode-panel.active { display: flex; }
+
+    /* Chat & Live Stream UI */
+    .chat-box {
+      flex: 1;
+      min-height: 230px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      max-width: 85%;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.89rem;
+      line-height: 1.5;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .msg.ai {
+      align-self: flex-start;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+    }
+    .msg.live-ai {
+      align-self: flex-start;
+      background: rgba(167, 139, 250, 0.12);
+      border: 1px solid rgba(167, 139, 250, 0.35);
+    }
+    .msg.sys {
+      align-self: center;
+      background: rgba(148, 163, 184, 0.08);
+      border: 1px dashed var(--border);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      padding: 6px 12px;
+    }
+    .msg.ai pre {
+      background: #090d14;
+      padding: 10px;
+      border-radius: 6px;
+      overflow-x: auto;
+      margin: 8px 0;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+    }
+    .msg-meta {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+      font-family: var(--font-mono);
+    }
+    .composer {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .composer-row {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+    }
+    .composer textarea {
+      flex: 1;
+      min-height: 50px;
+      max-height: 150px;
+      resize: vertical;
+    }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 750px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .media-output {
+      min-height: 220px;
+      background: var(--bg-input);
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      gap: 12px;
+      text-align: center;
+    }
+    .media-output img, .media-output video {
+      max-width: 100%;
+      max-height: 440px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    /* Live Controls & VU Meter */
+    .live-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .vu-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      min-width: 180px;
+    }
+    .vu-bar-bg {
+      flex: 1;
+      height: 8px;
+      background: #070b14;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .vu-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #10b981, #a78bfa, #ef4444);
+      transition: width 0.06s linear;
+    }
+    .live-pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #475569;
+    }
+    .live-pulse-dot.connected {
+      background: var(--ok);
+      box-shadow: 0 0 8px var(--ok);
+    }
+    .live-pulse-dot.streaming {
+      background: var(--err);
+      animation: pulse 1.1s infinite;
+    }
+
+    /* 3D Canvas */
+    #threeContainer {
+      width: 100%;
+      height: 390px;
+      background: #05080f;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      position: relative;
+      overflow: hidden;
+    }
+    #threeOverlay {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      background: rgba(11, 15, 23, 0.8);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    /* Voice Pulse */
+    .mic-btn {
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      justify-content: center;
+      font-size: 1.45rem;
+      border: 2px solid var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+    }
+    .mic-btn.recording {
+      border-color: var(--err);
+      background: rgba(239, 68, 68, 0.25);
+      animation: pulse 1.2s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
+      70% { box-shadow: 0 0 0 14px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+
+    /* Debug Console */
+    details.debug-drawer {
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border);
+      padding: 8px 18px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+    }
+    details.debug-drawer summary {
+      cursor: pointer;
+      color: var(--text-muted);
+      user-select: none;
+    }
+    #debugLog {
+      margin-top: 8px;
+      max-height: 165px;
+      overflow-y: auto;
+      background: #060911;
+      padding: 10px;
+      border-radius: 6px;
+      color: #a5f3fc;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="brand">
+      <span>⚡ Banc de Test Google Gemini</span>
+      <span id="authBadge" class="auth-badge">🔒 X-App-Secret requis</span>
+    </div>
+
+    <div class="proxy-controls">
+      <input type="text" id="workerUrl" class="proxy-url" value="https://routeur-ia-proxy.zacharybov.workers.dev" title="URL du Cloudflare Worker" />
+
+      <div class="pwd-group" title="Secret partagé envoyé dans l'en-tête X-App-Secret">
+        <input type="password" id="workerPassword" placeholder="X-App-Secret..." autocomplete="current-password" />
+        <button type="button" id="btnTogglePwd" title="Afficher / masquer">👁️</button>
+      </div>
+
+      <button id="btnConnect" class="primary" title="Synchronise la liste Google via GET /models">🔑 Connecter (/models)</button>
+      <button id="btnScanActive" title="Teste uniquement les modèles REST texte avec quota > 0">🧪 Tester modèles actifs</button>
+      <button id="btnResetCounters" title="Remet à zéro le compteur local des requêtes du jour">↺ Compteurs</button>
+    </div>
+  </div>
+
+  <!-- Aperçu exact de la requête HTTP/WS & quota du modèle sélectionné -->
+  <div class="wire-preview">
+    <span>Envoi : <code id="wirePreviewText">...</code></span>
+    <span id="activeQuotaSummary" class="quota-pill-live">Quota : ...</span>
+  </div>
+</header>
+
+<div class="workspace">
+  <!-- SIDEBAR (MODÈLES GOOGLE CALÉS SUR TES QUOTAS) -->
+  <aside>
+    <div class="sidebar-header">
+      <input type="text" id="searchModel" placeholder="Filtrer (ex: 4-live, 3.5, gemma, tts, lyria)..." />
+      <div class="filter-tabs" id="filterTabs">
+        <button class="filter-tab active" data-filter="active">Actifs (>0)</button>
+        <button class="filter-tab" data-filter="live">⚡ API Live</button>
+        <button class="filter-tab" data-filter="chat">Texte/3D</button>
+        <button class="filter-tab" data-filter="voice">TTS/Audio</button>
+        <button class="filter-tab" data-filter="music">Musique</button>
+        <button class="filter-tab" data-filter="zero">Quota 0/0</button>
+        <button class="filter-tab" data-filter="all">Tous</button>
+      </div>
+    </div>
+    <div class="model-list" id="modelList"></div>
+  </aside>
+
+  <!-- MAIN STAGE -->
+  <main>
+    <div class="stage-header">
+      <div class="stage-title">
+        <h2>
+          <span id="activeModelName">gemini-3.5-flash-lite</span>
+          <button id="btnTestSingle" style="font-size:0.72rem; padding:3px 8px;" title="Teste ce modèle (REST ping ou ouverture session Live)">▶ Tester ce modèle</button>
+        </h2>
+        <p id="activeModelDesc">15 RPM • 250K TPM • 500 RPD — Modèle texte principal recommandé.</p>
+      </div>
+      <div class="mode-switcher" id="modeSwitcher">
+        <button class="mode-btn active" data-mode="chat">💬 Chat REST</button>
+        <button class="mode-btn" data-mode="live">⚡ API Live (WS)</button>
+        <button class="mode-btn" data-mode="voice">🎙️ Voix & TTS (40 RPD)</button>
+        <button class="mode-btn" data-mode="music">🎵 Musique (Lyria)</button>
+        <button class="mode-btn" data-mode="3d">🧊 Studio 3D</button>
+        <button class="mode-btn" data-mode="image">🖼️ Image (0/0)</button>
+        <button class="mode-btn" data-mode="video">🎬 Vidéo (0/0)</button>
+      </div>
+    </div>
+
+    <div class="stage-body">
+      <!-- 1. CHAT REST -->
+      <section class="mode-panel active" id="panel-chat">
+        <div id="chatQuotaAlert" class="notice-banner" style="display:none;"></div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+          <input type="text" id="systemPrompt" placeholder="Instruction système (systemInstruction)..." style="flex:1; min-width:220px;" />
+          <label style="font-size:0.78rem; color:var(--text-muted);">Temp:
+            <input type="number" id="chatTemp" value="0.7" min="0" max="2" step="0.1" style="width:65px;" />
+          </label>
+          <button id="btnClearChat" class="danger">Effacer</button>
+        </div>
+
+        <div class="chat-box" id="chatBox">
+          <div class="msg ai">
+            Catalogue calé sur tes quotas : <strong>gemini-3.5-flash-lite</strong> / <strong>gemini-3.1-flash-lite</strong> (<strong>500 RPD</strong>) pour le chat REST, et onglet dédié <strong>⚡ API Live (WS)</strong> pour tes 8 modèles <code>*-live</code> à <strong>RPM & RPD illimités</strong>.
+          </div>
+        </div>
+
+        <div class="composer">
+          <div style="display:flex; align-items:center; gap:10px; font-size:0.78rem; color:var(--text-muted);">
+            <label style="cursor:pointer; color:var(--accent);">
+              📎 Joindre image / audio / PDF
+              <input type="file" id="chatFile" accept="image/*,audio/*,application/pdf" style="display:none;" />
+            </label>
+            <span id="chatFileName">Aucun fichier joint</span>
+          </div>
+          <div class="composer-row">
+            <textarea id="chatInput" placeholder="Écrivez votre prompt REST (Entrée pour envoyer, Shift+Entrée pour saut de ligne)..."></textarea>
+            <button id="btnSendChat" class="primary">Envoyer ➤</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. STUDIO API LIVE (WEBSOCKET TEMPS RÉEL - RPD ILLIMITÉ) -->
+      <section class="mode-panel" id="panel-live">
+        <div class="card" style="border-color: rgba(167, 139, 250, 0.4);">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span id="liveLed" class="live-pulse-dot"></span>
+              <strong style="font-size:0.9rem;">Session WebSocket BidiGenerateContent</strong>
+              <span id="liveConnState" style="font-family:var(--font-mono); font-size:0.75rem; color:var(--text-muted);">Déconnecté</span>
+            </div>
+
+            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+              <select id="liveModelSelect" title="Modèle API Live (RPD Illimité)">
+                <option value="gemini-4-live">gemini-4-live (65K TPM • ∞ RPD)</option>
+                <option value="gemini-3.8-live">gemini-3.8-live (65K TPM • ∞ RPD)</option>
+                <option value="gemini-3.8-live-extended-thinking">gemini-3.8-live-extended-thinking (65K TPM • ∞ RPD)</option>
+                <option value="gemini-3-flash-live">gemini-3-flash-live (65K TPM • ∞ RPD)</option>
+                <option value="gemini-2.5-flash-native-audio-dialog">gemini-2.5-flash-native-audio-dialog (1M TPM • ∞ RPD)</option>
+                <option value="gemini-4-live-translate">gemini-4-live-translate (20K TPM • ∞ RPD)</option>
+                <option value="gemini-3.5-live-translate">gemini-3.5-live-translate (20K TPM • ∞ RPD)</option>
+                <option value="gemini-3.5-transcribe-live">gemini-3.5-transcribe-live (20K TPM • ∞ RPD)</option>
+              </select>
+
+              <select id="liveModality" title="Modalité de réponse du serveur">
+                <option value="AUDIO">Réponse Audio + Transcription</option>
+                <option value="TEXT">Réponse Texte uniquement</option>
+              </select>
+
+              <select id="liveVoice" title="Voix Gemini Live">
+                <option value="Kore">Voix : Kore</option>
+                <option value="Puck">Voix : Puck</option>
+                <option value="Charon">Voix : Charon</option>
+                <option value="Fenrir">Voix : Fenrir</option>
+                <option value="Aoede">Voix : Aoede</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Transport WebSocket : Worker vs Direct -->
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; background:var(--bg-input); padding:8px 10px; border-radius:6px; border:1px solid var(--border);">
+            <select id="liveTransport" style="font-family:var(--font-mono); font-size:0.76rem;">
+              <option value="worker">Via Worker WS (/proxy/gemini-live?secret=...)</option>
+              <option value="direct">Direct Google AI Studio (wss://generativelanguage...)</option>
+            </select>
+
+            <input type="text" id="liveWorkerPath" value="/proxy/gemini-live" style="width:175px; font-family:var(--font-mono); font-size:0.76rem;" title="Chemin WebSocket sur le Worker" />
+            <input type="password" id="liveDirectKey" placeholder="Clé API AIza... (si mode Direct)" style="display:none; width:230px; font-family:var(--font-mono); font-size:0.76rem;" />
+            <input type="text" id="liveSysPrompt" placeholder="Instruction système Live (ex: Tu es un assistant vocal concis en français)..." style="flex:1; min-width:200px;" />
+          </div>
+
+          <!-- Commandes Session & Micro PCM 16kHz -->
+          <div class="live-toolbar">
+            <button id="btnLiveConnect" class="live-btn">🔌 Ouvrir session Live</button>
+            <button id="btnLiveDisconnect" class="danger" disabled>✖ Fermer session</button>
+            <button id="btnLiveMic" disabled title="Streame le micro en PCM 16kHz temps réel">🎙️ Activer Micro (PCM 16kHz)</button>
+            <button id="btnLiveInterrupt" disabled title="Coupe immédiatement la parole du modèle">⏹ Interrompre</button>
+
+            <div class="vu-wrap" title="Niveau d'entrée microphone">
+              <span style="font-size:0.72rem; font-family:var(--font-mono); color:var(--text-muted);">MIC</span>
+              <div class="vu-bar-bg"><div id="liveVuFill" class="vu-bar-fill"></div></div>
+            </div>
+
+            <button id="btnClearLive" style="margin-left:auto;">Effacer journal</button>
+          </div>
+
+          <!-- Aide configuration route WS dans Cloudflare Worker -->
+          <details style="font-size:0.76rem; color:var(--text-muted);">
+            <summary style="cursor:pointer; color:#c4b5fd;">ℹ️ Route WebSocket côté Cloudflare Worker (<code>/proxy/gemini-live</code>)</summary>
+            <pre style="margin-top:6px; background:#070b14; padding:8px; border-radius:6px; overflow-x:auto; color:#cbd5e1; font-family:var(--font-mono); font-size:0.72rem;">// À ajouter dans routeur-ia-proxy si la route WS n'est pas encore définie :
+if (url.pathname === '/proxy/gemini-live' &amp;&amp; request.headers.get('Upgrade') === 'websocket') {
+  if (url.searchParams.get('secret') !== env.APP_SECRET) return new Response('Unauthorized', { status: 401 });
+  const target = `https://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${env.GEMINI_API_KEY}`;
+  return fetch(target, { headers: request.headers });
+}</pre>
+          </details>
+        </div>
+
+        <!-- Flux de conversation Live temps réel -->
+        <div class="chat-box" id="liveLogBox">
+          <div class="msg sys">Prêt pour le streaming bidirectionnel WebSocket. Clique sur « Ouvrir session Live » puis active le micro ou envoie un message texte.</div>
+        </div>
+
+        <div class="composer">
+          <div class="composer-row">
+            <textarea id="liveTextInput" rows="1" placeholder="Envoyer un message texte dans la session Live active (Entrée)..." disabled></textarea>
+            <button id="btnLiveSendText" class="live-btn" disabled>Envoyer WS ➤</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. VOIX & TTS REST -->
+      <section class="mode-panel" id="panel-voice">
+        <div class="notice-banner info">
+          <strong>Quotas Voix & TTS REST :</strong> 4 modèles TTS actifs à <strong>3 RPM / 10 RPD chacun</strong> (<code>gemini-3.8-flash-tts</code>, <code>gemini-3.8-flash-lite-tts</code>, <code>gemini-3.1-flash-tts</code>, <code>gemini-2.5-flash-tts</code> = <strong>40 RPD cumulés</strong>) + <code>gemini-3.5-transcribe</code> (25 RPD).
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>🎙️ Dialogue Vocal REST (Micro → Gemini → Voix)</h3>
+            <p style="font-size:0.8rem; color:var(--text-muted);">
+              Enregistre ta voix et l'envoie via <code>POST /proxy/gemini-text</code> sur <code>gemini-3.5-flash-lite</code> (500 RPD).
+            </p>
+            <div style="display:flex; flex-direction:column; align-items:center; gap:12px; padding:16px 0;">
+              <button id="btnRecordVoice" class="mic-btn" title="Cliquer pour enregistrer">🎤</button>
+              <span id="voiceStatus" style="font-size:0.82rem; font-family:var(--font-mono); color:var(--text-muted);">Cliquez pour parler</span>
+            </div>
+            <div id="voiceTranscript" style="background:var(--bg-input); padding:10px; border-radius:6px; font-size:0.84rem; min-height:70px; border:1px solid var(--border);">
+              La réponse vocale et sa transcription apparaîtront ici.
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>🔊 Studio Synthèse Vocale (Gemini TTS)</h3>
+            <p style="font-size:0.8rem; color:var(--text-muted);">
+              Envoie <code>responseModalities: ["AUDIO"]</code> sur <code>POST /proxy/gemini-text</code>.
+            </p>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+              <select id="ttsModelSelect" title="Modèle TTS (10 RPD chacun)">
+                <option value="gemini-3.8-flash-tts">gemini-3.8-flash-tts (10 RPD)</option>
+                <option value="gemini-3.8-flash-lite-tts">gemini-3.8-flash-lite-tts (10 RPD)</option>
+                <option value="gemini-3.1-flash-tts">gemini-3.1-flash-tts (10 RPD)</option>
+                <option value="gemini-2.5-flash-tts">gemini-2.5-flash-tts (10 RPD)</option>
+              </select>
+              <select id="ttsVoice">
+                <option value="Kore">Kore (Claire / Posée)</option>
+                <option value="Puck">Puck (Dynamique)</option>
+                <option value="Charon">Charon (Grave / Narrative)</option>
+                <option value="Fenrir">Fenrir (Profonde)</option>
+                <option value="Aoede">Aoede (Chaleureuse)</option>
+              </select>
+            </div>
+            <label style="font-size:0.78rem; color:var(--text-muted); display:flex; align-items:center; gap:6px;">
+              <input type="checkbox" id="ttsAutoRotate" checked />
+              Rotation automatique entre les 4 modèles TTS si quota 10/10 atteint (40 RPD total)
+            </label>
+            <textarea id="ttsInput" rows="3" placeholder="Texte à vocaliser...">Bonjour ! Ceci est un test de synthèse vocale Google Gemini via mon Worker Cloudflare.</textarea>
+            <button id="btnGenerateTts" class="primary">Générer l'audio WAV</button>
+            <div id="ttsPlayerBox" style="margin-top:6px;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. MUSIQUE (LYRIA REALTIME ACTIF) -->
+      <section class="mode-panel" id="panel-music">
+        <div class="notice-banner info">
+          <strong>Quota Musique :</strong> <code>Lyria 3 Pro</code> et <code>Lyria 3 Clip</code> sont à <strong>0 / 0</strong>, tandis que <strong><code>lyria-realtime</code></strong> dispose de <strong>15 RPM et 1 500 RPD</strong>.
+        </div>
+        <div class="card">
+          <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <input type="text" id="musicStyle" placeholder="Style / BPM (ex: Darksynth 120 BPM, piano mélancolique)..." style="flex:1;" />
+            <span style="font-size:0.74rem; color:var(--text-muted);">Modèle actif : <code>lyria-realtime</code> (1 500 RPD)</span>
+          </div>
+          <div class="composer-row">
+            <textarea id="musicPrompt" rows="2" placeholder="Décrivez la composition musicale Lyria..."></textarea>
+            <button id="btnGenMusic" class="primary">Composer la piste</button>
+          </div>
+        </div>
+        <div class="media-output" id="musicOutput">
+          <span style="color:var(--text-muted); font-size:0.85rem;">Le lecteur audio généré par Lyria s'affichera ici.</span>
+        </div>
+      </section>
+
+      <!-- 5. STUDIO 3D -->
+      <section class="mode-panel" id="panel-3d">
+        <div class="card">
+          <p style="font-size:0.8rem; color:var(--text-muted);">
+            Génère une géométrie procédurale <strong>Three.js</strong> via <code>POST /proxy/gemini-text</code> (utilise ton modèle texte actif, ex: <code>gemini-3.5-flash-lite</code> ou <code>gemma-4-31b</code>).
+          </p>
+          <div class="composer-row">
+            <textarea id="prompt3d" rows="2" placeholder="Décrivez un objet ou une scène 3D (ex: Un astrolabe en laiton doré avec des anneaux rotatifs)..."></textarea>
+            <button id="btnGen3d" class="primary">Générer la scène 3D</button>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="btnToggleWireframe">🌐 Filaire (Wireframe)</button>
+            <button id="btnDownload3dCode">💾 Exporter le code JS</button>
+          </div>
+        </div>
+        <div id="threeContainer">
+          <div id="threeOverlay">Souris : Orbiter • Molette : Zoomer • Clic droit : Déplacer</div>
+        </div>
+      </section>
+
+      <!-- 6. IMAGE (QUOTA 0/0 SIGNALÉ) -->
+      <section class="mode-panel" id="panel-image">
+        <div class="notice-banner">
+          ⚠️ <strong>Quota Image à 0 / 0 :</strong> Tous les modèles image (<code>Nano Banana 3</code>, <code>Nano Banana 2.1</code>, <code>Nano Banana 2 / Pro / Lite</code>) ont un quota de <code>0 / 0</code> sur ta clé gratuite.
+        </div>
+        <div class="card">
+          <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <select id="imgAspect">
+              <option value="1:1">Format 1:1 (Carré)</option>
+              <option value="16:9">Format 16:9 (Paysage)</option>
+              <option value="9:16">Format 9:16 (Portrait)</option>
+              <option value="4:3">Format 4:3</option>
+            </select>
+            <label style="font-size:0.8rem; cursor:pointer; color:var(--accent);">
+              🖼️ Image source optionnelle (retouche)
+              <input type="file" id="imgRefFile" accept="image/*" style="display:none;" />
+            </label>
+            <span id="imgRefName" style="font-size:0.78rem; color:var(--text-muted);">Aucune</span>
+            <span style="font-size:0.74rem; color:var(--text-muted); margin-left:auto;">Route : <code>POST /proxy/gemini-image</code></span>
+          </div>
+          <div class="composer-row">
+            <textarea id="imgPrompt" rows="2" placeholder="Décrivez l'image à générer ou la retouche à appliquer..."></textarea>
+            <button id="btnGenImage" class="primary">Tester quand même</button>
+          </div>
+        </div>
+        <div class="media-output" id="imageOutput">
+          <span style="color:var(--text-muted); font-size:0.85rem;">L'image générée s'affichera ici.</span>
+        </div>
+      </section>
+
+      <!-- 7. VIDÉO (QUOTA 0/0 SIGNALÉ) -->
+      <section class="mode-panel" id="panel-video">
+        <div class="notice-banner">
+          ⚠️ <strong>Quota Vidéo à 0 / 0 :</strong> <code>Gemini Omni 1.2 Flash</code>, <code>Gemini Omni 1.1 Flash</code> et <code>Genie 4</code> ont un quota de <code>0 / 0</code> sur ta clé API gratuite.
+        </div>
+        <div class="card">
+          <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <select id="vidAspect">
+              <option value="16:9">16:9 (Cinéma)</option>
+              <option value="9:16">9:16 (Vertical)</option>
+            </select>
+            <span style="font-size:0.75rem; color:var(--text-muted);">Route : <code>POST /proxy/gemini-text</code></span>
+          </div>
+          <div class="composer-row">
+            <textarea id="vidPrompt" rows="2" placeholder="Décrivez la scène vidéo à générer..."></textarea>
+            <button id="btnGenVideo" class="primary">Tester quand même</button>
+          </div>
+        </div>
+        <div class="media-output" id="videoOutput">
+          <span style="color:var(--text-muted); font-size:0.85rem;">Le flux vidéo s'affichera ici.</span>
+        </div>
+      </section>
+    </div>
+
+    <!-- Inspecteur Réseau -->
+    <details class="debug-drawer" open>
+      <summary>🛠️ Inspecteur Réseau (REST HTTP & Trames WebSocket Live)</summary>
+      <pre id="debugLog">Prêt. Saisissez votre X-App-Secret et cliquez sur « Connecter (/models) ».</pre>
+    </details>
+  </main>
+</div>
+
+<script>
+/* =========================================================
+   CATALOGUE GOOGLE CALÉ SUR TES CAPTURES DE QUOTAS AI STUDIO
+========================================================= */
+const GOOGLE_MODELS_QUOTAS = [
+  // --- TEXTE & CODE HAUT QUOTA (500 à 14 400 RPD) ---
+  { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash Lite', category: 'chat', rpm: 15, tpm: '250K', rpd: 500, initialUsed: 0, note: 'Recommandé • Texte/Code rapide (15 RPM • 500 RPD)' },
+  { id: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash Lite', category: 'chat', rpm: 15, tpm: '250K', rpd: 500, initialUsed: 0, note: 'Recommandé • Texte/Code rapide (15 RPM • 500 RPD)' },
+  { id: 'gemma-4-31b', label: 'Gemma 4 31B', category: 'chat', rpm: 30, tpm: '16K', rpd: 14400, initialUsed: 0, note: 'Très haut volume • 30 RPM • 14 400 RPD' },
+  { id: 'gemma-4-26b', label: 'Gemma 4 26B', category: 'chat', rpm: 30, tpm: '16K', rpd: 14400, initialUsed: 0, note: 'Très haut volume • 30 RPM • 14 400 RPD' },
+  { id: 'gemini-decision-1', label: 'Gemini Decision 1', category: 'chat', rpm: 200, tpm: '50K', rpd: 10000, initialUsed: 0, note: 'API Decisions • 200 RPM • 10 000 RPD' },
+  { id: 'antigravity', label: 'Antigravity', category: 'chat', rpm: 60, tpm: '100K', rpd: 100, initialUsed: 0, note: 'Agents • 60 RPM • 100 RPD' },
+
+  // --- API LIVE (WEBSOCKET TEMPS RÉEL - RPM & RPD ILLIMITÉS) ---
+  { id: 'gemini-4-live', label: 'Gemini 4 Live', category: 'live', rpm: -1, tpm: '65K', rpd: -1, initialUsed: 0, note: 'API Live WebSocket • 65K TPM • RPM & RPD Illimités' },
+  { id: 'gemini-3.8-live', label: 'Gemini 3.8 Live', category: 'live', rpm: -1, tpm: '65K', rpd: -1, initialUsed: 0, note: 'API Live WebSocket • 65K TPM • RPM & RPD Illimités' },
+  { id: 'gemini-3.8-live-extended-thinking', label: 'Gemini 3.8 Live Extended Thinking', category: 'live', rpm: -1, tpm: '65K', rpd: -1, initialUsed: 0, note: 'API Live Thinking • 65K TPM • RPM & RPD Illimités' },
+  { id: 'gemini-3-flash-live', label: 'Gemini 3 Flash Live', category: 'live', rpm: -1, tpm: '65K', rpd: -1, initialUsed: 0, note: 'API Live WebSocket • 65K TPM • RPM & RPD Illimités' },
+  { id: 'gemini-2.5-flash-native-audio-dialog', label: 'Gemini 2.5 Flash Native Audio', category: 'live', rpm: -1, tpm: '1M', rpd: -1, initialUsed: 0, note: 'API Live Audio Natif • 1M TPM • RPM & RPD Illimités' },
+  { id: 'gemini-4-live-translate', label: 'Gemini 4 Live Translate', category: 'live', rpm: -1, tpm: '20K', rpd: -1, initialUsed: 0, note: 'API Live Traduction • 20K TPM • RPD Illimité' },
+  { id: 'gemini-3.5-live-translate', label: 'Gemini 3.5 Live Translate', category: 'live', rpm: -1, tpm: '20K', rpd: -1, initialUsed: 0, note: 'API Live Traduction • 20K TPM • RPD Illimité' },
+  { id: 'gemini-3.5-transcribe-live', label: 'Gemini 3.5 Transcribe Live', category: 'live', rpm: -1, tpm: '20K', rpd: -1, initialUsed: 0, note: 'API Live Transcription • 20K TPM • RPD Illimité' },
+
+  // --- TEXTE & RAISONNEMENT QUOTA SERRÉ (20 RPD) ---
+  { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen', category: 'chat', rpm: 5, tpm: '250K', rpd: 20, initialUsed: 0, note: 'Modèle phare Gemini 4 • Quota serré : 5 RPM • 20 RPD' },
+  { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash', category: 'chat', rpm: 5, tpm: '250K', rpd: 20, initialUsed: 1, note: 'Raisonnement & Code • Quota serré : 5 RPM • 20 RPD' },
+  { id: 'gemini-3.6-flash', label: 'Gemini 3.6 Flash', category: 'chat', rpm: 5, tpm: '250K', rpd: 20, initialUsed: 0, note: 'Multimodal • Quota serré : 5 RPM • 20 RPD' },
+  { id: 'gemini-3-flash', label: 'Gemini 3 Flash', category: 'chat', rpm: 5, tpm: '250K', rpd: 20, initialUsed: 0, note: 'Multimodal • Quota serré : 5 RPM • 20 RPD' },
+  { id: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash Lite', category: 'chat', rpm: 10, tpm: '250K', rpd: 20, initialUsed: 0, note: 'Léger • 10 RPM • 20 RPD' },
+  { id: 'gemini-robotics-er-2-preview', label: 'Gemini Robotics ER 2 Preview', category: 'chat', rpm: 5, tpm: '250K', rpd: 20, initialUsed: 0, note: 'Vision/Robotique • 5 RPM • 20 RPD' },
+
+  // --- VOIX & SYNTHÈSE VOCALE TTS (10 RPD CHACUN = 40 RPD CUMULÉS) ---
+  { id: 'gemini-3.8-flash-tts', label: 'Gemini 3.8 Flash TTS', category: 'voice', rpm: 3, tpm: '10K', rpd: 10, initialUsed: 0, note: 'TTS Studio • 3 RPM • 10 RPD' },
+  { id: 'gemini-3.8-flash-lite-tts', label: 'Gemini 3.8 Flash Lite TTS', category: 'voice', rpm: 3, tpm: '10K', rpd: 10, initialUsed: 0, note: 'TTS Rapide • 3 RPM • 10 RPD' },
+  { id: 'gemini-3.1-flash-tts', label: 'Gemini 3.1 Flash TTS', category: 'voice', rpm: 3, tpm: '10K', rpd: 10, initialUsed: 0, note: 'TTS • 3 RPM • 10 RPD' },
+  { id: 'gemini-2.5-flash-tts', label: 'Gemini 2.5 Flash TTS', category: 'voice', rpm: 3, tpm: '10K', rpd: 10, initialUsed: 0, note: 'TTS • 3 RPM • 10 RPD' },
+  { id: 'gemini-3.5-transcribe', label: 'Gemini 3.5 Transcribe', category: 'voice', rpm: 3, tpm: '10K', rpd: 25, initialUsed: 0, note: 'Transcription audio REST • 3 RPM • 25 RPD' },
+
+  // --- MUSIQUE (LYRIA REALTIME ACTIF) ---
+  { id: 'lyria-realtime', label: 'Lyria Realtime', category: 'music', rpm: 15, tpm: '-', rpd: 1500, initialUsed: 0, note: 'Seul modèle Lyria actif • 15 RPM • 1 500 RPD' },
+
+  // --- EMBEDDINGS ---
+  { id: 'gemini-embedding-2', label: 'Gemini Embedding 2', category: 'embed', rpm: 100, tpm: '30K', rpd: 1000, initialUsed: 0, note: 'Embeddings • 100 RPM • 1 000 RPD' },
+  { id: 'gemini-embedding-1', label: 'Gemini Embedding 1', category: 'embed', rpm: 100, tpm: '30K', rpd: 1000, initialUsed: 0, note: 'Embeddings • 100 RPM • 1 000 RPD' },
+
+  // --- MODÈLES À QUOTA 0 / 0 SUR TA CLÉ ---
+  { id: 'gemini-4-neon', label: 'Gemini 4 Neon', category: 'chat', rpm: 0, tpm: '0', rpd: 0, initialUsed: 0, note: 'Quota 0 / 0 (Payant uniquement)' },
+  { id: 'gemini-4-carbon', label: 'Gemini 4 Carbon', category: 'chat', rpm: 0, tpm: '0', rpd: 0, initialUsed: 0, note: 'Quota 0 / 0 (Payant uniquement)' },
+  { id: 'gemini-4-argon', label: 'Gemini 4 Argon', category: 'chat', rpm: 0, tpm: '0', rpd: 0, initialUsed: 0, note: 'Quota 0 / 0 (Payant uniquement)' },
+  { id: 'gemini-3.1-pro', label: 'Gemini 3.1 Pro', category: 'chat', rpm: 0, tpm: '0', rpd: 0, initialUsed: 0, note: 'Quota 0 / 0 (Payant uniquement)' },
+  { id: 'gemini-2-flash', label: 'Gemini 2 Flash', category: 'chat', rpm: 0, tpm: '0', rpd: 0, initialUsed: 0, note: 'Quota 0 / 0' },
+  { id: 'gemini-2-flash-lite', label: 'Gemini 2 Flash Lite', category: 'chat', rpm: 0, tpm: '0', rpd: 0, initialUsed: 0, note: 'Quota 0 / 0' },
+  { id: 'gemini-nano-banana-3', label: 'Nano Banana 3', category: 'image', rpm: 0, tpm: '0', rpd: 0, initialUsed: 0, note: 'Quota 0 / 0 (Image payante)' },
+  { id: 'gemini-nano-banana-2.1', label: 'Nano Banana 2.1', category: 'image', rpm: 0, tpm: '0', rpd: 0, initialUsed: 0, note: 'Quota 0 / 0 (Image payante)' },
+  { id: 'gemini-3.1-flash-image', label: 'Nano Banana 2 (3.1 Flash Image)', category: 'image', rpm: 0, tpm: '0', rpd: 0, initialUsed: 0, note: 'Quota 0 / 0 (Image payante)' },
+  { id: 'gemini-3.1-flash-lite-image', label: 'Nano Banana 2 Lite', category: 'image', rpm: 0, tpm: '0', rpd: 0, initialUsed: 0, note: 'Quota 0 / 0 (Image payante)' },
+  { id: 'gemini-3-pro-image', label: 'Nano Banana Pro (3 Pro Image)', category: 'image', rpm: 0, tpm: '0', rpd: 0, initialUsed: 0, note: 'Quota 0 / 0 (Image payante)' },
+  { id: 'gemini-2.5-flash-preview-image', label: 'Nano Banana (2.5 Flash Image)', category: 'image', rpm: 0, tpm: '0', rpd: 0, initialUsed: 0, note: 'Quota 0 / 0 (Image payante)' },
+  { id: 'gemini-omni-1.2-flash', label: 'Gemini Omni 1.2 Flash', category: 'video', rpm: 0, tpm: '0', rpd: 0, initialUsed: 0, note: 'Quota 0 / 0 (Vidéo payante)' },
+  { id: 'gemini-omni-1.1-flash', label: 'Gemini Omni 1.1 Flash', category: 'video', rpm: 0, tpm: '0', rpd: 0, initialUsed: 0, note: 'Quota 0 / 0 (Vidéo payante)' },
+  { id: 'genie-4', label: 'Genie 4', category: 'video', rpm: 0, tpm: '0', rpd: 0, initialUsed: 0, note: 'Quota 0 / 0' },
+  { id: 'lyria-3-pro', label: 'Lyria 3 Pro', category: 'music', rpm: 0, tpm: '0', rpd: 0, initialUsed: 0, note: 'Quota 0 / 0 (Utiliser Lyria Realtime)' },
+  { id: 'lyria-3-clip', label: 'Lyria 3 Clip', category: 'music', rpm: 0, tpm: '0', rpd: 0, initialUsed: 0, note: 'Quota 0 / 0 (Utiliser Lyria Realtime)' },
+  { id: 'gemini-2.5-pro-tts', label: 'Gemini 2.5 Pro TTS', category: 'voice', rpm: 0, tpm: '0', rpd: 0, initialUsed: 0, note: 'Quota 0 / 0' },
+  { id: 'deep-research-pro-preview', label: 'Deep Research Pro Preview', category: 'chat', rpm: 0, tpm: '0', rpd: 0, initialUsed: 0, note: 'Quota 0 / 0' },
+  { id: 'computer-use-preview', label: 'Computer Use Preview', category: 'chat', rpm: 0, tpm: '0', rpd: 0, initialUsed: 0, note: 'Quota 0 / 0' }
+];
+
+const TTS_ROTATION_POOL = [
+  'gemini-3.8-flash-tts',
+  'gemini-3.8-flash-lite-tts',
+  'gemini-3.1-flash-tts',
+  'gemini-2.5-flash-tts'
+];
+
+let modelsState = GOOGLE_MODELS_QUOTAS.map(m => ({
+  ...m,
+  status: m.rpd === 0 ? 'err' : (m.category === 'live' ? 'live' : 'unknown'),
+  statusText: m.rpd === 0 ? 'Quota 0/0' : (m.category === 'live' ? 'WebSocket Live' : 'Prêt')
+}));
+let selectedModel = modelsState[0];
+let currentFilter = 'active';
+let chatHistory = [];
+let lastGenerated3dCode = '';
+let pwdRevealed = false;
+
+const $ = id => document.getElementById(id);
+
+/* =========================================================
+   SUIVI LOCAL DES QUOTAS JOURNALIERS (RPD)
+========================================================= */
+function getTodayKey() {
+  return 'gemini_rpd_usage_' + new Date().toISOString().slice(0, 10);
+}
+
+function loadUsageMap() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(getTodayKey()) || '{}');
+    modelsState.forEach(m => {
+      if (raw[m.id] === undefined && m.initialUsed > 0) {
+        raw[m.id] = m.initialUsed;
+      }
+    });
+    return raw;
+  } catch (_) {
+    return {};
+  }
+}
+
+function getModelUsedToday(modelId) {
+  const map = loadUsageMap();
+  return map[modelId] || 0;
+}
+
+function incrementModelUsage(modelId) {
+  const map = loadUsageMap();
+  map[modelId] = (map[modelId] || 0) + 1;
+  localStorage.setItem(getTodayKey(), JSON.stringify(map));
+  updateQuotaDisplay();
+  renderModelList();
+}
+
+$('btnResetCounters').addEventListener('click', () => {
+  localStorage.removeItem(getTodayKey());
+  updateQuotaDisplay();
+  renderModelList();
+});
+
+function formatQuotaLabel(m) {
+  if (m.rpd === 0) return '0 / 0 (Désactivé)';
+  if (m.rpd === -1) return `Illimité RPD • ${m.tpm} TPM (WebSocket)`;
+  const used = getModelUsedToday(m.id);
+  const rpmTxt = m.rpm === -1 ? '∞' : m.rpm;
+  return `${used}/${m.rpd} RPD • ${rpmTxt} RPM • ${m.tpm} TPM`;
+}
+
+function updateQuotaDisplay() {
+  const pill = $('activeQuotaSummary');
+  if (!selectedModel) return;
+  const used = getModelUsedToday(selectedModel.id);
+  pill.textContent = `Quota ${selectedModel.id} : ${formatQuotaLabel(selectedModel)}`;
+  pill.className = 'quota-pill-live';
+
+  if (selectedModel.rpd === -1) {
+    pill.classList.add('unlimited');
+  } else if (selectedModel.rpd === 0 || (selectedModel.rpd > 0 && used >= selectedModel.rpd)) {
+    pill.classList.add('zero');
+  } else if (selectedModel.rpd > 0 && selectedModel.rpd <= 25) {
+    pill.classList.add('warn');
+  }
+
+  const alertBox = $('chatQuotaAlert');
+  if (selectedModel.rpd === 0) {
+    alertBox.style.display = 'block';
+    alertBox.innerHTML = `⚠️ <strong>${selectedModel.id}</strong> a un quota de <code>0 / 0</code> sur ta clé. Bascule sur <strong>gemini-3.5-flash-lite</strong> (500 RPD) ou <strong>gemma-4-31b</strong> (14 400 RPD).`;
+  } else if (selectedModel.category === 'live') {
+    alertBox.style.display = 'block';
+    alertBox.innerHTML = `⚡ <strong>${selectedModel.id}</strong> est un modèle <strong>API Live (WebSocket)</strong>. Utilise l'onglet <strong>⚡ API Live (WS)</strong> pour ouvrir une session bidirectionnelle temps réel.`;
+  } else if (selectedModel.rpd > 0 && selectedModel.rpd <= 20) {
+    alertBox.style.display = 'block';
+    alertBox.innerHTML = `⏳ <strong>Quota serré (${used}/${selectedModel.rpd} RPD • ${selectedModel.rpm} RPM)</strong> sur <code>${selectedModel.id}</code>. Privilégie <strong>gemini-3.5-flash-lite</strong> (500 RPD) pour les échanges courants.`;
+  } else {
+    alertBox.style.display = 'none';
+  }
+}
+
+/* =========================================================
+   PERSISTANCE & RÉCUPÉRATION DES IDENTIFIANTS DU WORKER
+========================================================= */
+(function restoreSettings() {
+  let savedUrl = localStorage.getItem('worker_url');
+  let savedPwd = localStorage.getItem('worker_pwd');
+  const savedDirectKey = localStorage.getItem('gemini_direct_key');
+  const savedLiveTransport = localStorage.getItem('gemini_live_transport');
+  const savedLivePath = localStorage.getItem('gemini_live_path');
+
+  try {
+    const routerKeys = JSON.parse(localStorage.getItem('routeur-ia-keys') || '{}');
+    if (!savedUrl && routerKeys.proxy_url) savedUrl = routerKeys.proxy_url;
+    if (!savedPwd && routerKeys.proxy_secret) savedPwd = routerKeys.proxy_secret;
+  } catch (_) {}
+
+  if (savedUrl) $('workerUrl').value = savedUrl;
+  if (savedPwd) $('workerPassword').value = savedPwd;
+  if (savedDirectKey) $('liveDirectKey').value = savedDirectKey;
+  if (savedLiveTransport) $('liveTransport').value = savedLiveTransport;
+  if (savedLivePath) $('liveWorkerPath').value = savedLivePath;
+
+  updateLiveTransportUI();
+  updateWirePreview();
+  updateQuotaDisplay();
+})();
+
+$('workerPassword').addEventListener('input', e => {
+  localStorage.setItem('worker_pwd', e.target.value);
+  updateWirePreview();
+});
+$('workerUrl').addEventListener('input', e => {
+  localStorage.setItem('worker_url', e.target.value);
+  updateWirePreview();
+});
+$('liveDirectKey').addEventListener('input', e => {
+  localStorage.setItem('gemini_direct_key', e.target.value);
+  updateWirePreview();
+});
+$('liveWorkerPath').addEventListener('input', e => {
+  localStorage.setItem('gemini_live_path', e.target.value);
+  updateWirePreview();
+});
+$('liveTransport').addEventListener('change', e => {
+  localStorage.setItem('gemini_live_transport', e.target.value);
+  updateLiveTransportUI();
+  updateWirePreview();
+});
+
+function updateLiveTransportUI() {
+  const isDirect = $('liveTransport').value === 'direct';
+  $('liveDirectKey').style.display = isDirect ? 'inline-block' : 'none';
+  $('liveWorkerPath').style.display = isDirect ? 'none' : 'inline-block';
+}
+
+$('btnTogglePwd').addEventListener('click', () => {
+  pwdRevealed = !pwdRevealed;
+  $('workerPassword').type = pwdRevealed ? 'text' : 'password';
+  updateWirePreview();
+});
+
+$('workerPassword').addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    $('btnConnect').click();
+  }
+});
+
+function maskSecret(secret) {
+  if (!secret) return '<VIDE>';
+  return pwdRevealed ? secret : '•'.repeat(Math.min(secret.length, 10));
+}
+
+function getGoogleEndpointForModel(model) {
+  if (model && model.category === 'live') return 'WS /proxy/gemini-live';
+  return model && model.category === 'image' ? '/proxy/gemini-image' : '/proxy/gemini-text';
+}
+
+function updateWirePreview() {
+  const base = $('workerUrl').value.trim().replace(/\/+$/, '');
+  const secret = $('workerPassword').value.trim();
+  const modelId = selectedModel ? selectedModel.id : 'gemini-3.5-flash-lite';
+
+  if (selectedModel && selectedModel.category === 'live') {
+    const wsBase = base.replace(/^http/i, 'ws');
+    const wsPath = $('liveWorkerPath').value.trim() || '/proxy/gemini-live';
+    const transport = $('liveTransport').value;
+    if (transport === 'direct') {
+      $('wirePreviewText').textContent =
+        `WSS generativelanguage.googleapis.com/.../BidiGenerateContent?key=${maskSecret($('liveDirectKey').value.trim())}  setup.model="models/${modelId}"`;
+    } else {
+      $('wirePreviewText').textContent =
+        `WSS ${wsBase}${wsPath}?secret=${maskSecret(secret)}  setup.model="models/${modelId}"`;
+    }
+    return;
+  }
+
+  const route = getGoogleEndpointForModel(selectedModel);
+  $('wirePreviewText').textContent =
+    `POST ${base}${route} [X-App-Secret: ${maskSecret(secret)}] {"__model":"${modelId}"}`;
+}
+
+function setAuthStatus(state, text) {
+  const badge = $('authBadge');
+  badge.className = 'auth-badge ' + (state || '');
+  badge.textContent = text;
+}
+
+function logDebug(title, payload) {
+  const box = $('debugLog');
+  const time = new Date().toLocaleTimeString();
+  const content = typeof payload === 'string' ? payload : JSON.stringify(payload, null, 2);
+  box.textContent = `[${time}] ${title}\n${content}\n\n` + box.textContent.slice(0, 7000);
+}
+
+/* =========================================================
+   APPEL CENTRALISÉ AU WORKER (ROUTES REST GOOGLE)
+========================================================= */
+async function callGoogleWorker(endpoint, { method = 'POST', bodyObj = null, trackedModelId = null } = {}) {
+  const base = $('workerUrl').value.trim().replace(/\/+$/, '');
+  const secret = $('workerPassword').value.trim();
+  const url = `${base}${endpoint}`;
+
+  const headers = {};
+  if (method !== 'GET') headers['Content-Type'] = 'application/json';
+  if (secret) headers['X-App-Secret'] = secret;
+
+  const options = { method, headers };
+  if (bodyObj && method !== 'GET') options.body = JSON.stringify(bodyObj);
+
+  const debugHeaders = {
+    ...headers,
+    ...(headers['X-App-Secret'] ? { 'X-App-Secret': maskSecret(headers['X-App-Secret']) } : {})
+  };
+
+  let res;
+  try {
+    res = await fetch(url, options);
+  } catch (networkErr) {
+    setAuthStatus('err', '🚫 Erreur réseau / CORS');
+    logDebug(`ERREUR RÉSEAU (${method} ${url})`, { headersEnvoyes: debugHeaders, erreur: networkErr.message });
+    throw new Error(`Impossible de joindre ${url} (${networkErr.message})`);
+  }
+
+  if (trackedModelId && method === 'POST') {
+    incrementModelUsage(trackedModelId);
+  }
+
+  if (res.status === 401 || res.status === 403) {
+    setAuthStatus('err', `🔒 Secret refusé (${res.status})`);
+  } else if (res.ok) {
+    setAuthStatus('ok', '🔓 Connecté (X-App-Secret)');
+  }
+
+  return { res, url, sentHeaders: debugHeaders, sentBody: bodyObj };
+}
+
+/* =========================================================
+   SYNCHRONISATION AVEC GET /models DU WORKER (GOOGLE UNIQUEMENT)
+========================================================= */
+function isGoogleModelId(id) {
+  const lower = String(id || '').toLowerCase();
+  if (lower.includes('/')) return false;
+  return /^(models\/)?(gemini|gemma|veo|lyria|imagen|antigravity|genie|deep-research|computer-use)/.test(lower);
+}
+
+function classifyGoogleModel(id) {
+  const lower = id.toLowerCase();
+  if (lower.includes('live') || lower.includes('native-audio')) return 'live';
+  if (lower.includes('embed')) return 'embed';
+  if (lower.includes('lyria') || lower.includes('music')) return 'music';
+  if (lower.includes('veo') || lower.includes('omni') || lower.includes('genie')) return 'video';
+  if (lower.includes('image') || lower.includes('banana') || lower.includes('imagen')) return 'image';
+  if (lower.includes('tts') || lower.includes('transcribe') || lower.includes('audio')) return 'voice';
+  return 'chat';
+}
+
+function extractGoogleModelsFromCatalog(data) {
+  let rawList = [];
+  if (Array.isArray(data?.gemini)) rawList = data.gemini;
+  else if (Array.isArray(data?.google)) rawList = data.google;
+  else if (data?.models && Array.isArray(data.models.gemini)) rawList = data.models.gemini;
+  else if (data?.providers && Array.isArray(data.providers.gemini)) rawList = data.providers.gemini;
+  else if (Array.isArray(data?.models)) {
+    rawList = data.models.filter(m => isGoogleModelId(typeof m === 'string' ? m : (m.id || m.name)));
+  } else if (Array.isArray(data)) {
+    rawList = data.filter(m => isGoogleModelId(typeof m === 'string' ? m : (m.id || m.name)));
+  }
+
+  return rawList
+    .map(entry => {
+      const rawId = typeof entry === 'string' ? entry : (entry.id || entry.name || '');
+      return rawId.replace(/^models\//, '').trim();
+    })
+    .filter(Boolean);
+}
+
+$('btnConnect').addEventListener('click', async () => {
+  if (!$('workerPassword').value.trim()) {
+    alert("Saisissez d'abord votre X-App-Secret.");
+    $('workerPassword').focus();
+    return;
+  }
+
+  const btn = $('btnConnect');
+  btn.disabled = true;
+  btn.textContent = 'Connexion...';
+
+  try {
+    const { res, url, sentHeaders } = await callGoogleWorker('/models', { method: 'GET' });
+    const data = await res.json().catch(() => ({}));
+    logDebug(`GET ${url} (${res.status})`, { headersEnvoyes: sentHeaders, reponse: data });
+
+    if (!res.ok) throw new Error(data?.error?.message || data?.error || `HTTP ${res.status}`);
+
+    const apiIds = extractGoogleModelsFromCatalog(data);
+    if (apiIds.length > 0) {
+      const knownMap = new Map(modelsState.map(m => [m.id, m]));
+      apiIds.forEach(apiId => {
+        const baseMatch = modelsState.find(m => apiId === m.id || apiId.startsWith(m.id + '-'));
+        if (!knownMap.has(apiId)) {
+          const cat = baseMatch ? baseMatch.category : classifyGoogleModel(apiId);
+          knownMap.set(apiId, {
+            id: apiId,
+            label: baseMatch ? `${baseMatch.label} (${apiId})` : apiId,
+            category: cat,
+            rpm: baseMatch ? baseMatch.rpm : 15,
+            tpm: baseMatch ? baseMatch.tpm : '250K',
+            rpd: baseMatch ? baseMatch.rpd : 500,
+            initialUsed: 0,
+            note: baseMatch ? baseMatch.note : `Google • Catalogue Worker`,
+            status: baseMatch && baseMatch.rpd === 0 ? 'err' : (cat === 'live' ? 'live' : 'ok'),
+            statusText: baseMatch && baseMatch.rpd === 0 ? 'Quota 0/0' : 'Listé sur Worker'
+          });
+        } else {
+          const item = knownMap.get(apiId);
+          if (item.rpd !== 0) {
+            item.status = item.category === 'live' ? 'live' : 'ok';
+            item.statusText = 'Listé sur Worker';
+          }
+        }
+      });
+      modelsState = Array.from(knownMap.values());
+      renderModelList();
+    } else {
+      const ping = await callGoogleWorker('/proxy/gemini-text', {
+        method: 'POST',
+        trackedModelId: 'gemini-3.5-flash-lite',
+        bodyObj: {
+          __model: 'gemini-3.5-flash-lite',
+          contents: [{ parts: [{ text: 'OK' }] }],
+          generationConfig: { maxOutputTokens: 2 }
+        }
+      });
+      const pingData = await ping.res.json().catch(() => ({}));
+      logDebug(`POST PING ${ping.url} (${ping.res.status})`, pingData);
+      if (!ping.res.ok) throw new Error(pingData?.error?.message || `HTTP ${ping.res.status}`);
+      const m = modelsState.find(x => x.id === 'gemini-3.5-flash-lite');
+      if (m) { m.status = 'ok'; m.statusText = 'Actif (200)'; }
+      renderModelList();
+    }
+  } catch (err) {
+    alert("Échec de connexion au Worker : " + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🔑 Connecter (/models)';
+  }
+});
+
+/* =========================================================
+   RENDU DE LA LISTE DES MODÈLES GOOGLE & SÉLECTION
+========================================================= */
+function renderModelList() {
+  const query = $('searchModel').value.toLowerCase().trim();
+  const listEl = $('modelList');
+  listEl.innerHTML = '';
+
+  const filtered = modelsState.filter(m => {
+    const matchText = m.id.toLowerCase().includes(query) || (m.label && m.label.toLowerCase().includes(query));
+    if (!matchText) return false;
+    if (currentFilter === 'all') return true;
+    if (currentFilter === 'active') return m.rpd !== 0;
+    if (currentFilter === 'zero') return m.rpd === 0;
+    return m.category === currentFilter;
+  });
+
+  if (!filtered.length) {
+    listEl.innerHTML = `<div style="padding:14px; color:var(--text-muted); font-size:0.82rem;">Aucun modèle Google dans ce filtre.</div>`;
+    return;
+  }
+
+  const catLabels = {
+    chat: 'Texte',
+    voice: 'TTS/Audio',
+    live: 'Live WS',
+    image: 'Image',
+    video: 'Vidéo',
+    music: 'Musique',
+    embed: 'Embed'
+  };
+
+  filtered.forEach(m => {
+    const item = document.createElement('div');
+    item.className = 'model-item'
+      + (selectedModel && selectedModel.id === m.id ? ' selected' : '')
+      + (m.category === 'live' ? ' live-card' : '')
+      + (m.rpd === 0 ? ' zero-quota' : '');
+
+    const used = getModelUsedToday(m.id);
+    let pct = 0;
+    let barClass = '';
+    if (m.rpd === -1) {
+      pct = 100;
+      barClass = 'live';
+    } else if (m.rpd > 0) {
+      pct = Math.min(100, Math.round((used / m.rpd) * 100));
+      if (pct >= 90) barClass = 'err';
+      else if (pct >= 50 || m.rpd <= 20) barClass = 'warn';
+    } else if (m.rpd === 0) {
+      pct = 100;
+      barClass = 'err';
+    }
+
+    const rpdBadge = m.rpd === 0
+      ? '0/0'
+      : (m.rpd === -1 ? '∞ RPD' : `${used}/${m.rpd} RPD`);
+    const rpmBadge = m.rpm === -1 ? '∞ RPM' : `${m.rpm} RPM`;
+
+    item.innerHTML = `
+      <div class="model-top">
+        <span class="model-id">${m.id}</span>
+        <span class="pill ${m.category}">${catLabels[m.category] || m.category}</span>
+      </div>
+      <div class="model-meta">
+        <span><span class="status-dot ${m.status}"></span>${m.statusText}</span>
+        <span>${rpmBadge} • ${rpdBadge}</span>
+      </div>
+      <div class="quota-bar-mini"><div class="quota-bar-fill ${barClass}" style="width:${pct}%"></div></div>
+    `;
+    item.onclick = () => selectModel(m);
+    listEl.appendChild(item);
+  });
+}
+
+function selectModel(model) {
+  selectedModel = model;
+  $('activeModelName').textContent = model.id;
+  $('activeModelDesc').textContent = model.note || `${formatQuotaLabel(model)} — Route : ${getGoogleEndpointForModel(model)}`;
+  updateWirePreview();
+  updateQuotaDisplay();
+  renderModelList();
+
+  if (model.category === 'live') {
+    const sel = $('liveModelSelect');
+    if (![...sel.options].some(o => o.value === model.id)) {
+      const opt = document.createElement('option');
+      opt.value = model.id;
+      opt.textContent = `${model.id} (API Live)`;
+      sel.appendChild(opt);
+    }
+    sel.value = model.id;
+    // Modalité automatique : TEXT pour translate/transcribe, AUDIO pour dialogue vocal
+    $('liveModality').value = (model.id.includes('translate') || model.id.includes('transcribe')) ? 'TEXT' : 'AUDIO';
+    switchMode('live');
+  } else if (model.category === 'voice') {
+    if (TTS_ROTATION_POOL.includes(model.id)) $('ttsModelSelect').value = model.id;
+    switchMode('voice');
+  } else if (model.category === 'music') {
+    switchMode('music');
+  } else if (model.category === 'image') {
+    switchMode('image');
+  } else if (model.category === 'video') {
+    switchMode('video');
+  } else {
+    switchMode('chat');
+  }
+}
+
+function switchMode(mode) {
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.mode === mode);
+  });
+  document.querySelectorAll('.mode-panel').forEach(panel => {
+    panel.classList.toggle('active', panel.id === `panel-${mode}`);
+  });
+  if (mode === '3d') initThreeScene();
+}
+
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => switchMode(btn.dataset.mode));
+});
+
+document.querySelectorAll('.filter-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    currentFilter = tab.dataset.filter;
+    renderModelList();
+  });
+});
+
+$('searchModel').addEventListener('input', renderModelList);
+
+/* =========================================================
+   STUDIO API LIVE — WEBSOCKET BIDIGENERATECONTENT (PCM 16k/24k)
+========================================================= */
+let liveWs = null;
+let liveSetupDone = false;
+let liveMicStream = null;
+let liveCaptureCtx = null;
+let liveProcessor = null;
+let livePlaybackCtx = null;
+let liveNextPlayTime = 0;
+let liveActiveSources = [];
+let currentLiveAiBubble = null;
+
+$('liveModelSelect').addEventListener('change', e => {
+  const m = modelsState.find(x => x.id === e.target.value);
+  if (m && selectedModel.id !== m.id) selectModel(m);
+});
+
+function appendLiveLog(role, text) {
+  const box = $('liveLogBox');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  div.textContent = text;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+  return div;
+}
+
+$('btnClearLive').addEventListener('click', () => {
+  $('liveLogBox').innerHTML = '';
+  currentLiveAiBubble = null;
+});
+
+function setLiveUiState({ connected = false, streaming = false, statusText = 'Déconnecté' }) {
+  const led = $('liveLed');
+  led.className = 'live-pulse-dot' + (streaming ? ' streaming' : (connected ? ' connected' : ''));
+  $('liveConnState').textContent = statusText;
+  $('btnLiveConnect').disabled = connected;
+  $('btnLiveDisconnect').disabled = !connected;
+  $('btnLiveMic').disabled = !connected;
+  $('btnLiveInterrupt').disabled = !connected;
+  $('liveTextInput').disabled = !connected;
+  $('btnLiveSendText').disabled = !connected;
+}
+
+function buildLiveWebSocketUrl() {
+  const transport = $('liveTransport').value;
+  if (transport === 'direct') {
+    const key = $('liveDirectKey').value.trim();
+    if (!key) throw new Error("Renseigne une clé API Google AI Studio (AIza...) pour le mode Direct.");
+    return `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${encodeURIComponent(key)}`;
+  }
+
+  const base = $('workerUrl').value.trim().replace(/\/+$/, '').replace(/^http/i, 'ws');
+  const path = $('liveWorkerPath').value.trim() || '/proxy/gemini-live';
+  const secret = $('workerPassword').value.trim();
+  if (!secret) throw new Error("Renseigne ton X-App-Secret en haut avant d'ouvrir la session Live.");
+  const sep = path.includes('?') ? '&' : '?';
+  return `${base}${path}${sep}secret=${encodeURIComponent(secret)}`;
+}
+
+/* Lecture audio PCM 24kHz reçue du serveur Gemini Live */
+function stopAllLivePlayback() {
+  liveActiveSources.forEach(src => {
+    try { src.stop(); } catch (_) {}
+  });
+  liveActiveSources = [];
+  if (livePlaybackCtx) {
+    liveNextPlayTime = livePlaybackCtx.currentTime;
+  }
+}
+
+function enqueueLivePcmAudio(base64Pcm, sampleRate = 24000) {
+  if (!livePlaybackCtx) {
+    livePlaybackCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate });
+  }
+  if (livePlaybackCtx.state === 'suspended') {
+    livePlaybackCtx.resume();
+  }
+
+  const binary = atob(base64Pcm);
+  const byteLen = binary.length;
+  const sampleCount = Math.floor(byteLen / 2);
+  if (sampleCount === 0) return;
+
+  const bytes = new Uint8Array(byteLen);
+  for (let i = 0; i < byteLen; i++) bytes[i] = binary.charCodeAt(i);
+
+  const int16 = new Int16Array(bytes.buffer);
+  const float32 = new Float32Array(sampleCount);
+  for (let i = 0; i < sampleCount; i++) {
+    float32[i] = int16[i] / 32768;
+  }
+
+  const audioBuffer = livePlaybackCtx.createBuffer(1, sampleCount, sampleRate);
+  audioBuffer.getChannelData(0).set(float32);
+
+  const source = livePlaybackCtx.createBufferSource();
+  source.buffer = audioBuffer;
+  source.connect(livePlaybackCtx.destination);
+
+  const now = livePlaybackCtx.currentTime;
+  if (liveNextPlayTime < now) liveNextPlayTime = now;
+  source.start(liveNextPlayTime);
+  liveNextPlayTime += audioBuffer.duration;
+
+  liveActiveSources.push(source);
+  source.onended = () => {
+    liveActiveSources = liveActiveSources.filter(s => s !== source);
+  };
+}
+
+async function handleLiveServerMessage(rawData) {
+  let textData = '';
+  if (typeof rawData === 'string') {
+    textData = rawData;
+  } else if (rawData instanceof Blob) {
+    textData = await rawData.text();
+  } else if (rawData instanceof ArrayBuffer) {
+    textData = new TextDecoder().decode(rawData);
+  }
+
+  let msg;
+  try {
+    msg = JSON.parse(textData);
+  } catch (_) {
+    logDebug('WS RAW FRAME', textData.slice(0, 300));
+    return;
+  }
+
+  if (msg.setupComplete || msg.setup_complete) {
+    liveSetupDone = true;
+    setLiveUiState({ connected: true, streaming: false, statusText: `Connecté (${$('liveModelSelect').value})` });
+    setAuthStatus('live', '⚡ Session Live active');
+    appendLiveLog('sys', `✅ Handshake Live établi avec models/${$('liveModelSelect').value}`);
+    logDebug('WS SETUP COMPLETE', msg);
+    return;
+  }
+
+  if (msg.error) {
+    logDebug('WS ERROR PAYLOAD', msg.error);
+    appendLiveLog('sys', `❌ Erreur serveur Live : ${msg.error.message || JSON.stringify(msg.error)}`);
+    return;
+  }
+
+  const sc = msg.serverContent || msg.server_content;
+  if (!sc) return;
+
+  if (sc.interrupted) {
+    stopAllLivePlayback();
+    currentLiveAiBubble = null;
+    appendLiveLog('sys', '⏹ Interruption détectée (barge-in)');
+    return;
+  }
+
+  const inputTrans = sc.inputTranscription?.text || sc.input_transcription?.text;
+  if (inputTrans) {
+    appendLiveLog('user', `🎙️ ${inputTrans}`);
+  }
+
+  const outputTrans = sc.outputTranscription?.text || sc.output_transcription?.text;
+  if (outputTrans) {
+    if (!currentLiveAiBubble) currentLiveAiBubble = appendLiveLog('live-ai', '');
+    currentLiveAiBubble.textContent += outputTrans;
+    $('liveLogBox').scrollTop = $('liveLogBox').scrollHeight;
+  }
+
+  const parts = sc.modelTurn?.parts || sc.model_turn?.parts || [];
+  for (const p of parts) {
+    if (p.text) {
+      if (!currentLiveAiBubble) currentLiveAiBubble = appendLiveLog('live-ai', '');
+      currentLiveAiBubble.textContent += p.text;
+      $('liveLogBox').scrollTop = $('liveLogBox').scrollHeight;
+    }
+    const inline = p.inlineData || p.inline_data;
+    if (inline && inline.data) {
+      const mime = inline.mimeType || inline.mime_type || 'audio/pcm;rate=24000';
+      if (mime.startsWith('audio/pcm')) {
+        const rateMatch = mime.match(/rate=(\d+)/);
+        const rate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+        enqueueLivePcmAudio(inline.data, rate);
+      }
+    }
+  }
+
+  if (sc.turnComplete || sc.turn_complete) {
+    currentLiveAiBubble = null;
+  }
+}
+
+$('btnLiveConnect').addEventListener('click', () => {
+  if (liveWs && liveWs.readyState === WebSocket.OPEN) return;
+
+  let wsUrl;
+  try {
+    wsUrl = buildLiveWebSocketUrl();
+  } catch (e) {
+    alert(e.message);
+    return;
+  }
+
+  const modelId = $('liveModelSelect').value;
+  const modality = $('liveModality').value;
+  const voiceName = $('liveVoice').value;
+  const sysText = $('liveSysPrompt').value.trim();
+
+  setLiveUiState({ connected: false, statusText: 'Connexion WebSocket...' });
+  logDebug('WS CONNECT', { url: wsUrl.replace(/(secret|key)=[^&]+/g, '$1=***'), model: modelId, modality });
+
+  liveSetupDone = false;
+  liveWs = new WebSocket(wsUrl);
+
+  liveWs.onopen = () => {
+    setLiveUiState({ connected: true, statusText: 'Envoi du setup...' });
+    const setupPayload = {
+      setup: {
+        model: `models/${modelId}`,
+        generationConfig: {
+          responseModalities: [modality],
+          ...(modality === 'AUDIO' ? {
+            speechConfig: {
+              voiceConfig: { prebuiltVoiceConfig: { voiceName } }
+            }
+          } : {})
+        },
+        ...(modality === 'AUDIO' ? {
+          outputAudioTranscription: {},
+          inputAudioTranscription: {}
+        } : {}),
+        ...(sysText ? {
+          systemInstruction: { parts: [{ text: sysText }] }
+        } : {})
+      }
+    };
+    liveWs.send(JSON.stringify(setupPayload));
+    logDebug('WS SEND SETUP', setupPayload);
+  };
+
+  liveWs.onmessage = ev => handleLiveServerMessage(ev.data);
+
+  liveWs.onerror = () => {
+    logDebug('WS ERROR', 'Échec de connexion WebSocket. Vérifie que la route /proxy/gemini-live est déployée sur ton Worker ou utilise le mode Direct.');
+    appendLiveLog('sys', '🚫 Erreur WebSocket (vérifie la route /proxy/gemini-live sur ton Worker ou passe en mode Direct).');
+  };
+
+  liveWs.onclose = ev => {
+    stopLiveMicrophone();
+    stopAllLivePlayback();
+    liveSetupDone = false;
+    setLiveUiState({ connected: false, statusText: `Fermé (code ${ev.code})` });
+    setAuthStatus('', '🔒 Session Live fermée');
+    appendLiveLog('sys', `🔌 Session WebSocket fermée (code ${ev.code}${ev.reason ? ' : ' + ev.reason : ''}).`);
+    liveWs = null;
+  };
+});
+
+$('btnLiveDisconnect').addEventListener('click', () => {
+  stopLiveMicrophone();
+  stopAllLivePlayback();
+  if (liveWs) liveWs.close(1000, 'Fermeture utilisateur');
+});
+
+$('btnLiveInterrupt').addEventListener('click', () => {
+  stopAllLivePlayback();
+  currentLiveAiBubble = null;
+  appendLiveLog('sys', '⏹ Lecture audio interrompue localement.');
+});
+
+/* Capture micro -> Rééchantillonnage 16kHz -> Int16 PCM Base64 -> WebSocket */
+function downsampleTo16kPcmBase64(float32Buffer, inputSampleRate) {
+  const targetRate = 16000;
+  const ratio = inputSampleRate / targetRate;
+  const newLength = Math.round(float32Buffer.length / ratio);
+  const int16 = new Int16Array(newLength);
+
+  for (let i = 0; i < newLength; i++) {
+    const pos = i * ratio;
+    const idx = Math.floor(pos);
+    const frac = pos - idx;
+    const s0 = float32Buffer[idx] || 0;
+    const s1 = float32Buffer[idx + 1] !== undefined ? float32Buffer[idx + 1] : s0;
+    const sample = Math.max(-1, Math.min(1, s0 + frac * (s1 - s0)));
+    int16[i] = sample < 0 ? sample * 0x8000 : sample * 0x7FFF;
+  }
+
+  const bytes = new Uint8Array(int16.buffer);
+  let binary = '';
+  for (let i = 0; i < bytes.byteLength; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
+function stopLiveMicrophone() {
+  if (liveProcessor) {
+    try { liveProcessor.disconnect(); } catch (_) {}
+    liveProcessor = null;
+  }
+  if (liveCaptureCtx) {
+    try { liveCaptureCtx.close(); } catch (_) {}
+    liveCaptureCtx = null;
+  }
+  if (liveMicStream) {
+    liveMicStream.getTracks().forEach(t => t.stop());
+    liveMicStream = null;
+  }
+  $('liveVuFill').style.width = '0%';
+  $('btnLiveMic').textContent = '🎙️ Activer Micro (PCM 16kHz)';
+  if (liveWs && liveWs.readyState === WebSocket.OPEN) {
+    setLiveUiState({ connected: true, streaming: false, statusText: `Connecté (${$('liveModelSelect').value})` });
+  }
+}
+
+$('btnLiveMic').addEventListener('click', async () => {
+  if (liveMicStream) {
+    stopLiveMicrophone();
+    appendLiveLog('sys', '🎙️ Micro coupé.');
+    return;
+  }
+  if (!liveWs || liveWs.readyState !== WebSocket.OPEN) {
+    alert("Ouvre d'abord une session WebSocket Live.");
+    return;
+  }
+
+  try {
+    liveMicStream = await navigator.mediaDevices.getUserMedia({
+      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true }
+    });
+    liveCaptureCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const source = liveCaptureCtx.createMediaStreamSource(liveMicStream);
+    liveProcessor = liveCaptureCtx.createScriptProcessor(4096, 1, 1);
+
+    liveProcessor.onaudioprocess = ev => {
+      if (!liveWs || liveWs.readyState !== WebSocket.OPEN) return;
+      const input = ev.inputBuffer.getChannelData(0);
+
+      // Calcul niveau VU
+      let sum = 0;
+      for (let i = 0; i < input.length; i++) sum += input[i] * input[i];
+      const rms = Math.sqrt(sum / input.length);
+      $('liveVuFill').style.width = Math.min(100, Math.round(rms * 420)) + '%';
+
+      const base64Pcm = downsampleTo16kPcmBase64(input, liveCaptureCtx.sampleRate);
+      liveWs.send(JSON.stringify({
+        realtimeInput: {
+          mediaChunks: [{
+            mimeType: 'audio/pcm;rate=16000',
+            data: base64Pcm
+          }]
+        }
+      }));
+    };
+
+    source.connect(liveProcessor);
+    liveProcessor.connect(liveCaptureCtx.destination);
+    $('btnLiveMic').textContent = '⏹ Couper Micro';
+    setLiveUiState({ connected: true, streaming: true, statusText: `Streaming audio (${$('liveModelSelect').value})` });
+    appendLiveLog('sys', '🎙️ Streaming PCM 16kHz actif — parlez maintenant.');
+  } catch (err) {
+    alert("Erreur accès microphone : " + err.message);
+  }
+});
+
+function sendLiveTextTurn() {
+  const txt = $('liveTextInput').value.trim();
+  if (!txt || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
+
+  appendLiveLog('user', txt);
+  $('liveTextInput').value = '';
+  currentLiveAiBubble = null;
+
+  const payload = {
+    clientContent: {
+      turns: [{ role: 'user', parts: [{ text: txt }] }],
+      turnComplete: true
+    }
+  };
+  liveWs.send(JSON.stringify(payload));
+  logDebug('WS SEND TEXT', payload);
+}
+
+$('btnLiveSendText').addEventListener('click', sendLiveTextTurn);
+$('liveTextInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendLiveTextTurn();
+  }
+});
+
+/* =========================================================
+   TEST D'UN MODÈLE UNIQUE & SCAN INTELLIGENT (IGNORE LES 0/0)
+========================================================= */
+async function probeSingleModel(m) {
+  if (m.rpd === 0) {
+    m.status = 'err';
+    m.statusText = 'Quota 0/0 (Ignoré)';
+    return;
+  }
+  if (m.category === 'live') {
+    switchMode('live');
+    $('btnLiveConnect').click();
+    return;
+  }
+
+  m.statusText = 'Test...';
+  renderModelList();
+
+  const endpoint = getGoogleEndpointForModel(m);
+  const bodyObj = m.category === 'voice' && m.id.includes('tts')
+    ? {
+        __model: m.id,
+        contents: [{ parts: [{ text: 'Test' }] }],
+        generationConfig: {
+          responseModalities: ['AUDIO'],
+          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } } }
+        }
+      }
+    : {
+        __model: m.id,
+        contents: [{ parts: [{ text: 'OK' }] }],
+        generationConfig: { maxOutputTokens: 2 }
+      };
+
+  const { res, url } = await callGoogleWorker(endpoint, {
+    method: 'POST',
+    bodyObj,
+    trackedModelId: m.id
+  });
+
+  if (res.status === 401 || res.status === 403) {
+    m.status = 'err';
+    m.statusText = 'Secret refusé';
+    throw new Error('AUTH_FAILED');
+  } else if (res.ok) {
+    m.status = 'ok';
+    m.statusText = 'Actif (200)';
+  } else if (res.status === 429) {
+    m.status = 'warn';
+    m.statusText = 'Limite 429';
+  } else {
+    const errData = await res.json().catch(() => ({}));
+    const msg = errData?.error?.message || errData?.error || `HTTP ${res.status}`;
+    logDebug(`PROBE ${m.id} (${res.status})`, { url, msg });
+    m.status = 'err';
+    m.statusText = `Indispo (${res.status})`;
+  }
+}
+
+$('btnTestSingle').addEventListener('click', async () => {
+  if (selectedModel.category === 'live') {
+    switchMode('live');
+    $('btnLiveConnect').click();
+    return;
+  }
+  if (!$('workerPassword').value.trim()) {
+    alert("Saisissez d'abord votre X-App-Secret.");
+    $('workerPassword').focus();
+    return;
+  }
+  const btn = $('btnTestSingle');
+  btn.disabled = true;
+  try {
+    await probeSingleModel(selectedModel);
+    renderModelList();
+  } catch (e) {
+    alert("Échec du test : " + e.message);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$('btnScanActive').addEventListener('click', async () => {
+  if (!$('workerPassword').value.trim()) {
+    alert("Saisissez d'abord votre X-App-Secret.");
+    $('workerPassword').focus();
+    return;
+  }
+
+  const candidates = modelsState.filter(m => m.category === 'chat' && m.rpd > 0);
+  const okConfirm = confirm(
+    `Ce scan va envoyer 1 requête minimale sur chacun des ${candidates.length} modèles REST texte ayant un quota > 0 (en ignorant les 0/0, les modèles Live WS et les quotas TTS).\n\nContinuer ?`
+  );
+  if (!okConfirm) return;
+
+  const btn = $('btnScanActive');
+  btn.disabled = true;
+  btn.textContent = '🧪 Scan en cours...';
+
+  for (const m of candidates) {
+    try {
+      await probeSingleModel(m);
+      renderModelList();
+      await new Promise(r => setTimeout(r, 1100));
+    } catch (e) {
+      renderModelList();
+      break;
+    }
+  }
+
+  btn.disabled = false;
+  btn.textContent = '🧪 Tester modèles actifs';
+});
+
+/* =========================================================
+   UTILITAIRES FICHIERS & AUDIO PCM -> WAV
+========================================================= */
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const base64 = reader.result.split(',')[1];
+      resolve({ mimeType: file.type || 'application/octet-stream', data: base64 });
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function pcmBase64ToWavUrl(base64Pcm, sampleRate = 24000) {
+  const binary = atob(base64Pcm);
+  const pcmLen = binary.length;
+  const buffer = new ArrayBuffer(44 + pcmLen);
+  const view = new DataView(buffer);
+
+  const writeStr = (offset, str) => {
+    for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+  };
+
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + pcmLen, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, pcmLen, true);
+
+  const bytes = new Uint8Array(buffer, 44);
+  for (let i = 0; i < pcmLen; i++) bytes[i] = binary.charCodeAt(i);
+
+  return URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
+}
+
+/* =========================================================
+   1. CHAT REST & MULTIMODAL
+========================================================= */
+$('chatFile').addEventListener('change', e => {
+  const file = e.target.files[0];
+  $('chatFileName').textContent = file ? `${file.name} (${Math.round(file.size / 1024)} Ko)` : 'Aucun fichier joint';
+});
+
+$('btnClearChat').addEventListener('click', () => {
+  chatHistory = [];
+  $('chatBox').innerHTML = '';
+});
+
+function appendMessage(role, htmlContent, meta = '') {
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  div.innerHTML = htmlContent + (meta ? `<div class="msg-meta">${meta}</div>` : '');
+  $('chatBox').appendChild(div);
+  $('chatBox').scrollTop = $('chatBox').scrollHeight;
+}
+
+async function sendChat() {
+  const text = $('chatInput').value.trim();
+  const fileInput = $('chatFile');
+  if (!text && !fileInput.files.length) return;
+
+  if (selectedModel.category === 'live') {
+    switchMode('live');
+    $('liveTextInput').value = text;
+    $('chatInput').value = '';
+    return;
+  }
+
+  const userParts = [];
+  if (text) userParts.push({ text });
+
+  let attachmentLabel = '';
+  if (fileInput.files.length) {
+    const f = fileInput.files[0];
+    const inlineData = await fileToBase64(f);
+    userParts.push({ inlineData });
+    attachmentLabel = ` [📎 ${f.name}]`;
+    fileInput.value = '';
+    $('chatFileName').textContent = 'Aucun fichier joint';
+  }
+
+  appendMessage('user', (text ? text.replace(/</g, '&lt;') : '') + attachmentLabel);
+  $('chatInput').value = '';
+  chatHistory.push({ role: 'user', parts: userParts });
+
+  const btn = $('btnSendChat');
+  btn.disabled = true;
+  const t0 = performance.now();
+
+  try {
+    const endpoint = getGoogleEndpointForModel(selectedModel);
+    const bodyObj = {
+      __model: selectedModel.id,
+      contents: chatHistory,
+      generationConfig: {
+        temperature: parseFloat($('chatTemp').value) || 0.7,
+        ...(selectedModel.category === 'image' ? { responseModalities: ['TEXT', 'IMAGE'] } : {})
+      }
+    };
+    const sys = $('systemPrompt').value.trim();
+    if (sys) bodyObj.systemInstruction = { parts: [{ text: sys }] };
+
+    const { res, url, sentHeaders } = await callGoogleWorker(endpoint, {
+      method: 'POST',
+      bodyObj,
+      trackedModelId: selectedModel.id
+    });
+    const data = await res.json();
+    logDebug(`POST ${url} (${res.status})`, { headersEnvoyes: sentHeaders, reponse: data });
+
+    if (!res.ok) {
+      if (res.status === 429 && selectedModel.id !== 'gemini-3.5-flash-lite') {
+        throw new Error(`Quota 429 atteint sur ${selectedModel.id}. Clique sur "gemini-3.5-flash-lite" (500 RPD) à gauche pour continuer.`);
+      }
+      throw new Error(data?.error?.message || data?.error || `HTTP ${res.status}`);
+    }
+
+    const parts = data.candidates?.[0]?.content?.parts || [];
+    let replyText = '';
+    let extraMediaHtml = '';
+
+    parts.forEach(p => {
+      if (p.text) replyText += p.text;
+      if (p.inlineData) {
+        const src = `data:${p.inlineData.mimeType};base64,${p.inlineData.data}`;
+        if (p.inlineData.mimeType.startsWith('image/')) {
+          extraMediaHtml += `<br><img src="${src}" style="max-width:320px; border-radius:8px; margin-top:8px;" />`;
+        } else if (p.inlineData.mimeType.startsWith('audio/')) {
+          const wavUrl = p.inlineData.mimeType.includes('L16') ? pcmBase64ToWavUrl(p.inlineData.data) : src;
+          extraMediaHtml += `<br><audio controls src="${wavUrl}" style="margin-top:8px;"></audio>`;
+        }
+      }
+    });
+
+    chatHistory.push({ role: 'model', parts: [{ text: replyText || '(média)' }] });
+    const elapsed = ((performance.now() - t0) / 1000).toFixed(2);
+    const tokens = data.usageMetadata?.totalTokenCount ? ` • ${data.usageMetadata.totalTokenCount} tok` : '';
+    const rpdInfo = selectedModel.rpd > 0 ? ` • ${getModelUsedToday(selectedModel.id)}/${selectedModel.rpd} RPD` : '';
+    const rendered = (window.marked ? marked.parse(replyText) : replyText) + extraMediaHtml;
+    appendMessage('ai', rendered, `${selectedModel.id} • ${elapsed}s${tokens}${rpdInfo}`);
+  } catch (err) {
+    appendMessage('ai', `<span style="color:var(--err);">Erreur : ${err.message}</span>`);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+$('btnSendChat').addEventListener('click', sendChat);
+$('chatInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendChat();
+  }
+});
+
+/* =========================================================
+   3. VOIX & SYNTHÈSE VOCALE TTS REST (ROTATION 40 RPD)
+========================================================= */
+let mediaRecorder = null;
+let audioChunks = [];
+
+$('btnRecordVoice').addEventListener('click', async () => {
+  const btn = $('btnRecordVoice');
+  const status = $('voiceStatus');
+
+  if (mediaRecorder && mediaRecorder.state === 'recording') {
+    mediaRecorder.stop();
+    btn.classList.remove('recording');
+    status.textContent = 'Envoi de l’audio sur /proxy/gemini-text...';
+    return;
+  }
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    audioChunks = [];
+    mediaRecorder = new MediaRecorder(stream);
+    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+
+    mediaRecorder.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+      const inlineData = await fileToBase64(blob);
+      const targetModel = (selectedModel.category === 'chat' && selectedModel.rpd > 0)
+        ? selectedModel.id
+        : 'gemini-3.5-flash-lite';
+
+      try {
+        const { res, url } = await callGoogleWorker('/proxy/gemini-text', {
+          method: 'POST',
+          trackedModelId: targetModel,
+          bodyObj: {
+            __model: targetModel,
+            contents: [{
+              parts: [
+                { text: "Écoute cet enregistrement vocal et réponds-y de manière naturelle et concise en français." },
+                { inlineData }
+              ]
+            }]
+          }
+        });
+        const data = await res.json();
+        logDebug(`VOICE POST ${url} (${res.status})`, data);
+        if (!res.ok) throw new Error(data?.error?.message || data?.error || `HTTP ${res.status}`);
+
+        const reply = data.candidates?.[0]?.content?.parts?.map(p => p.text).join('') || 'Aucune réponse texte.';
+        $('voiceTranscript').innerHTML = `<strong>Réponse (${targetModel}) :</strong><br>${reply}`;
+        status.textContent = 'Lecture vocale en cours...';
+
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(reply);
+          utter.lang = 'fr-FR';
+          utter.onend = () => { status.textContent = 'Cliquez pour parler'; };
+          window.speechSynthesis.speak(utter);
+        } else {
+          status.textContent = 'Cliquez pour parler';
+        }
+      } catch (err) {
+        status.textContent = 'Erreur';
+        $('voiceTranscript').innerHTML = `<span style="color:var(--err);">${err.message}</span>`;
+      }
+    };
+
+    mediaRecorder.start();
+    btn.classList.add('recording');
+    status.textContent = 'Enregistrement... Cliquez pour arrêter';
+  } catch (err) {
+    alert("Accès au microphone refusé ou indisponible : " + err.message);
+  }
+});
+
+function pickAvailableTtsModel(preferredId) {
+  if (!$('ttsAutoRotate').checked) return preferredId;
+  if (getModelUsedToday(preferredId) < 10) return preferredId;
+  const next = TTS_ROTATION_POOL.find(id => getModelUsedToday(id) < 10);
+  if (next) {
+    $('ttsModelSelect').value = next;
+    return next;
+  }
+  return preferredId;
+}
+
+$('btnGenerateTts').addEventListener('click', async () => {
+  const text = $('ttsInput').value.trim();
+  if (!text) return;
+  const btn = $('btnGenerateTts');
+  const box = $('ttsPlayerBox');
+  btn.disabled = true;
+
+  const ttsModel = pickAvailableTtsModel($('ttsModelSelect').value);
+  box.innerHTML = `<span style="font-size:0.8rem; color:var(--text-muted);">Génération audio via <code>${ttsModel}</code> (${getModelUsedToday(ttsModel) + 1}/10 RPD)...</span>`;
+
+  try {
+    const { res, url } = await callGoogleWorker('/proxy/gemini-text', {
+      method: 'POST',
+      trackedModelId: ttsModel,
+      bodyObj: {
+        __model: ttsModel,
+        contents: [{ parts: [{ text }] }],
+        generationConfig: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: { prebuiltVoiceConfig: { voiceName: $('ttsVoice').value } }
+          }
+        }
+      }
+    });
+    const data = await res.json();
+    logDebug(`TTS POST ${url} (${res.status})`, data);
+    if (!res.ok) throw new Error(data?.error?.message || data?.error || `HTTP ${res.status}`);
+
+    const audioPart = data.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+    if (!audioPart) throw new Error("Aucune donnée audio renvoyée par ce modèle.");
+
+    const mime = audioPart.inlineData.mimeType || '';
+    const audioUrl = mime.includes('L16') || mime.includes('pcm')
+      ? pcmBase64ToWavUrl(audioPart.inlineData.data, 24000)
+      : `data:${mime};base64,${audioPart.inlineData.data}`;
+
+    box.innerHTML = `
+      <audio controls autoplay src="${audioUrl}" style="width:100%;"></audio>
+      <div style="margin-top:6px; font-size:0.78rem; color:var(--text-muted);">
+        Généré avec <code>${ttsModel}</code> (${getModelUsedToday(ttsModel)}/10 RPD) •
+        <a href="${audioUrl}" download="${ttsModel}.wav" style="color:var(--accent);">⬇ Télécharger WAV</a>
+      </div>
+    `;
+  } catch (err) {
+    box.innerHTML = `<span style="color:var(--err); font-size:0.82rem;">Erreur TTS (${ttsModel}) : ${err.message}</span>`;
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+/* =========================================================
+   4. STUDIO MUSIQUE (LYRIA REALTIME — 1 500 RPD)
+========================================================= */
+$('btnGenMusic').addEventListener('click', async () => {
+  const prompt = $('musicPrompt').value.trim();
+  if (!prompt) return;
+  const btn = $('btnGenMusic');
+  const out = $('musicOutput');
+  btn.disabled = true;
+
+  const musicModel = (selectedModel.category === 'music' && selectedModel.rpd > 0)
+    ? selectedModel.id
+    : 'lyria-realtime';
+  const style = $('musicStyle').value.trim();
+  const fullPrompt = style ? `${prompt} — Style: ${style}` : prompt;
+  out.innerHTML = `<span style="color:var(--accent);">Composition musicale via ${musicModel} (/proxy/gemini-text)...</span>`;
+
+  try {
+    const { res, url } = await callGoogleWorker('/proxy/gemini-text', {
+      method: 'POST',
+      trackedModelId: musicModel,
+      bodyObj: {
+        __model: musicModel,
+        contents: [{ parts: [{ text: fullPrompt }] }],
+        generationConfig: { responseModalities: ['AUDIO'] }
+      }
+    });
+    const data = await res.json();
+    logDebug(`MUSIC POST ${url} (${res.status})`, data);
+    if (!res.ok) throw new Error(data?.error?.message || data?.error || `HTTP ${res.status}`);
+
+    const audioPart = data.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+    if (!audioPart) throw new Error("Aucun flux audio retourné par Lyria.");
+
+    const mime = audioPart.inlineData.mimeType || 'audio/wav';
+    const audioUrl = mime.includes('L16') || mime.includes('pcm')
+      ? pcmBase64ToWavUrl(audioPart.inlineData.data, 44100)
+      : `data:${mime};base64,${audioPart.inlineData.data}`;
+
+    out.innerHTML = `
+      <audio controls autoplay src="${audioUrl}" style="width:100%; max-width:500px;"></audio>
+      <a href="${audioUrl}" download="lyria-realtime.wav" style="color:var(--accent);">⬇ Télécharger la piste audio</a>
+    `;
+  } catch (err) {
+    out.innerHTML = `<span style="color:var(--err);">Erreur Musique (${musicModel}) : ${err.message}</span>`;
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+/* =========================================================
+   5. STUDIO 3D PROCÉDURAL (POST /proxy/gemini-text)
+========================================================= */
+let threeScene, threeCamera, threeRenderer, threeControls, generatedGroup;
+
+function initThreeScene() {
+  const container = $('threeContainer');
+  if (threeRenderer) return;
+
+  threeScene = new THREE.Scene();
+  threeScene.background = new THREE.Color(0x070b14);
+
+  const w = container.clientWidth || 700;
+  const h = container.clientHeight || 390;
+  threeCamera = new THREE.PerspectiveCamera(45, w / h, 0.1, 100);
+  threeCamera.position.set(3.5, 2.8, 4.5);
+
+  threeRenderer = new THREE.WebGLRenderer({ antialias: true });
+  threeRenderer.setSize(w, h);
+  threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  container.appendChild(threeRenderer.domElement);
+
+  if (THREE.OrbitControls) {
+    threeControls = new THREE.OrbitControls(threeCamera, threeRenderer.domElement);
+    threeControls.enableDamping = true;
+  }
+
+  const ambient = new THREE.AmbientLight(0xffffff, 0.55);
+  const dirLight = new THREE.DirectionalLight(0xfff5e4, 1.2);
+  dirLight.position.set(5, 8, 5);
+  const rimLight = new THREE.PointLight(0x38bdf8, 0.9, 20);
+  rimLight.position.set(-4, 3, -4);
+  threeScene.add(ambient, dirLight, rimLight);
+
+  const grid = new THREE.GridHelper(10, 20, 0x1e293b, 0x111827);
+  threeScene.add(grid);
+
+  generatedGroup = new THREE.Group();
+  const defaultMesh = new THREE.Mesh(
+    new THREE.TorusKnotGeometry(0.9, 0.28, 128, 24),
+    new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.7, roughness: 0.25 })
+  );
+  defaultMesh.position.y = 1.3;
+  generatedGroup.add(defaultMesh);
+  threeScene.add(generatedGroup);
+
+  function animate() {
+    requestAnimationFrame(animate);
+    if (generatedGroup) generatedGroup.rotation.y += 0.004;
+    if (threeControls) threeControls.update();
+    threeRenderer.render(threeScene, threeCamera);
+  }
+  animate();
+}
+
+$('btnGen3d').addEventListener('click', async () => {
+  const prompt = $('prompt3d').value.trim();
+  if (!prompt) return;
+  initThreeScene();
+
+  const btn = $('btnGen3d');
+  btn.disabled = true;
+  btn.textContent = 'Génération 3D...';
+
+  const codeModel = (selectedModel.category === 'chat' && selectedModel.rpd > 0)
+    ? selectedModel.id
+    : 'gemini-3.5-flash-lite';
+  const sysInstruction = `Tu es un expert Three.js. Génère UNIQUEMENT du code JavaScript pur (sans balises markdown \`\`\`, sans HTML) qui construit un objet 3D procédural détaillé dans la variable existante "group" (une instance de THREE.Group déjà ajoutée à la scène). Utilise THREE.MeshStandardMaterial avec des couleurs, metalness et roughness réalistes. Centre l'objet autour de y = 1.2 et garde une échelle d'environ 2 à 3 unités.`;
+
+  try {
+    const { res, url } = await callGoogleWorker('/proxy/gemini-text', {
+      method: 'POST',
+      trackedModelId: codeModel,
+      bodyObj: {
+        __model: codeModel,
+        systemInstruction: { parts: [{ text: sysInstruction }] },
+        contents: [{ parts: [{ text: `Construis en Three.js : ${prompt}` }] }],
+        generationConfig: { temperature: 0.4 }
+      }
+    });
+    const data = await res.json();
+    logDebug(`3D CODE POST ${url} (${res.status})`, data);
+    if (!res.ok) throw new Error(data?.error?.message || data?.error || `HTTP ${res.status}`);
+
+    let code = data.candidates?.[0]?.content?.parts?.map(p => p.text).join('') || '';
+    code = code.replace(/^```(?:javascript|js)?/im, '').replace(/```$/im, '').trim();
+    lastGenerated3dCode = code;
+
+    while (generatedGroup.children.length > 0) {
+      generatedGroup.remove(generatedGroup.children[0]);
+    }
+    const buildFn = new Function('THREE', 'group', code);
+    buildFn(THREE, generatedGroup);
+  } catch (err) {
+    alert("Erreur lors de la génération 3D : " + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Générer la scène 3D';
+  }
+});
+
+$('btnToggleWireframe').addEventListener('click', () => {
+  if (!generatedGroup) return;
+  generatedGroup.traverse(obj => {
+    if (obj.isMesh && obj.material) {
+      obj.material.wireframe = !obj.material.wireframe;
+    }
+  });
+});
+
+$('btnDownload3dCode').addEventListener('click', () => {
+  if (!lastGenerated3dCode) return alert("Générez d'abord une scène 3D.");
+  const blob = new Blob([lastGenerated3dCode], { type: 'application/javascript' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'scene-procedurale-threejs.js';
+  a.click();
+});
+
+/* =========================================================
+   6. STUDIO IMAGE (QUOTA 0/0 - TEST OPTIONNEL)
+========================================================= */
+$('imgRefFile').addEventListener('change', e => {
+  const f = e.target.files[0];
+  $('imgRefName').textContent = f ? f.name : 'Aucune';
+});
+
+$('btnGenImage').addEventListener('click', async () => {
+  const prompt = $('imgPrompt').value.trim();
+  if (!prompt) return;
+  const btn = $('btnGenImage');
+  const out = $('imageOutput');
+  btn.disabled = true;
+  out.innerHTML = '<span style="color:var(--accent);">Envoi sur /proxy/gemini-image...</span>';
+
+  const imgModel = selectedModel.category === 'image' ? selectedModel.id : 'gemini-nano-banana-3';
+  try {
+    const parts = [{ text: `${prompt} (Aspect ratio: ${$('imgAspect').value})` }];
+    if ($('imgRefFile').files.length) {
+      parts.push({ inlineData: await fileToBase64($('imgRefFile').files[0]) });
+    }
+
+    const { res, url } = await callGoogleWorker('/proxy/gemini-image', {
+      method: 'POST',
+      trackedModelId: imgModel,
+      bodyObj: {
+        __model: imgModel,
+        contents: [{ parts }],
+        generationConfig: { responseModalities: ['TEXT', 'IMAGE'] }
+      }
+    });
+    const data = await res.json();
+    logDebug(`IMAGE POST ${url} (${res.status})`, data);
+    if (!res.ok) throw new Error(data?.error?.message || data?.error || `HTTP ${res.status}`);
+
+    const resParts = data.candidates?.[0]?.content?.parts || [];
+    const imgPart = resParts.find(p => p.inlineData && p.inlineData.mimeType.startsWith('image/'));
+    if (!imgPart) {
+      const txt = resParts.map(p => p.text).join(' ');
+      throw new Error(txt || "Aucune image retournée par le modèle.");
+    }
+
+    const src = `data:${imgPart.inlineData.mimeType};base64,${imgPart.inlineData.data}`;
+    out.innerHTML = `
+      <img src="${src}" alt="Image générée" />
+      <a href="${src}" download="gemini-image.png" style="color:var(--accent); font-size:0.84rem;">⬇ Télécharger l'image PNG</a>
+    `;
+  } catch (err) {
+    out.innerHTML = `<span style="color:var(--err);">Erreur Image (${imgModel}) : ${err.message}</span>`;
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+/* =========================================================
+   7. STUDIO VIDÉO (QUOTA 0/0 - TEST OPTIONNEL)
+========================================================= */
+$('btnGenVideo').addEventListener('click', async () => {
+  const prompt = $('vidPrompt').value.trim();
+  if (!prompt) return;
+  const btn = $('btnGenVideo');
+  const out = $('videoOutput');
+  btn.disabled = true;
+
+  const vidModel = selectedModel.category === 'video' ? selectedModel.id : 'gemini-omni-1.2-flash';
+  out.innerHTML = `<span style="color:var(--accent);">Envoi sur /proxy/gemini-text (${vidModel})...</span>`;
+
+  try {
+    const { res, url } = await callGoogleWorker('/proxy/gemini-text', {
+      method: 'POST',
+      trackedModelId: vidModel,
+      bodyObj: {
+        __model: vidModel,
+        contents: [{ parts: [{ text: `${prompt} (Aspect ratio: ${$('vidAspect').value})` }] }],
+        generationConfig: { responseModalities: ['VIDEO', 'TEXT'] }
+      }
+    });
+    const data = await res.json();
+    logDebug(`VIDEO POST ${url} (${res.status})`, data);
+    if (!res.ok) throw new Error(data?.error?.message || data?.error || `HTTP ${res.status}`);
+
+    const vidPart = data.candidates?.[0]?.content?.parts?.find(p => p.inlineData?.mimeType?.startsWith('video/'));
+    if (!vidPart) throw new Error("Aucune piste vidéo retournée dans la réponse.");
+
+    const src = `data:${vidPart.inlineData.mimeType};base64,${vidPart.inlineData.data}`;
+    out.innerHTML = `
+      <video controls autoplay loop src="${src}"></video>
+      <a href="${src}" download="gemini-video.mp4" style="color:var(--accent);">⬇ Télécharger MP4</a>
+    `;
+  } catch (err) {
+    out.innerHTML = `<span style="color:var(--err);">Erreur Vidéo (${vidModel}) : ${err.message}</span>`;
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+renderModelList();
+updateWirePreview();
+updateQuotaDisplay();
+</script>
+</body>
+</html>
