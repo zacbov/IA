@@ -55,7 +55,20 @@ export function detect(text, mood = '') {
 }
 
 /* ---------- l'avatar ---------- */
-let A = null, starting = null, actx = null;
+let A = null, starting = null, actx = null, LIFE = null, LOOK = {};
+
+/* Modules facultatifs, chargés à part : si un fichier manque (ou est resté en cache), l'avatar démarre quand même, sans cette fonction.
+   - avatar-life.js : vie au repos (clignements, regard, respiration, micro-mouvements)
+   - avatar-look.js : apparence d'après le persona (cheveux, yeux, teint, corps) */
+let installLife = null, applyLook = null, inspectLook = null, extrasLoading = null;
+const extrasMissing = [];
+function loadExtras() {
+  if (!extrasLoading) extrasLoading = (async () => {
+    try { ({ installLife } = await import('./avatar-life.js')); } catch (e) { extrasMissing.push('avatar-life.js'); console.warn('[Avatar] vie au repos indisponible (avatar-life.js) :', e); }
+    try { ({ applyLook, inspect: inspectLook } = await import('./avatar-look.js')); } catch (e) { extrasMissing.push('avatar-look.js'); console.warn('[Avatar] apparence indisponible (avatar-look.js) :', e); }
+  })();
+  return extrasLoading;
+}
 
 async function start(stage, o = {}) {
   if (A) return A;
@@ -71,8 +84,11 @@ async function start(stage, o = {}) {
       } catch (e) { err = e; console.warn('[Avatar] chargement impossible :', glb, e); }
     }
     if (!A) throw err || new Error('avatar indisponible');
+    await loadExtras();
     A.nu(true);                                  // sans vêtement (les couches restent dans le fichier mais cachées)
     A.emotion = 'neutre';
+    try { LIFE = installLife ? installLife(A, EMOTIONS, { enabled: o.life !== false }) : null; } catch (e) { LIFE = null; console.warn('[Avatar] vie au repos non installée :', e); }   // désactivable : AvatarRP.life = false
+    try { if (applyLook && Object.keys(LOOK).length) A.lookReport = applyLook(A, LOOK); } catch (e) { console.warn('[Avatar] apparence non appliquée :', e); }   // apparence mémorisée avant l'ouverture du panneau
     return A;
   })();
   try { return await starting; } finally { starting = null; }
@@ -120,9 +136,20 @@ export const AvatarRP = {
     try { await el.play(); } catch (e) { console.warn('[Avatar] lecture audio bloquée', e); ctl.stop(); }
     return p;
   },
+  version: 3,                                                                          // 3 = vie au repos + apparence (chat.html s'en sert pour détecter un fichier trop ancien)
+  get missing() { return extrasMissing.slice(); },                                     // fichiers facultatifs introuvables
+  setLook(look) {                                                                      // apparence d'après le persona : {hair, eyes, skin, body} ; {} = modèle d'origine
+    LOOK = look || {};
+    if (!A || !applyLook) return null;                                                 // pas prêt ou avatar-look.js absent : mémorisée, appliquée au démarrage
+    try { return (A.lookReport = applyLook(A, LOOK)); } catch (e) { console.warn('[Avatar] apparence non appliquée :', e); return null; }
+  },
+  inspect() { return A && inspectLook ? inspectLook(A) : null; },                      // liste des matériaux et formes du modèle (aide au réglage)
+  get life() { return LIFE ? LIFE.enabled : false; },
+  set life(v) { if (LIFE) LIFE.enabled = !!v; },
+  setLifeIntensity(x) { if (LIFE) LIFE.setIntensity(x); },
   stop() { if (A) A.stop(); },
   view(kind) { if (A) A.view(kind); },
   resize() { if (A && A.resize) A.resize(); },
-  dispose() { if (A) { A.dispose(); A = null; } },
+  dispose() { if (LIFE) { LIFE.dispose(); LIFE = null; } if (A) { A.dispose(); A = null; } },
 };
 export default AvatarRP;
