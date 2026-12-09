@@ -196,6 +196,7 @@
       align-items: center;
       gap: 5px;
       transition: all 0.15s;
+      user-select: none;
     }
     button:hover:not(:disabled) { border-color: var(--accent); color: #fff; }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -218,7 +219,12 @@
       color: #0c061d;
     }
     button.danger { border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
-    button.danger:hover { background: rgba(239, 68, 68, 0.15); }
+    button.danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.15); }
+    button.ptt-active {
+      background: var(--err);
+      border-color: var(--err);
+      color: #fff;
+    }
 
     /* Main Layout */
     .workspace {
@@ -436,11 +442,6 @@
       background: rgba(56, 189, 248, 0.08);
       color: #bae6fd;
     }
-    .notice-banner.live {
-      border-color: rgba(167, 139, 250, 0.45);
-      background: rgba(167, 139, 250, 0.1);
-      color: #ede9fe;
-    }
 
     /* Mode Panels */
     .mode-panel { display: none; flex-direction: column; gap: 14px; flex: 1; }
@@ -449,7 +450,7 @@
     /* Chat & Live Stream UI */
     .chat-box {
       flex: 1;
-      min-height: 230px;
+      min-height: 220px;
       background: var(--bg-panel);
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -568,7 +569,7 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
     .vu-wrap {
       display: flex;
@@ -578,7 +579,7 @@
       border: 1px solid var(--border);
       border-radius: 6px;
       padding: 5px 10px;
-      min-width: 180px;
+      min-width: 170px;
     }
     .vu-bar-bg {
       flex: 1;
@@ -667,7 +668,7 @@
     }
     #debugLog {
       margin-top: 8px;
-      max-height: 165px;
+      max-height: 155px;
       overflow-y: auto;
       background: #060911;
       padding: 10px;
@@ -818,53 +819,55 @@
             </div>
           </div>
 
-          <!-- Transport WebSocket : Worker vs Direct -->
+          <!-- Transport WebSocket & Mode VAD / Push-to-Talk -->
           <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; background:var(--bg-input); padding:8px 10px; border-radius:6px; border:1px solid var(--border);">
-            <select id="liveTransport" style="font-family:var(--font-mono); font-size:0.76rem;">
-              <option value="worker">Via Worker WS (/proxy/gemini-live?secret=...)</option>
-              <option value="direct">Direct Google AI Studio (wss://generativelanguage...)</option>
+            <select id="liveTransport" style="font-family:var(--font-mono); font-size:0.75rem;">
+              <option value="worker">Via Worker WS (/proxy/gemini-live)</option>
+              <option value="direct">Direct Google AI Studio</option>
             </select>
 
-            <input type="text" id="liveWorkerPath" value="/proxy/gemini-live" style="width:175px; font-family:var(--font-mono); font-size:0.76rem;" title="Chemin WebSocket sur le Worker" />
-            <input type="password" id="liveDirectKey" placeholder="Clé API AIza... (si mode Direct)" style="display:none; width:230px; font-family:var(--font-mono); font-size:0.76rem;" />
-            <input type="text" id="liveSysPrompt" placeholder="Instruction système Live (ex: Tu es un assistant vocal concis en français)..." style="flex:1; min-width:200px;" />
+            <input type="text" id="liveWorkerPath" value="/proxy/gemini-live" style="width:160px; font-family:var(--font-mono); font-size:0.75rem;" title="Chemin WebSocket sur le Worker" />
+            <input type="password" id="liveDirectKey" placeholder="Clé API AIza... (si mode Direct)" style="display:none; width:210px; font-family:var(--font-mono); font-size:0.75rem;" />
+
+            <select id="liveVadMode" title="Mode de détection de parole (appliqué à l'ouverture de session)">
+              <option value="auto">🎙️ Discussion continue (VAD auto)</option>
+              <option value="ptt">📻 Talkie-Walkie (Maintenir pour parler)</option>
+            </select>
+
+            <input type="text" id="liveSysPrompt" placeholder="Instruction système Live (ex: Réponds en français de façon naturelle et concise)..." style="flex:1; min-width:200px;" />
           </div>
 
           <!-- Commandes Session & Micro PCM 16kHz -->
           <div class="live-toolbar">
             <button id="btnLiveConnect" class="live-btn">🔌 Ouvrir session Live</button>
-            <button id="btnLiveDisconnect" class="danger" disabled>✖ Fermer session</button>
-            <button id="btnLiveMic" disabled title="Streame le micro en PCM 16kHz temps réel">🎙️ Activer Micro (PCM 16kHz)</button>
-            <button id="btnLiveInterrupt" disabled title="Coupe immédiatement la parole du modèle">⏹ Interrompre</button>
+            <button id="btnLiveDisconnect" class="danger" disabled>✖ Fermer</button>
+            <button id="btnLiveMic" disabled title="Ouvre le flux audio continu PCM 16kHz">🎙️ Activer Micro (PCM 16kHz)</button>
+            <button id="btnLivePtt" disabled style="display:none;" title="Maintenir enfoncé pour parler, relâcher pour envoyer">🗣️ Maintenir pour parler</button>
+            <button id="btnLiveEndTurn" disabled title="Signale immédiatement au modèle que tu as fini de parler">⚡ Fin de parole</button>
+            <button id="btnLiveInterrupt" disabled title="Coupe immédiatement la parole du modèle">⏹ Interrompre IA</button>
 
             <div class="vu-wrap" title="Niveau d'entrée microphone">
               <span style="font-size:0.72rem; font-family:var(--font-mono); color:var(--text-muted);">MIC</span>
               <div class="vu-bar-bg"><div id="liveVuFill" class="vu-bar-fill"></div></div>
             </div>
 
-            <button id="btnClearLive" style="margin-left:auto;">Effacer journal</button>
-          </div>
+            <label style="font-size:0.74rem; color:var(--text-muted); display:inline-flex; align-items:center; gap:5px;" title="Coupe l'envoi micro pendant que le modèle parle (utile sans casque)">
+              <input type="checkbox" id="liveAutoMuteOutput" />
+              Anti-écho HP
+            </label>
 
-          <!-- Aide configuration route WS dans Cloudflare Worker -->
-          <details style="font-size:0.76rem; color:var(--text-muted);">
-            <summary style="cursor:pointer; color:#c4b5fd;">ℹ️ Route WebSocket côté Cloudflare Worker (<code>/proxy/gemini-live</code>)</summary>
-            <pre style="margin-top:6px; background:#070b14; padding:8px; border-radius:6px; overflow-x:auto; color:#cbd5e1; font-family:var(--font-mono); font-size:0.72rem;">// À ajouter dans routeur-ia-proxy si la route WS n'est pas encore définie :
-if (url.pathname === '/proxy/gemini-live' &amp;&amp; request.headers.get('Upgrade') === 'websocket') {
-  if (url.searchParams.get('secret') !== env.APP_SECRET) return new Response('Unauthorized', { status: 401 });
-  const target = `https://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${env.GEMINI_API_KEY}`;
-  return fetch(target, { headers: request.headers });
-}</pre>
-          </details>
+            <button id="btnClearLive" style="margin-left:auto;">Effacer</button>
+          </div>
         </div>
 
         <!-- Flux de conversation Live temps réel -->
         <div class="chat-box" id="liveLogBox">
-          <div class="msg sys">Prêt pour le streaming bidirectionnel WebSocket. Clique sur « Ouvrir session Live » puis active le micro ou envoie un message texte.</div>
+          <div class="msg sys">Prêt pour le streaming audio bidirectionnel (realtimeInput.audio PCM 16 kHz). Clique sur « Ouvrir session Live » puis « Activer Micro ».</div>
         </div>
 
         <div class="composer">
           <div class="composer-row">
-            <textarea id="liveTextInput" rows="1" placeholder="Envoyer un message texte dans la session Live active (Entrée)..." disabled></textarea>
+            <textarea id="liveTextInput" rows="1" placeholder="Ou envoyer un message texte dans la session Live active (Entrée)..." disabled></textarea>
             <button id="btnLiveSendText" class="live-btn" disabled>Envoyer WS ➤</button>
           </div>
         </div>
@@ -1279,10 +1282,10 @@ function updateWirePreview() {
     const transport = $('liveTransport').value;
     if (transport === 'direct') {
       $('wirePreviewText').textContent =
-        `WSS generativelanguage.googleapis.com/.../BidiGenerateContent?key=${maskSecret($('liveDirectKey').value.trim())}  setup.model="models/${modelId}"`;
+        `WSS generativelanguage.googleapis.com/.../BidiGenerateContent?key=${maskSecret($('liveDirectKey').value.trim())}  realtimeInput.audio (PCM 16k)`;
     } else {
       $('wirePreviewText').textContent =
-        `WSS ${wsBase}${wsPath}?secret=${maskSecret(secret)}  setup.model="models/${modelId}"`;
+        `WSS ${wsBase}${wsPath}?secret=${maskSecret(secret)}  realtimeInput.audio (PCM 16k)`;
     }
     return;
   }
@@ -1551,7 +1554,6 @@ function selectModel(model) {
       sel.appendChild(opt);
     }
     sel.value = model.id;
-    // Modalité automatique : TEXT pour translate/transcribe, AUDIO pour dialogue vocal
     $('liveModality').value = (model.id.includes('translate') || model.id.includes('transcribe')) ? 'TEXT' : 'AUDIO';
     switchMode('live');
   } else if (model.category === 'voice') {
@@ -1605,6 +1607,9 @@ let livePlaybackCtx = null;
 let liveNextPlayTime = 0;
 let liveActiveSources = [];
 let currentLiveAiBubble = null;
+let currentLiveUserBubble = null;
+let liveAudioChunkSentCount = 0;
+let livePttHolding = false;
 
 $('liveModelSelect').addEventListener('change', e => {
   const m = modelsState.find(x => x.id === e.target.value);
@@ -1624,6 +1629,23 @@ function appendLiveLog(role, text) {
 $('btnClearLive').addEventListener('click', () => {
   $('liveLogBox').innerHTML = '';
   currentLiveAiBubble = null;
+  currentLiveUserBubble = null;
+});
+
+function updateLiveVadButtons() {
+  const isPtt = $('liveVadMode').value === 'ptt';
+  const micActive = !!liveMicStream;
+  $('btnLivePtt').style.display = isPtt ? 'inline-flex' : 'none';
+  $('btnLivePtt').disabled = !micActive;
+  $('btnLiveEndTurn').style.display = isPtt ? 'none' : 'inline-flex';
+  $('btnLiveEndTurn').disabled = !micActive;
+}
+
+$('liveVadMode').addEventListener('change', () => {
+  updateLiveVadButtons();
+  if (liveWs && liveWs.readyState === WebSocket.OPEN) {
+    appendLiveLog('sys', 'ℹ️ Changement de mode VAD : ferme et rouvre la session Live pour appliquer le nouveau mode.');
+  }
 });
 
 function setLiveUiState({ connected = false, streaming = false, statusText = 'Déconnecté' }) {
@@ -1636,6 +1658,7 @@ function setLiveUiState({ connected = false, streaming = false, statusText = 'D�
   $('btnLiveInterrupt').disabled = !connected;
   $('liveTextInput').disabled = !connected;
   $('btnLiveSendText').disabled = !connected;
+  updateLiveVadButtons();
 }
 
 function buildLiveWebSocketUrl() {
@@ -1725,9 +1748,10 @@ async function handleLiveServerMessage(rawData) {
 
   if (msg.setupComplete || msg.setup_complete) {
     liveSetupDone = true;
-    setLiveUiState({ connected: true, streaming: false, statusText: `Connecté (${$('liveModelSelect').value})` });
+    const modeLabel = $('liveVadMode').value === 'ptt' ? 'Talkie-Walkie' : 'Discussion continue';
+    setLiveUiState({ connected: true, streaming: !!liveMicStream, statusText: `Connecté (${$('liveModelSelect').value})` });
     setAuthStatus('live', '⚡ Session Live active');
-    appendLiveLog('sys', `✅ Handshake Live établi avec models/${$('liveModelSelect').value}`);
+    appendLiveLog('sys', `✅ Handshake Live établi avec models/${$('liveModelSelect').value} (${modeLabel})`);
     logDebug('WS SETUP COMPLETE', msg);
     return;
   }
@@ -1750,11 +1774,16 @@ async function handleLiveServerMessage(rawData) {
 
   const inputTrans = sc.inputTranscription?.text || sc.input_transcription?.text;
   if (inputTrans) {
-    appendLiveLog('user', `🎙️ ${inputTrans}`);
+    if (!currentLiveUserBubble) {
+      currentLiveUserBubble = appendLiveLog('user', '🎙️ ');
+    }
+    currentLiveUserBubble.textContent += inputTrans;
+    $('liveLogBox').scrollTop = $('liveLogBox').scrollHeight;
   }
 
   const outputTrans = sc.outputTranscription?.text || sc.output_transcription?.text;
   if (outputTrans) {
+    currentLiveUserBubble = null;
     if (!currentLiveAiBubble) currentLiveAiBubble = appendLiveLog('live-ai', '');
     currentLiveAiBubble.textContent += outputTrans;
     $('liveLogBox').scrollTop = $('liveLogBox').scrollHeight;
@@ -1763,12 +1792,14 @@ async function handleLiveServerMessage(rawData) {
   const parts = sc.modelTurn?.parts || sc.model_turn?.parts || [];
   for (const p of parts) {
     if (p.text) {
+      currentLiveUserBubble = null;
       if (!currentLiveAiBubble) currentLiveAiBubble = appendLiveLog('live-ai', '');
       currentLiveAiBubble.textContent += p.text;
       $('liveLogBox').scrollTop = $('liveLogBox').scrollHeight;
     }
     const inline = p.inlineData || p.inline_data;
     if (inline && inline.data) {
+      currentLiveUserBubble = null;
       const mime = inline.mimeType || inline.mime_type || 'audio/pcm;rate=24000';
       if (mime.startsWith('audio/pcm')) {
         const rateMatch = mime.match(/rate=(\d+)/);
@@ -1780,6 +1811,7 @@ async function handleLiveServerMessage(rawData) {
 
   if (sc.turnComplete || sc.turn_complete) {
     currentLiveAiBubble = null;
+    currentLiveUserBubble = null;
   }
 }
 
@@ -1798,9 +1830,10 @@ $('btnLiveConnect').addEventListener('click', () => {
   const modality = $('liveModality').value;
   const voiceName = $('liveVoice').value;
   const sysText = $('liveSysPrompt').value.trim();
+  const isPtt = $('liveVadMode').value === 'ptt';
 
   setLiveUiState({ connected: false, statusText: 'Connexion WebSocket...' });
-  logDebug('WS CONNECT', { url: wsUrl.replace(/(secret|key)=[^&]+/g, '$1=***'), model: modelId, modality });
+  logDebug('WS CONNECT', { url: wsUrl.replace(/(secret|key)=[^&]+/g, '$1=***'), model: modelId, modality, vad: isPtt ? 'PTT' : 'AUTO' });
 
   liveSetupDone = false;
   liveWs = new WebSocket(wsUrl);
@@ -1818,6 +1851,16 @@ $('btnLiveConnect').addEventListener('click', () => {
             }
           } : {})
         },
+        realtimeInputConfig: {
+          automaticActivityDetection: isPtt
+            ? { disabled: true }
+            : {
+                disabled: false,
+                startOfSpeechSensitivity: 'START_SENSITIVITY_HIGH',
+                endOfSpeechSensitivity: 'END_SENSITIVITY_HIGH',
+                silenceDurationMs: 600
+              }
+        },
         ...(modality === 'AUDIO' ? {
           outputAudioTranscription: {},
           inputAudioTranscription: {}
@@ -1834,12 +1877,12 @@ $('btnLiveConnect').addEventListener('click', () => {
   liveWs.onmessage = ev => handleLiveServerMessage(ev.data);
 
   liveWs.onerror = () => {
-    logDebug('WS ERROR', 'Échec de connexion WebSocket. Vérifie que la route /proxy/gemini-live est déployée sur ton Worker ou utilise le mode Direct.');
-    appendLiveLog('sys', '🚫 Erreur WebSocket (vérifie la route /proxy/gemini-live sur ton Worker ou passe en mode Direct).');
+    logDebug('WS ERROR', 'Échec de connexion WebSocket.');
+    appendLiveLog('sys', '🚫 Erreur WebSocket.');
   };
 
   liveWs.onclose = ev => {
-    stopLiveMicrophone();
+    stopLiveMicrophone(false);
     stopAllLivePlayback();
     liveSetupDone = false;
     setLiveUiState({ connected: false, statusText: `Fermé (code ${ev.code})` });
@@ -1850,7 +1893,7 @@ $('btnLiveConnect').addEventListener('click', () => {
 });
 
 $('btnLiveDisconnect').addEventListener('click', () => {
-  stopLiveMicrophone();
+  stopLiveMicrophone(true);
   stopAllLivePlayback();
   if (liveWs) liveWs.close(1000, 'Fermeture utilisateur');
 });
@@ -1861,7 +1904,41 @@ $('btnLiveInterrupt').addEventListener('click', () => {
   appendLiveLog('sys', '⏹ Lecture audio interrompue localement.');
 });
 
-/* Capture micro -> Rééchantillonnage 16kHz -> Int16 PCM Base64 -> WebSocket */
+$('btnLiveEndTurn').addEventListener('click', () => {
+  if (!liveWs || liveWs.readyState !== WebSocket.OPEN) return;
+  liveWs.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } }));
+  logDebug('WS SEND', { realtimeInput: { audioStreamEnd: true } });
+  appendLiveLog('sys', '⚡ Fin de parole envoyée au serveur.');
+});
+
+/* Contrôles Talkie-Walkie (Push-to-Talk) */
+function startPttTalk() {
+  if (!liveWs || liveWs.readyState !== WebSocket.OPEN || !liveMicStream || livePttHolding) return;
+  livePttHolding = true;
+  $('btnLivePtt').classList.add('ptt-active');
+  $('btnLivePtt').textContent = '🔴 Relâcher pour envoyer...';
+  stopAllLivePlayback();
+  liveWs.send(JSON.stringify({ realtimeInput: { activityStart: {} } }));
+  logDebug('WS SEND', { realtimeInput: { activityStart: {} } });
+}
+
+function stopPttTalk() {
+  if (!livePttHolding) return;
+  livePttHolding = false;
+  $('btnLivePtt').classList.remove('ptt-active');
+  $('btnLivePtt').textContent = '🗣️ Maintenir pour parler';
+  if (liveWs && liveWs.readyState === WebSocket.OPEN) {
+    liveWs.send(JSON.stringify({ realtimeInput: { activityEnd: {} } }));
+    logDebug('WS SEND', { realtimeInput: { activityEnd: {} } });
+  }
+}
+
+$('btnLivePtt').addEventListener('mousedown', startPttTalk);
+$('btnLivePtt').addEventListener('touchstart', e => { e.preventDefault(); startPttTalk(); });
+window.addEventListener('mouseup', stopPttTalk);
+window.addEventListener('touchend', stopPttTalk);
+
+/* Capture micro -> Rééchantillonnage 16kHz -> Int16 PCM Base64 -> WebSocket (realtimeInput.audio) */
 function downsampleTo16kPcmBase64(float32Buffer, inputSampleRate) {
   const targetRate = 16000;
   const ratio = inputSampleRate / targetRate;
@@ -1886,7 +1963,13 @@ function downsampleTo16kPcmBase64(float32Buffer, inputSampleRate) {
   return btoa(binary);
 }
 
-function stopLiveMicrophone() {
+function stopLiveMicrophone(notifyStreamEnd = true) {
+  stopPttTalk();
+  if (notifyStreamEnd && liveWs && liveWs.readyState === WebSocket.OPEN && liveAudioChunkSentCount > 0) {
+    try {
+      liveWs.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } }));
+    } catch (_) {}
+  }
   if (liveProcessor) {
     try { liveProcessor.disconnect(); } catch (_) {}
     liveProcessor = null;
@@ -1899,6 +1982,7 @@ function stopLiveMicrophone() {
     liveMicStream.getTracks().forEach(t => t.stop());
     liveMicStream = null;
   }
+  liveAudioChunkSentCount = 0;
   $('liveVuFill').style.width = '0%';
   $('btnLiveMic').textContent = '🎙️ Activer Micro (PCM 16kHz)';
   if (liveWs && liveWs.readyState === WebSocket.OPEN) {
@@ -1908,7 +1992,7 @@ function stopLiveMicrophone() {
 
 $('btnLiveMic').addEventListener('click', async () => {
   if (liveMicStream) {
-    stopLiveMicrophone();
+    stopLiveMicrophone(true);
     appendLiveLog('sys', '🎙️ Micro coupé.');
     return;
   }
@@ -1919,14 +2003,19 @@ $('btnLiveMic').addEventListener('click', async () => {
 
   try {
     liveMicStream = await navigator.mediaDevices.getUserMedia({
-      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true }
+      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
     });
     liveCaptureCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (liveCaptureCtx.state === 'suspended') {
+      await liveCaptureCtx.resume();
+    }
+
     const source = liveCaptureCtx.createMediaStreamSource(liveMicStream);
     liveProcessor = liveCaptureCtx.createScriptProcessor(4096, 1, 1);
+    liveAudioChunkSentCount = 0;
 
     liveProcessor.onaudioprocess = ev => {
-      if (!liveWs || liveWs.readyState !== WebSocket.OPEN) return;
+      if (!liveWs || liveWs.readyState !== WebSocket.OPEN || !liveSetupDone) return;
       const input = ev.inputBuffer.getChannelData(0);
 
       // Calcul niveau VU
@@ -1935,22 +2024,46 @@ $('btnLiveMic').addEventListener('click', async () => {
       const rms = Math.sqrt(sum / input.length);
       $('liveVuFill').style.width = Math.min(100, Math.round(rms * 420)) + '%';
 
+      // En mode Talkie-Walkie, n'envoie l'audio que tant que le bouton est maintenu
+      const isPtt = $('liveVadMode').value === 'ptt';
+      if (isPtt && !livePttHolding) return;
+
+      // Option anti-écho si l'utilisateur n'a pas de casque
+      if ($('liveAutoMuteOutput').checked && liveActiveSources.length > 0) return;
+
       const base64Pcm = downsampleTo16kPcmBase64(input, liveCaptureCtx.sampleRate);
       liveWs.send(JSON.stringify({
         realtimeInput: {
-          mediaChunks: [{
+          audio: {
             mimeType: 'audio/pcm;rate=16000',
             data: base64Pcm
-          }]
+          }
         }
       }));
+
+      liveAudioChunkSentCount++;
+      if (liveAudioChunkSentCount === 1) {
+        logDebug('WS SEND AUDIO_START', {
+          format: 'realtimeInput.audio',
+          mimeType: 'audio/pcm;rate=16000',
+          inputSampleRate: liveCaptureCtx.sampleRate,
+          base64Bytes: base64Pcm.length
+        });
+      }
     };
 
     source.connect(liveProcessor);
     liveProcessor.connect(liveCaptureCtx.destination);
     $('btnLiveMic').textContent = '⏹ Couper Micro';
-    setLiveUiState({ connected: true, streaming: true, statusText: `Streaming audio (${$('liveModelSelect').value})` });
-    appendLiveLog('sys', '🎙️ Streaming PCM 16kHz actif — parlez maintenant.');
+    setLiveUiState({ connected: true, streaming: true, statusText: `Micro actif (${$('liveModelSelect').value})` });
+
+    const isPtt = $('liveVadMode').value === 'ptt';
+    appendLiveLog(
+      'sys',
+      isPtt
+        ? '🎙️ Micro prêt (Talkie-Walkie) : maintiens « Maintenir pour parler » puis relâche.'
+        : '🎙️ Discussion en direct active (PCM 16 kHz) : parle naturellement, le modèle répond dès que tu marques une pause.'
+    );
   } catch (err) {
     alert("Erreur accès microphone : " + err.message);
   }
@@ -1963,6 +2076,7 @@ function sendLiveTextTurn() {
   appendLiveLog('user', txt);
   $('liveTextInput').value = '';
   currentLiveAiBubble = null;
+  currentLiveUserBubble = null;
 
   const payload = {
     clientContent: {
