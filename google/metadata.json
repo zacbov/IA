@@ -1,0 +1,6 @@
+{
+  "name": "Routeur IA Lab",
+  "description": "Banc d'essai multi-interface pour tester les modèles Google Gemini gratuits via votre proxy Cloudflare Worker.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
