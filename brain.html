@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cerveau IA // Gemini Live Worker, Bibliothèque, Moodboard & Garde-Manger</title>
+    <title>Cerveau IA // Gemini Live Worker, Bibliothèque & Moodboard</title>
     <style>
         /* =====================================================================
            1. ESTHÉTIQUE INDUSTRIELLE SOMBRE (#0b0f14 / #121821 / #1a2232)
@@ -138,7 +138,7 @@
         /* =====================================================================
            3. CONTROLES & BOUTONS COMMUNS
            ===================================================================== */
-        input[type="text"], input[type="password"], input[type="number"], input[type="date"], select, textarea {
+        input[type="text"], input[type="password"], input[type="number"], select, textarea {
             background: var(--bg-input);
             border: 1px solid var(--border-strong);
             color: var(--text-main);
@@ -536,32 +536,27 @@
         .tr-sys { font-family: var(--font-mono); font-size: 0.7rem; color: var(--amber); }
         .tr-user { color: #93c5fd; }
         .tr-ai { color: #6ee7b7; }
-        .tr-tool { font-family: var(--font-mono); font-size: 0.7rem; color: #d8b4fe; }
 
         .live-text-inject { display: flex; gap: 6px; }
         .live-text-inject input { flex: 1; }
 
         /* =====================================================================
-           7. ONGLETS DE L'ESPACE CENTRAL
+           7. ONGLETS DE L'ESPACE CENTRAL (LIVRABLES / BIBLIOTHÈQUE / DESIGN)
            ===================================================================== */
         .center-tabs-bar {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 7px;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
             background: var(--bg-panel);
             border: 1px solid var(--border-strong);
             border-radius: var(--radius);
             padding: 7px;
         }
 
-        @media (max-width: 720px) {
-            .center-tabs-bar { grid-template-columns: repeat(2, 1fr); }
-        }
-
         .center-tab-btn {
             justify-content: center;
-            padding: 8px 8px;
-            font-size: 0.78rem;
+            padding: 9px 10px;
+            font-size: 0.81rem;
             background: var(--bg-input);
             border: 1px solid var(--border);
             color: var(--text-muted);
@@ -638,8 +633,6 @@
 
         .tag-badge.fusion { color: #d8b4fe; border-color: rgba(167, 139, 250, 0.45); background: var(--purple-dim); }
         .tag-badge.amber { color: #fcd34d; border-color: rgba(245, 158, 11, 0.45); background: var(--amber-dim); }
-        .tag-badge.ok { color: #6ee7b7; border-color: rgba(16, 185, 129, 0.45); background: var(--emerald-dim); }
-        .tag-badge.err { color: #fda4af; border-color: rgba(244, 63, 94, 0.45); background: var(--danger-dim); }
 
         .table-scroll { overflow-x: auto; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-input); }
         table.sb-grid { width: 100%; border-collapse: collapse; font-size: 0.77rem; }
@@ -655,7 +648,7 @@
         .step-row { display: flex; align-items: flex-start; gap: 7px; font-size: 0.79rem; cursor: pointer; }
         .step-row.done span { text-decoration: line-through; color: var(--text-muted); }
 
-        /* --- VUE 2 : BIBLIOTHÈQUE DE LIVRES --- */
+        /* --- VUE 2 : BIBLIOTHÈQUE DE LIVRES (APPS SCRIPT / EPUB / TXT) --- */
         .drive-bridge-bar {
             display: flex;
             flex-wrap: wrap;
@@ -670,7 +663,7 @@
 
         .books-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
             gap: 10px;
             max-height: 360px;
             overflow-y: auto;
@@ -720,7 +713,7 @@
             white-space: pre-wrap;
         }
 
-        /* --- VUE 3 : MOODBOARD --- */
+        /* --- VUE 3 : BIBLIOTHÈQUE DE DESIGN & MOODBOARD MOBILE --- */
         .mood-toolbar {
             display: flex;
             flex-wrap: wrap;
@@ -736,7 +729,7 @@
 
         .mood-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
             gap: 12px;
         }
 
@@ -808,53 +801,6 @@
             font-size: 0.69rem;
             color: #fde68a;
         }
-
-        /* --- VUE 4 : GARDE-MANGER (PONT gardeManger.v2) --- */
-        .gm-quick-add {
-            display: grid;
-            grid-template-columns: 2fr 0.7fr 1.1fr 1fr auto;
-            gap: 6px;
-            background: var(--bg-input);
-            border: 1px solid var(--border-strong);
-            border-radius: var(--radius-sm);
-            padding: 9px;
-            margin-bottom: 10px;
-        }
-        @media (max-width: 780px) {
-            .gm-quick-add { grid-template-columns: 1fr 1fr; }
-        }
-
-        .gm-filters-bar {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 5px;
-            margin-bottom: 10px;
-        }
-
-        .gm-list {
-            display: flex;
-            flex-direction: column;
-            gap: 7px;
-            max-height: 360px;
-            overflow-y: auto;
-        }
-
-        .gm-row {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            background: var(--bg-elevated);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-sm);
-            padding: 8px 10px;
-        }
-
-        .gm-row-main { display: flex; flex-direction: column; gap: 3px; min-width: 180px; flex: 1; }
-        .gm-row-title { font-size: 0.84rem; font-weight: 700; color: #ffffff; }
-        .gm-row-sub { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; font-size: 0.71rem; color: var(--text-muted); }
-        .gm-row-actions { display: flex; gap: 5px; flex-wrap: wrap; }
 
         /* =====================================================================
            8. COLONNE DROITE : LECTEUR AUDIO INTÉGRÉ & RADAR 4 FLUX CIBLÉS
@@ -966,12 +912,12 @@
             <div class="brand-cluster">
                 <div class="brand-logo">IA//</div>
                 <div>
-                    <div class="brand-title">Cerveau IA // Gemini Live Worker, Bibliothèque, Moodboard & Garde-Manger</div>
+                    <div class="brand-title">Cerveau IA // Gemini Live Worker, Bibliothèque & Moodboard</div>
                     <div class="brand-meta">
                         <span id="live-header-badge" class="status-pill warn">🎙️ Live WSS : Veille</span>
                         <span id="worker-header-badge" class="status-pill warn">🟠 Worker : Secret requis</span>
-                        <span id="gm-header-badge" class="status-pill ok">🥫 Garde-Manger : 0 article</span>
                         <span id="drive-header-badge" class="status-pill">📚 Drive : Catalogue prêt</span>
+                        <span id="pantry-header-badge" class="status-pill ok">🥫 Garde-Manger : Synchro</span>
                     </div>
                 </div>
             </div>
@@ -1006,20 +952,16 @@
 
                 <div class="taste-add-row">
                     <div class="taste-inputs">
-                        <input type="text" id="taste-word-input" placeholder="Ex: Dungeon Synth, Barjavel, Berserk..."
+                        <input type="text" id="taste-word-input" placeholder="Ex: Dungeon Synth, Barjavel, Jusquiame..."
                             onkeydown="if(event.key==='Enter') addTasteFromInput()">
-                        <button type="button" class="btn-amber" onclick="addTasteFromInput()">+ Ajouter</button>
+                        <input type="number" id="taste-custom-days" min="1" max="365" placeholder="Seuil (j)" style="width: 78px;" title="Seuil d'oubli en jours">
+                        <button type="button" id="btn-add-taste" class="btn-amber" onclick="addTasteFromInput()">+ IA</button>
                     </div>
-                    <div class="taste-subrow">
-                        <select id="taste-cat-select">
-                            <option value="Auto">Catégorie : Auto</option>
-                            <option value="Musique">Musique</option>
-                            <option value="Littérature & Manga">Littérature & Manga</option>
-                            <option value="Esthétique & Jeu">Esthétique & Jeu</option>
-                            <option value="Botanique & Science">Botanique & Science</option>
-                            <option value="Tech">Tech</option>
-                        </select>
-                        <input type="number" id="taste-custom-days" min="1" max="365" placeholder="Seuil (j)" style="width: 82px;" title="Seuil d'oubli en jours">
+                    <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.7rem; color:var(--cyan);">
+                        <span>🧠 Catégorisation & mots-clés déduits par l'IA</span>
+                        <button type="button" id="btn-recat-all" class="btn-purple" style="padding:2px 7px; font-size:0.68rem;" onclick="recategorizeAllTastesWithAI()">
+                            ✨ Re-analyser tout par l'IA
+                        </button>
                     </div>
                 </div>
 
@@ -1061,7 +1003,7 @@
         </aside>
 
         <!-- =================================================================
-             COLONNE CENTRALE : GEMINI LIVE WSS WORKER + 4 ONGLETS ATELIER
+             COLONNE CENTRALE : GEMINI LIVE WSS WORKER + 3 ONGLETS ATELIER
              ================================================================= -->
         <main class="col-stack">
 
@@ -1074,7 +1016,7 @@
 
                 <div class="endpoint-banner">
                     <span id="live-ws-display">wss://routeur-ia-proxy.zacharybov.workers.dev/proxy/gemini-live</span>
-                    <span id="live-tools-badge" style="color:#d8b4fe;">🔧 4 outils Garde-Manger actifs</span>
+                    <span id="live-auth-mode-badge">Auth : ?secret= + subprotocol</span>
                 </div>
 
                 <!-- Barre de cascade gérée par le Worker -->
@@ -1093,10 +1035,10 @@
                             ⏹️ Couper Live
                         </button>
                     </div>
-                    <span class="mono-chip">PCM 16kHz → 24kHz + Tools</span>
+                    <span class="mono-chip">PCM 16kHz → 24kHz</span>
                 </div>
 
-                <!-- 4 Interrupteurs d'injection de contexte en direct -->
+                <!-- Interrupteurs d'injection de contexte & Web en direct -->
                 <div class="live-toggles">
                     <label class="chk-label">
                         <input type="checkbox" id="live-ctx-tastes" checked>
@@ -1111,8 +1053,16 @@
                         <span>🎨 Références Design & Palettes</span>
                     </label>
                     <label class="chk-label">
-                        <input type="checkbox" id="live-ctx-gm" checked onchange="onLiveContextToggle('gm')">
-                        <span>🥫 Garde-Manger (<code>gardeManger.v2</code>)</span>
+                        <input type="checkbox" id="live-ctx-work" onchange="onLiveContextToggle('work')">
+                        <span>📦 Travaux & Livrables</span>
+                    </label>
+                    <label class="chk-label">
+                        <input type="checkbox" id="live-ctx-pantry" checked onchange="onLiveContextToggle('pantry')">
+                        <span>🥫 Stock & DLC Garde-Manger</span>
+                    </label>
+                    <label class="chk-label" style="color: #6ee7b7;">
+                        <input type="checkbox" id="live-ctx-web" checked onchange="onLiveWebSearchToggle()">
+                        <span>🌐 Internet en direct (Google Search)</span>
                     </label>
                 </div>
 
@@ -1127,13 +1077,13 @@
                     </div>
 
                     <div id="live-transcript" class="transcript-box">
-                        <div class="tr-line tr-sys">[WSS WORKER] Endpoint configuré sur wss://routeur-ia-proxy.zacharybov.workers.dev/proxy/gemini-live avec outils Garde-Manger (lister, ajouter, consommer, retirer).</div>
+                        <div class="tr-line tr-sys">[WSS WORKER] Endpoint configuré sur wss://routeur-ia-proxy.zacharybov.workers.dev/proxy/gemini-live. Renseigne ton X-App-Secret dans ⚙️ Config puis lance le Live.</div>
                     </div>
                 </div>
 
                 <!-- Injection texte dans la session Live -->
                 <div class="live-text-inject">
-                    <input type="text" id="live-text-input" placeholder="Ex : Qu'est-ce qui périme bientôt ? / J'ai mangé un yaourt / Ajoute 2 laits..."
+                    <input type="text" id="live-text-input" placeholder="Parler ou écrire en direct à Gemini Live (lecture de livre, avis design, idée)..."
                         onkeydown="if(event.key==='Enter') sendLiveTextMessage()">
                     <button type="button" class="btn-cyan" onclick="sendLiveTextMessage()">Envoyer au Live →</button>
                 </div>
@@ -1143,15 +1093,15 @@
             <div id="reminiscence-alerts"></div>
 
             <!-- NAVIGATION 4 ONGLETS DU CERVEAU -->
-            <nav class="center-tabs-bar">
+            <nav class="center-tabs-bar" style="grid-template-columns: repeat(4, 1fr);">
                 <button type="button" id="ctab-livrables" class="center-tab-btn active" onclick="switchCenterTab('livrables')">
                     ⚡ Idées & Livrables
                 </button>
                 <button type="button" id="ctab-livres" class="center-tab-btn" onclick="switchCenterTab('livres')">
-                    📚 Livres Drive
+                    📚 Bibliothèque Drive
                 </button>
                 <button type="button" id="ctab-design" class="center-tab-btn" onclick="switchCenterTab('design')">
-                    🎨 Moodboard
+                    🎨 Moodboard & Design
                 </button>
                 <button type="button" id="ctab-gardemanger" class="center-tab-btn" onclick="switchCenterTab('gardemanger')">
                     🥫 Garde-Manger
@@ -1195,7 +1145,7 @@
             </div>
 
             <!-- =============================================================
-                 ONGLET 2 : BIBLIOTHÈQUE DE LIVRES
+                 ONGLET 2 : BIBLIOTHÈQUE DE LIVRES (PASSERELLE APPS SCRIPT DRIVE)
                  ============================================================= -->
             <div id="cview-livres" class="center-view">
                 <section class="panel">
@@ -1203,29 +1153,39 @@
                         <h2 class="panel-title">📚 Bibliothèque Drive — Passerelle EPUB / PDF</h2>
                         <div style="display:flex; gap:6px; flex-wrap:wrap;">
                             <button type="button" class="btn-purple" onclick="openAppsScriptModal()">
-                                📋 Code Apps Script EPUB/PDF
+                                📋 Voir le code Apps Script EPUB/PDF
                             </button>
                             <button type="button" class="btn-cyan" onclick="document.getElementById('local-book-input').click()">
-                                📂 Importer .epub / .txt
+                                📂 Importer .epub / .txt local
                             </button>
                             <input type="file" id="local-book-input" accept=".epub,.txt,.md" style="display:none" onchange="handleLocalBookImport(event)">
                         </div>
                     </div>
 
-                    <p class="hint-text">
-                        Dossier Drive <code>1id4VNQr3iAZiVVDYum0I5fOgHulMlWrR</code> via Web App Google Apps Script (<code>?action=list</code> et <code>?action=read</code>) ou lecture locale native.
-                    </p>
-
-                    <div class="drive-bridge-bar">
-                        <input type="text" id="apps-script-url-input" placeholder="https://script.google.com/macros/s/VOTRE_ID/exec">
-                        <button type="button" class="btn-emerald" onclick="syncBooksFromAppsScript()">
-                            🔄 Synchroniser Drive
+                    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; background:var(--bg-input); border:1px solid rgba(56,189,248,0.35); border-radius:var(--radius-sm); padding:8px 10px; margin-bottom:9px;">
+                        <div style="font-size:0.75rem; color:var(--text-main);">
+                            📁 <strong>Dossier Google Drive :</strong>
+                            <a id="drive-folder-direct-link" href="https://drive.google.com/drive/folders/1id4VNQr3iAZiVVDYum0I5fOgHulMlWrR" target="_blank" rel="noopener" style="color:var(--cyan); text-decoration:underline; font-family:var(--font-mono); font-size:0.72rem;">
+                                https://drive.google.com/drive/folders/1id4VNQr3iAZiVVDYum0I5fOgHulMlWrR ↗
+                            </a>
+                        </div>
+                        <button type="button" class="btn-cyan" style="padding:3px 8px; font-size:0.71rem;" onclick="editDriveFolderUrl()">
+                            ✏️ Changer lien Drive
                         </button>
                     </div>
 
+                    <div class="drive-bridge-bar">
+                        <input type="text" id="apps-script-url-input" placeholder="URL Web App Apps Script (https://script.google.com/macros/s/.../exec)">
+                        <button type="button" class="btn-emerald" onclick="syncBooksFromAppsScript()">
+                            🔄 Synchroniser Drive (?action=list)
+                        </button>
+                    </div>
+
+                    <!-- Grille du catalogue de livres -->
                     <div id="books-grid" class="books-grid"></div>
                 </section>
 
+                <!-- Lecteur d'extrait & Lecture vocale par Gemini Live -->
                 <section id="book-reader-panel" class="reader-box" style="display:none;">
                     <div class="panel-head" style="margin-bottom:0;">
                         <div>
@@ -1267,17 +1227,17 @@
                     </div>
 
                     <p class="hint-text">
-                        Importe des photos depuis ton mobile/PC : extraction Canvas immédiate des <strong>5 couleurs dominantes (#RRGGBB)</strong> et envoi direct en discussion vocale Gemini Live.
+                        Importe des photos depuis ton mobile/PC : extraction Canvas immédiate des <strong>5 couleurs dominantes (#RRGGBB)</strong>, détection de textures/matériaux et envoi direct en discussion vocale Gemini Live.
                     </p>
 
                     <div class="mood-toolbar">
                         <div style="display:flex; flex-wrap:wrap; gap:7px;">
                             <button type="button" class="btn-amber" onclick="document.getElementById('mood-photo-input').click()">
-                                📸 Importer des photos
+                                📸 Importer des photos (Mobile / PC)
                             </button>
                             <input type="file" id="mood-photo-input" accept="image/*" multiple style="display:none" onchange="handleMoodPhotosUpload(event)">
                             <button type="button" class="btn-cyan" onclick="syncPhotosFromAppsScript()">
-                                ☁️ Sync Photos Drive
+                                ☁️ Sync Photos Drive (?action=photos)
                             </button>
                         </div>
                         <span class="mono-chip">Clic couleur = Copier #HEX</span>
@@ -1287,45 +1247,119 @@
                 </section>
             </div>
 
+
             <!-- =============================================================
-                 ONGLET 4 : GARDE-MANGER (PONT gardeManger.v2 + TOOLS LIVE)
+                 ONGLET 4 : GARDE-MANGER (STOCK, DLC, AJOUT / MODIFICATION & SHEET)
                  ============================================================= -->
             <div id="cview-gardemanger" class="center-view">
                 <section class="panel">
                     <div class="panel-head">
-                        <h2 class="panel-title">🥫 Garde-Manger (<code>gardeManger.v2</code>)</h2>
-                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                            <span class="mono-chip" id="gm-stats-chip">0 article</span>
-                            <button type="button" class="btn-cyan" onclick="renderGardeMangerTab()">🔄 Rafraîchir</button>
-                            <button type="button" class="btn-purple" onclick="askLiveGardeMangerSummary()">🎙️ Résumé vocal Live</button>
+                        <h2 class="panel-title">🥫 Garde-Manger — Stock, DLC & Synchro Google Sheet</h2>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                            <span class="mono-chip" id="pantry-stats-chip">0 produit</span>
+                            <button type="button" class="btn-emerald" onclick="syncPantryWithSheet(false)">
+                                ⇄ Synchroniser Sheet
+                            </button>
+                            <button type="button" class="btn-cyan" onclick="discussPantryInLive()">
+                                🎙️ Idées repas / Anti-gaspi Live
+                            </button>
                         </div>
                     </div>
 
-                    <p class="hint-text">
-                        Connecté au stockage local <code>gardeManger.v2</code>, <code>gardeManger.consumptionLog.v1</code> et <code>gardeManger.tombstones.v1</code>. Les 4 outils (<code>lister</code>, <code>ajouter</code>, <code>consommer</code>, <code>retirer</code>) sont disponibles ici et en appel d'outil Gemini Live.
-                    </p>
-
-                    <div class="gm-quick-add">
-                        <input type="text" id="gm-add-name" placeholder="Nom produit (ex: Yaourt nature, Lait...)"
-                            onkeydown="if(event.key==='Enter') quickAddGardeManger()">
-                        <input type="number" id="gm-add-qty" min="1" value="1" title="Quantité">
-                        <input type="date" id="gm-add-date" title="Date de péremption">
-                        <input type="text" id="gm-add-store" placeholder="Magasin (Lidl...)">
-                        <button type="button" class="btn-amber" onclick="quickAddGardeManger()">+ Ajouter</button>
+                    <!-- Barre de configuration Apps Script Garde-Manger -->
+                    <div class="drive-bridge-bar" style="margin-bottom:10px;">
+                        <input type="text" id="pantry-sync-url-input" placeholder="URL Apps Script Garde-Manger (/exec)">
+                        <button type="button" onclick="savePantrySyncUrl()">💾 Lier Sheet</button>
+                        <button type="button" onclick="exportPantryJson()">⬇️ JSON</button>
+                        <button type="button" onclick="document.getElementById('pantry-import-file').click()">⬆️ Import</button>
+                        <input type="file" id="pantry-import-file" accept=".json" style="display:none" onchange="importPantryJson(event)">
                     </div>
 
-                    <div class="gm-filters-bar" id="gm-filters-bar">
-                        <button type="button" class="radar-tab active" data-gmf="all" onclick="setGmFilter('all')">Tous (hors congélo)</button>
-                        <button type="button" class="radar-tab" data-gmf="soon" onclick="setGmFilter('soon')">Bientôt ≤3j</button>
-                        <button type="button" class="radar-tab" data-gmf="expired" onclick="setGmFilter('expired')">Périmés</button>
-                        <button type="button" class="radar-tab" data-gmf="opened" onclick="setGmFilter('opened')">Ouverts</button>
-                        <button type="button" class="radar-tab" data-gmf="frozen" onclick="setGmFilter('frozen')">Congelés</button>
+                    <!-- Formulaire d'ajout / modification d'un produit -->
+                    <div style="background:var(--bg-elevated); border:1px solid var(--border-strong); border-radius:var(--radius-sm); padding:11px; margin-bottom:12px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                            <strong id="pantry-form-title" style="font-size:0.82rem; color:#ffffff;">➕ Ajouter un produit au stock</strong>
+                            <button type="button" id="btn-pantry-cancel-edit" style="display:none; padding:2px 8px; font-size:0.71rem;" onclick="resetPantryForm()">
+                                ✕ Annuler la modification
+                            </button>
+                        </div>
+
+                        <div style="display:grid; grid-template-columns: 2fr 1fr 1fr; gap:7px; margin-bottom:7px;">
+                            <input type="text" id="pm-name" placeholder="Nom du produit (ex: Nem chua, Ravioles, Lait...)" onkeydown="if(event.key==='Enter') savePantryItem()">
+                            <input type="text" id="pm-brand" placeholder="Marque (optionnel)">
+                            <input type="text" id="pm-barcode" placeholder="Code-barres EAN (optionnel)">
+                        </div>
+
+                        <div style="display:grid; grid-template-columns: 1fr 1fr 1fr 1.3fr; gap:7px; margin-bottom:8px;">
+                            <div>
+                                <label style="display:block; font-size:0.68rem; color:var(--text-muted); margin-bottom:2px;">Quantité</label>
+                                <input type="number" id="pm-qty" min="1" value="1" style="width:100%;">
+                            </div>
+                            <div>
+                                <label style="display:block; font-size:0.68rem; color:var(--text-muted); margin-bottom:2px;">Prix (€)</label>
+                                <input type="text" id="pm-price" placeholder="ex: 3.45" style="width:100%;">
+                            </div>
+                            <div>
+                                <label style="display:block; font-size:0.68rem; color:var(--text-muted); margin-bottom:2px;">Magasin</label>
+                                <select id="pm-store" style="width:100%;">
+                                    <option value="Lidl">Lidl</option>
+                                    <option value="Monoprix">Monoprix</option>
+                                    <option value="Carrefour">Carrefour</option>
+                                    <option value="Franprix">Franprix</option>
+                                    <option value="Épicerie Asiatique">Épicerie Asiatique</option>
+                                    <option value="Marché">Marché</option>
+                                    <option value="Autre">Autre</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label style="display:block; font-size:0.68rem; color:var(--text-muted); margin-bottom:2px;">DLC / DDM</label>
+                                <input type="date" id="pm-date" style="width:100%;">
+                            </div>
+                        </div>
+
+                        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+                            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+                                <button type="button" onclick="setPantryQuickDate(3)" style="padding:3px 7px; font-size:0.7rem;">+3j</button>
+                                <button type="button" onclick="setPantryQuickDate(7)" style="padding:3px 7px; font-size:0.7rem;">+7j</button>
+                                <button type="button" onclick="setPantryQuickDate(14)" style="padding:3px 7px; font-size:0.7rem;">+14j</button>
+                                <button type="button" onclick="setPantryQuickDate(30)" style="padding:3px 7px; font-size:0.7rem;">+30j</button>
+                                <label class="chk-label" style="font-size:0.74rem;">
+                                    <input type="checkbox" id="pm-frozen">
+                                    <span>❄️ Congelé</span>
+                                </label>
+                                <label class="chk-label" style="font-size:0.74rem;">
+                                    <input type="checkbox" id="pm-opened">
+                                    <span>📂 Entamé</span>
+                                </label>
+                            </div>
+
+                            <div style="display:flex; gap:6px;">
+                                <button type="button" class="btn-cyan" onclick="lookupOpenFoodFactsForPantry()" title="Compléter nom/marque via Open Food Facts">
+                                    🔍 Scan EAN
+                                </button>
+                                <button type="button" id="btn-pantry-submit" class="btn-amber" onclick="savePantryItem()">
+                                    ➕ Ajouter au Garde-Manger
+                                </button>
+                            </div>
+                        </div>
                     </div>
 
-                    <div id="gm-items-list" class="gm-list"></div>
+                    <!-- Filtres & Recherche -->
+                    <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:space-between; margin-bottom:10px;">
+                        <div style="display:flex; flex-wrap:wrap; gap:5px;" id="pantry-filter-bar">
+                            <button type="button" class="radar-tab active" data-pf="all" onclick="setPantryFilter('all')">Tout</button>
+                            <button type="button" class="radar-tab" data-pf="soon" onclick="setPantryFilter('soon')">⚠️ Bientôt périmés (≤3j)</button>
+                            <button type="button" class="radar-tab" data-pf="expired" onclick="setPantryFilter('expired')">🚨 Périmés</button>
+                            <button type="button" class="radar-tab" data-pf="frozen" onclick="setPantryFilter('frozen')">❄️ Congélateur</button>
+                            <button type="button" class="radar-tab" data-pf="opened" onclick="setPantryFilter('opened')">📂 Entamés</button>
+                        </div>
+                        <input type="text" id="pantry-search-input" placeholder="Filtrer par nom, marque, magasin..." style="min-width:210px;" oninput="renderPantryList()">
+                    </div>
+
+                    <!-- Liste des produits du Garde-Manger -->
+                    <div id="pantry-items-list" style="display:flex; flex-direction:column; gap:7px; max-height:460px; overflow-y:auto; padding-right:2px;"></div>
                 </section>
             </div>
-
         </main>
 
         <!-- =================================================================
@@ -1340,21 +1374,17 @@
                     <span class="mono-chip" id="player-status-chip">Arrêté</span>
                 </div>
 
-                <div class="player-mode-switch">
-                    <button type="button" id="btn-mode-synth" class="mode-btn active" onclick="setAudioEngineMode('synth')">
-                        🎹 Moteur A : Synthé Procédural
-                    </button>
-                    <button type="button" id="btn-mode-radio" class="mode-btn" onclick="setAudioEngineMode('radio')">
-                        📻 Moteur B : Radio SomaFM
-                    </button>
-                </div>
-
                 <div class="ai-dj-box">
-                    <button type="button" class="btn-purple" style="width:100%; justify-content:center;" onclick="aiPickMusicFromTastes()">
-                        🎲 L'IA choisit une musique selon mes goûts
-                    </button>
+                    <div style="display:flex; gap:6px;">
+                        <button type="button" id="btn-ai-dj" class="btn-purple" style="flex:1; justify-content:center;" onclick="aiPickRadioFromTastes()">
+                            🎲 IA DJ : Flux web selon mes goûts
+                        </button>
+                        <button type="button" class="btn-cyan" onclick="aiDiscoverWebRadiosFromTastes()" title="Rechercher de nouvelles webradios sur internet selon gouts.json">
+                            🌐 + Flux IA
+                        </button>
+                    </div>
                     <div id="ai-dj-pitch" class="ai-dj-pitch">
-                        Clique ci-dessus pour piocher dans <code>gouts.json</code> et lancer l'ambiance sonore associée.
+                        Sélection intelligente de webradios & flux musicaux en direct croisés avec <code>gouts.json</code>.
                     </div>
                 </div>
 
@@ -1372,12 +1402,12 @@
                         </div>
                         <div style="display:flex; align-items:center; gap:5px; font-size:0.72rem; color:var(--text-muted);">
                             <span>Vol</span>
-                            <input type="range" id="audio-volume" min="0" max="1" step="0.05" value="0.55" style="width:68px; accent-color:var(--purple);" oninput="updateAudioVolume()">
+                            <input type="range" id="audio-volume" min="0" max="1" step="0.05" value="0.65" style="width:68px; accent-color:var(--purple);" oninput="updateAudioVolume()">
                         </div>
                     </div>
 
                     <button type="button" class="btn-amber" style="width:100%; justify-content:center; font-size:0.74rem;" onclick="createIdeaFromCurrentMusic()">
-                        💡 Créer une idée inspirée par cette ambiance
+                        💡 Créer une idée inspirée par ce flux
                     </button>
                 </div>
             </section>
@@ -1409,6 +1439,7 @@
                 <button type="button" onclick="closeConfigModal()" style="padding:3px 8px;">✕</button>
             </div>
 
+            <!-- Bloc Worker Cloudflare WSS & REST -->
             <div class="field-group">
                 <label for="cfg-worker-url">URL HTTP du Worker Cloudflare</label>
                 <input type="text" id="cfg-worker-url" value="https://routeur-ia-proxy.zacharybov.workers.dev">
@@ -1427,9 +1458,9 @@
                 <div>
                     <label for="cfg-ws-auth-mode">Transmission Secret WebSocket</label>
                     <select id="cfg-ws-auth-mode">
-                        <option value="both">Query ?secret= + Subprotocol x-app-secret</option>
-                        <option value="query">Query ?secret= uniquement</option>
-                        <option value="subprotocol">Subprotocol uniquement</option>
+                        <option value="query" selected>Query ?secret= uniquement (recommandé RFC 6455)</option>
+                        <option value="both">Query ?secret= + Subprotocol x-app-secret (jeton alphanumérique uniquement)</option>
+                        <option value="subprotocol">Subprotocol uniquement (jeton alphanumérique uniquement)</option>
                     </select>
                 </div>
             </div>
@@ -1456,18 +1487,20 @@
                 </div>
             </div>
 
+            <!-- Bloc Passerelle Apps Script Google Drive & Garde-Manger -->
             <div class="modal-divider">
-                <h4 style="font-size:0.83rem; color:#ffffff; margin-bottom:8px;">📚 Passerelles Google Apps Script (Livres/Photos & Garde-Manger)</h4>
+                <h4 style="font-size:0.83rem; color:#ffffff; margin-bottom:8px;">📚 & 🥫 Passerelles Google Apps Script (Drive & Garde-Manger)</h4>
                 <div class="field-group">
-                    <label for="cfg-apps-script-url">URL Web App Google Apps Script — Livres & Photos (<code>/exec</code>)</label>
+                    <label for="cfg-apps-script-url">URL Web App Bibliothèque Drive (<code>/exec</code>)</label>
                     <input type="text" id="cfg-apps-script-url" placeholder="https://script.google.com/macros/s/.../exec">
                 </div>
                 <div class="field-group">
-                    <label for="cfg-gm-script-url">URL Web App Google Apps Script — Garde-Manger (<code>/exec</code>)</label>
-                    <input type="text" id="cfg-gm-script-url" value="https://script.google.com/macros/s/AKfycbzQ5T3j4vznf6Ty5dD6g4N3p7LMIssHj5tlM-HCwFGZO0aG8YC4aUNjoUYk-lt7nth2xQ/exec">
+                    <label for="cfg-pantry-sync-url">URL Web App Garde-Manger Google Sheet (<code>/exec</code>)</label>
+                    <input type="text" id="cfg-pantry-sync-url" placeholder="https://script.google.com/macros/s/.../exec">
                 </div>
             </div>
 
+            <!-- Bloc Repli Direct Google API (optionnel) -->
             <div class="modal-divider">
                 <h4 style="font-size:0.83rem; color:#ffffff; margin-bottom:8px;">🔑 Repli optionnel : Clé API Google Directe (si Worker WSS hors ligne)</h4>
                 <div class="field-group">
@@ -1518,14 +1551,29 @@
         const DEFAULT_WORKER_URL = "https://routeur-ia-proxy.zacharybov.workers.dev";
         const DEFAULT_WORKER_WSS = "wss://routeur-ia-proxy.zacharybov.workers.dev/proxy/gemini-live";
         const DEFAULT_GOOGLE_WSS = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent";
-        const DEFAULT_GM_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzQ5T3j4vznf6Ty5dD6g4N3p7LMIssHj5tlM-HCwFGZO0aG8YC4aUNjoUYk-lt7nth2xQ/exec";
-        const DRIVE_FOLDER_ID = "1id4VNQr3iAZiVVDYum0I5fOgHulMlWrR";
+        let DRIVE_FOLDER_ID = localStorage.getItem("cerveau_v5_drive_folder_id") || "1id4VNQr3iAZiVVDYum0I5fOgHulMlWrR";
+        function getDriveFolderUrl() {
+            return `https://drive.google.com/drive/folders/${DRIVE_FOLDER_ID}`;
+        }
+        function editDriveFolderUrl() {
+            const current = getDriveFolderUrl();
+            const next = prompt("Colle l'URL complète ou l'ID de ton dossier Google Drive :", current);
+            if (!next) return;
+            const match = next.match(/folders\/([a-zA-Z0-9_-]+)/);
+            DRIVE_FOLDER_ID = match ? match[1] : next.trim();
+            localStorage.setItem("cerveau_v5_drive_folder_id", DRIVE_FOLDER_ID);
+            const linkEl = document.getElementById("drive-folder-direct-link");
+            if (linkEl) {
+                linkEl.href = getDriveFolderUrl();
+                linkEl.textContent = getDriveFolderUrl() + " ↗";
+            }
+            showToast("Lien du dossier Google Drive mis à jour !");
+        }
+        function onLiveWebSearchToggle() {
+            const enabled = document.getElementById("live-ctx-web")?.checked;
+            showToast(enabled ? "🌐 Recherche Internet activée pour la prochaine session Live" : "🌐 Recherche Internet désactivée");
+        }
         const MS_PER_DAY = 86400000;
-
-        // Clés de stockage Garde-Manger partagées avec index_3.html
-        const GM_KEY = "gardeManger.v2";
-        const GM_LOG_KEY = "gardeManger.consumptionLog.v1";
-        const GM_TOMB_KEY = "gardeManger.tombstones.v1";
 
         // Ordre de cascade géré par le Worker Cloudflare
         const WORKER_CASCADE_MODELS = [
@@ -1536,68 +1584,6 @@
             "gemini-3.1-flash-live"
         ];
 
-        // Déclarations d'outils Garde-Manger pour Gemini Live (BidiGenerateContent)
-        const GARDEMANGER_FUNCTION_DECLARATIONS = [
-            {
-                name: "lister_garde_manger",
-                description: "Liste les produits du garde-manger avec leur statut (périmé, bientôt <=3j, frais, congelé, ouvert) et les jours restants.",
-                parameters: {
-                    type: "OBJECT",
-                    properties: {
-                        filtre: {
-                            type: "STRING",
-                            enum: ["all", "expired", "soon", "week", "opened", "frozen", "fresh"],
-                            description: "Filtre souhaité (défaut: all)"
-                        },
-                        recherche: {
-                            type: "STRING",
-                            description: "Mot-clé optionnel pour filtrer par nom ou magasin"
-                        }
-                    }
-                }
-            },
-            {
-                name: "ajouter_produit_garde_manger",
-                description: "Ajoute un produit dans le garde-manger et déclenche la sauvegarde.",
-                parameters: {
-                    type: "OBJECT",
-                    properties: {
-                        name: { type: "STRING", description: "Nom du produit" },
-                        qty: { type: "NUMBER", description: "Nombre d'exemplaires (défaut 1)" },
-                        date: { type: "STRING", description: "Date de péremption YYYY-MM-DD" },
-                        store: { type: "STRING", description: "Magasin (Lidl, Monoprix, Waysia, Carrefour, etc.)" },
-                        price: { type: "STRING", description: "Prix unitaire en euros, ex. '3.99'" },
-                        frozen: { type: "BOOLEAN", description: "Produit congelé ou non" },
-                        openedDate: { type: "STRING", description: "Date d'ouverture YYYY-MM-DD" }
-                    },
-                    required: ["name"]
-                }
-            },
-            {
-                name: "consommer_produit_garde_manger",
-                description: "Consomme 1 exemplaire d'un produit (décrémente qty et retire la date la plus proche, ou supprime si qty=1).",
-                parameters: {
-                    type: "OBJECT",
-                    properties: {
-                        nom: { type: "STRING", description: "Nom ou partie du nom du produit" }
-                    },
-                    required: ["nom"]
-                }
-            },
-            {
-                name: "retirer_produit_garde_manger",
-                description: "Retire complètement un produit du garde-manger avec un motif (consommé, jeté, périmé).",
-                parameters: {
-                    type: "OBJECT",
-                    properties: {
-                        nom: { type: "STRING", description: "Nom ou partie du nom du produit" },
-                        motif: { type: "STRING", description: "Motif du retrait (ex: consommé, jeté, périmé)" }
-                    },
-                    required: ["nom"]
-                }
-            }
-        ];
-
         const STORE = {
             WORKER_URL: "cerveau_v5_worker_url",
             LIVE_WS_URL: "cerveau_v5_live_ws_url",
@@ -1606,7 +1592,6 @@
             LIVE_VOICE: "cerveau_v5_live_voice",
             WORKER_ROUTE: "cerveau_v5_worker_route",
             APPS_SCRIPT_URL: "cerveau_v5_apps_script_url",
-            GM_SCRIPT_URL: "cerveau_v5_gm_script_url",
             GEMINI_KEY: "cerveau_v5_gemini_key",
             TASTES: "cerveau_v5_gouts_json",
             THRESHOLD: "cerveau_v5_threshold_days",
@@ -1622,27 +1607,32 @@
    - Pour les vidéos/plantes, génère un tableau de storyboard complet (Plan | Narration | Visuel | Prompt Vidéo | Audio) exportable en CSV.
    - À l'oral sur Gemini Live, réponds de façon vivante, expressive, sans lire de listes markdown brutes.
 
-2. OUTILS & CLOISONNEMENT FACTUEL (Garde-Manger, Admin, URSSAF, Régie TICE) :
-   - Utilise les outils Garde-Manger (lister_garde_manger, ajouter_produit_garde_manger, consommer_produit_garde_manger, retirer_produit_garde_manger) dès que l'utilisateur parle de son stock, de péremption, d'ajout ou de consommation d'aliment.
+2. CLOISONNEMENT FACTUEL (Admin, URSSAF, Régie TICE) :
    - Pour toute tâche administrative (URSSAF, déclarations) ou audiovisuelle (Dante/NDI, Moodle), désactive toute dérive créative et donne uniquement la procédure exacte.`;
 
+        // Code Google Apps Script complet prêt à copier (lecture seule)
         const APPS_SCRIPT_TEMPLATE = `/**
  * PASSERELLE LECTURE SEULE GOOGLE DRIVE -> CERVEAU IA (EPUB, PDF, PHOTOS)
  * Dossier cible : ${DRIVE_FOLDER_ID}
+ * Aucune fonction de suppression ou d'écriture n'est implémentée.
  */
 const FOLDER_ID = "${DRIVE_FOLDER_ID}";
 
 function doGet(e) {
   const action = (e && e.parameter && e.parameter.action) ? e.parameter.action : "list";
   try {
-    if (action === "list") return jsonResponse({ ok: true, books: listBooksInFolder(FOLDER_ID) });
+    if (action === "list") {
+      return jsonResponse({ ok: true, books: listBooksInFolder(FOLDER_ID) });
+    }
     if (action === "read") {
       const title = e.parameter.title || "";
       const fileId = e.parameter.id || "";
       const chunkIndex = parseInt(e.parameter.chunk || "0", 10) || 0;
       return jsonResponse(readBookChunk(FOLDER_ID, fileId, title, chunkIndex));
     }
-    if (action === "photos") return jsonResponse({ ok: true, photos: listPhotosInFolder(FOLDER_ID) });
+    if (action === "photos") {
+      return jsonResponse({ ok: true, photos: listPhotosInFolder(FOLDER_ID) });
+    }
     return jsonResponse({ ok: false, error: "Action inconnue (list, read, photos)" });
   } catch (err) {
     return jsonResponse({ ok: false, error: err.message });
@@ -1689,22 +1679,30 @@ function readBookChunk(folderId, fileId, titleQuery, chunkIndex) {
   let fullText = "";
 
   if (name.endsWith(".epub")) {
+    // Un EPUB est une archive ZIP contenant des fichiers XHTML/HTML
     const blob = file.getBlob().setContentType("application/zip");
     const entries = Utilities.unzip(blob);
     entries.sort((a, b) => a.getName().localeCompare(b.getName()));
     entries.forEach(entry => {
       const entryName = entry.getName().toLowerCase();
       if (entryName.endsWith(".xhtml") || entryName.endsWith(".html") || entryName.endsWith(".htm")) {
-        const cleanText = entry.getDataAsString("UTF-8")
+        const rawHtml = entry.getDataAsString("UTF-8");
+        const cleanText = rawHtml
           .replace(/<style[\\s\\S]*?<\\/style>/gi, " ")
           .replace(/<script[\\s\\S]*?<\\/script>/gi, " ")
           .replace(/<[^>]+>/g, " ")
-          .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'")
-          .replace(/\\s+/g, " ").trim();
+          .replace(/&nbsp;/g, " ")
+          .replace(/&amp;/g, "&")
+          .replace(/&quot;/g, '"')
+          .replace(/&#39;/g, "'")
+          .replace(/\\s+/g, " ")
+          .trim();
         if (cleanText.length > 40) fullText += cleanText + "\\n\\n";
       }
     });
   } else if (name.endsWith(".pdf")) {
+    // Extraction texte PDF via conversion Google Doc temporaire (Drive API avancée requise)
+    // Activer "Drive API" dans Services (+) de l'éditeur Apps Script
     const resource = { title: "_tmp_extract_" + Date.now(), mimeType: MimeType.GOOGLE_DOCS };
     const tempDoc = Drive.Files.insert(resource, file.getBlob(), { ocr: false });
     fullText = DocumentApp.openById(tempDoc.id).getBody().getText();
@@ -1716,12 +1714,14 @@ function readBookChunk(folderId, fileId, titleQuery, chunkIndex) {
   const CHUNK_SIZE = 2800;
   const totalChunks = Math.max(1, Math.ceil(fullText.length / CHUNK_SIZE));
   const safeIdx = Math.max(0, Math.min(chunkIndex, totalChunks - 1));
+  const excerpt = fullText.slice(safeIdx * CHUNK_SIZE, (safeIdx + 1) * CHUNK_SIZE);
+
   return {
     ok: true,
     title: file.getName(),
     chunkIndex: safeIdx,
-    totalChunks,
-    excerpt: fullText.slice(safeIdx * CHUNK_SIZE, (safeIdx + 1) * CHUNK_SIZE)
+    totalChunks: totalChunks,
+    excerpt: excerpt
   };
 }
 
@@ -1733,10 +1733,11 @@ function listPhotosInFolder(folderId) {
     const f = files.next();
     const mime = f.getMimeType();
     if (mime && mime.indexOf("image/") === 0) {
+      const b64 = Utilities.base64Encode(f.getBlob().getBytes());
       photos.push({
         id: f.getId(),
         name: f.getName(),
-        dataUrl: "data:" + mime + ";base64," + Utilities.base64Encode(f.getBlob().getBytes())
+        dataUrl: "data:" + mime + ";base64," + b64
       });
     }
   }
@@ -1744,9 +1745,14 @@ function listPhotosInFolder(folderId) {
 }
 
 function jsonResponse(obj) {
-  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
 }`;
 
+        // =====================================================================
+        // CATALOGUE DE LIVRES PRÉ-CHARGÉ (SF, FANTASY, ESSAIS)
+        // =====================================================================
         const INITIAL_BOOKS_CATALOG = [
             {
                 id: "bk-barjavel",
@@ -1766,7 +1772,8 @@ function jsonResponse(obj) {
                 genre: "Science-Fiction Philosophique",
                 format: "EPUB",
                 chunks: [
-                    "À l'échelle de Bel-o-kan, chaque phéromone est un mot, chaque galerie une bibliothèque chimique. Tandis que les humains observent le monde d'en haut, une civilisation souterraine communique par contact antennaire et stratégies collectives d'une précision chirurgicale."
+                    "À l'échelle de Bel-o-kan, chaque phéromone est un mot, chaque galerie une bibliothèque chimique. Tandis que les humains observent le monde d'en haut, une civilisation souterraine communique par contact antennaire et stratégies collectives d'une précision chirurgicale.",
+                    "Dans Les Thanatonautes, Michael Pinson et Raoul Razorbak cartographient le continent ultime au-delà de l'arrêt cardiaque, transformant l'exploration métaphysique en expédition scientifique mesurable."
                 ]
             },
             {
@@ -1776,7 +1783,8 @@ function jsonResponse(obj) {
                 genre: "Cyberpunk Noir • Neurosciences",
                 format: "EPUB",
                 chunks: [
-                    "Dans les laboratoires de neurobiologie et les périphéries industrielles d'Europe, la schizo-analyse croise les réseaux neuronaux artificiels. La frontière entre le code génétique, la machine cybernétique et la conscience humaine se dissout dans une atmosphère électrique."
+                    "Dans les laboratoires de neurobiologie et les périphéries industrielles d'Europe, la schizo-analyse croise les réseaux neuronaux artificiels. La frontière entre le code génétique, la machine cybernétique et la conscience humaine se dissout dans une atmosphère électrique.",
+                    "Toorop escorte Marie Zorn à travers une Eurasie fracturée où chaque capteur biométrique et chaque terminal analogique porte la trace d'une mutation cognitive irréversible."
                 ]
             },
             {
@@ -1786,7 +1794,8 @@ function jsonResponse(obj) {
                 genre: "Dark Fantasy • Gravure & Tragédie",
                 format: "PDF",
                 chunks: [
-                    "L'épée colossale entaille la brume nocturne. Entre la Troupe du Faucon, les pactes de la Béhérit pourpre et l'architecture gothique hantée par les Apôtres, chaque planche semble gravée à l'eau-forte dans l'acier et la cendre."
+                    "L'épée colossale entaille la brume nocturne. Entre la Troupe du Faucon, les pactes de la Béhérit pourpre et l'architecture gothique hantée par les Apôtres, chaque planche semble gravée à l'eau-forte dans l'acier et la cendre.",
+                    "Sous le ciel fracturé de l'Éclipse, la causalité se referme comme un piège sur Guts et Casca, forgeant une esthétique sombre où la volonté humaine affronte l'abîme."
                 ]
             },
             {
@@ -1796,7 +1805,52 @@ function jsonResponse(obj) {
                 genre: "LitRPG • Satire Post-Apocalyptique",
                 format: "EPUB",
                 chunks: [
-                    "En plein hiver, en caleçon et bottes roses empruntées, Carl descend les escaliers d'un donjon souterrain mondial orchestré par une IA sadique pour un show galactique, accompagné de Princesse Donut, chatte persane devenue souveraine douée de parole."
+                    "En plein hiver, en caleçon et bottes roses empruntées, Carl descend les escaliers d'un donjon souterrain mondial orchestré par une IA sadique pour un show galactique, accompagné de Princesse Donut, chatte persane devenue souveraine douée de parole.",
+                    "Chaque boîte à butin et chaque succès débloqué cache un piège bureaucratique et explosif où la débrouillardise tactique vaut toutes les statistiques."
+                ]
+            },
+            {
+                id: "bk-schmitt",
+                title: "La Part de l'autre / Monsieur Ibrahim",
+                author: "Éric-Emmanuel Schmitt",
+                genre: "Roman Philosophique • Uchronie",
+                format: "EPUB",
+                chunks: [
+                    "Deux destins parallèles se séparent sur une seule décision du jury de l'Académie des Beaux-Arts de Vienne en 1908 : d'un côté l'effondrement dans le ressentiment, de l'autre la voie d'un peintre apaisé par la psychanalyse.",
+                    "À travers le regard de Momo dans la rue Bleue, chaque rencontre devient une leçon de lucidité et de légèreté face à la gravité du monde."
+                ]
+            },
+            {
+                id: "bk-martin",
+                title: "Le Trône de Fer (A Song of Ice and Fire)",
+                author: "George R.R. Martin",
+                genre: "Fantasy Politique & Hivernale",
+                format: "EPUB",
+                chunks: [
+                    "Sur le Mur de glace de sept cents pieds, la Garde de Nuit scrute la forêt hantée tandis que les corbeaux apportent les nouvelles des intrigues de Port-Réal. L'hiver qui approche efface les querelles de blasons devant la menace des Marcheurs Blancs.",
+                    "Dans les archives de la Citadelle de Villevieille, les mestres forgent leurs chaînes de maillons métalliques en étudiant l'alchimie, l'astronomie et l'histoire oubliée de Valyria."
+                ]
+            },
+            {
+                id: "bk-tolkien",
+                title: "Le Seigneur des Anneaux / Le Silmarillion",
+                author: "J.R.R. Tolkien",
+                genre: "High Fantasy • Mythopoïèse",
+                format: "EPUB",
+                chunks: [
+                    "Dans les salles profondes de la Moria et sous les frondaisons dorées de la Lothlórien, chaque nom elfique porte la mémoire des Âges anciens et du chant des Ainur.",
+                    "De la Comté jusqu'aux pentes cendreuses de l'Orodruin, le poids de l'Anneau Unique éprouve la fidélité des compagnons face à l'ombre du Mordor."
+                ]
+            },
+            {
+                id: "bk-toole",
+                title: "La Conjuration des imbéciles",
+                author: "John Kennedy Toole",
+                genre: "Satire Grotesque • La Nouvelle-Orléans",
+                format: "EPUB",
+                chunks: [
+                    "Affublé de sa casquette de chasse vert pistache, Ignatius J. Reilly consigne dans ses cahiers Big Chief sa croisade philosophique contre le XXe siècle, la géométrie et la théologie dégénérée depuis les rues moites de La Nouvelle-Orléans.",
+                    "Entre ses mésaventures à l'usine de pantalons Levy et son chariot de hot-dogs Paradise Vendors, chaque dialogue déclenche une catastrophe burlesque."
                 ]
             }
         ];
@@ -1813,9 +1867,9 @@ function jsonResponse(obj) {
             activeBookId: null,
             activeChunkIdx: 0,
             moodboard: [],
-            gmFilter: "all",
-            cascadeStatuses: {},
+            cascadeStatuses: {}, // model -> "idle" | "trying" | "failed" | "active"
             activeLiveModel: null,
+            // WebSocket & Audio Live
             ws: null,
             liveRunning: false,
             liveWithMic: false,
@@ -1827,6 +1881,7 @@ function jsonResponse(obj) {
             playAnalyser: null,
             nextPlayTime: 0,
             activeSources: [],
+            // Lecteur Audio Intégré
             audioMode: "synth",
             currentPresetId: "dungeon-synth",
             synthCtx: null,
@@ -1836,6 +1891,7 @@ function jsonResponse(obj) {
             synthNodes: [],
             radioAudio: null,
             audioPlaying: false,
+            // Radar 4 flux
             radarTab: "Claude",
             radarData: { "Claude": [], "Three.js": [], "GitHub Goûts": [], "GitHub Pop": [] }
         };
@@ -1851,6 +1907,7 @@ function jsonResponse(obj) {
             loadDeliverables();
             loadBooksCatalog();
             loadMoodboard();
+            loadPantryItems();
 
             resetCascadeStatuses();
             renderCascadePipeline();
@@ -1859,22 +1916,24 @@ function jsonResponse(obj) {
             renderDeliverables();
             renderBooksGrid();
             renderMoodboard();
-            renderGardeMangerTab();
+            renderPantryList();
+            document.getElementById("pantry-sync-url-input").value = getPantrySyncUrl();
+            syncPantryWithSheet(true);
             populateAudioPresets();
             renderRadarTabs();
             refreshMorningRadar(true);
             startVisualizersLoop();
             syncConfigUiBadges();
-
-            // Rafraîchit l'affichage Garde-Manger si un autre onglet/script modifie le localStorage
-            window.addEventListener("storage", (e) => {
-                if (e.key === GM_KEY) renderGardeMangerTab();
-            });
         });
 
         function syncConfigUiBadges() {
             const wsUrl = getLiveWsUrl();
             document.getElementById("live-ws-display").textContent = wsUrl;
+            const authMode = localStorage.getItem(STORE.WS_AUTH_MODE) || "query";
+            document.getElementById("live-auth-mode-badge").textContent =
+                authMode === "both" ? "Auth : ?secret= + subprotocol"
+                : authMode === "query" ? "Auth : ?secret="
+                : "Auth : subprotocol";
 
             const wBadge = document.getElementById("worker-header-badge");
             if (getWorkerSecret()) {
@@ -1888,6 +1947,11 @@ function jsonResponse(obj) {
             const appScriptUrl = getAppsScriptUrl();
             document.getElementById("apps-script-url-input").value = appScriptUrl;
             const dBadge = document.getElementById("drive-header-badge");
+            const linkEl = document.getElementById("drive-folder-direct-link");
+            if (linkEl) {
+                linkEl.href = getDriveFolderUrl();
+                linkEl.textContent = getDriveFolderUrl() + " ↗";
+            }
             if (appScriptUrl) {
                 dBadge.className = "status-pill ok";
                 dBadge.textContent = "📚 Drive : Apps Script lié";
@@ -1895,8 +1959,6 @@ function jsonResponse(obj) {
                 dBadge.className = "status-pill";
                 dBadge.textContent = `📚 Drive : ${state.books.length} livres prêts`;
             }
-
-            updateGardeMangerBadges();
         }
 
         function switchCenterTab(tabName) {
@@ -1904,280 +1966,6 @@ function jsonResponse(obj) {
                 document.getElementById("ctab-" + t).classList.toggle("active", t === tabName);
                 document.getElementById("cview-" + t).classList.toggle("active", t === tabName);
             });
-            if (tabName === "gardemanger") renderGardeMangerTab();
-        }
-
-        // =====================================================================
-        // PONT GARDE-MANGER (gardeManger.v2 + TOOLS LIVE + UI)
-        // =====================================================================
-        function _lireStockGM() {
-            try {
-                const raw = JSON.parse(localStorage.getItem(GM_KEY) || "[]");
-                return Array.isArray(raw) ? raw : [];
-            } catch {
-                return [];
-            }
-        }
-
-        function _ecrireStockGM(liste) {
-            localStorage.setItem(GM_KEY, JSON.stringify(liste));
-            updateGardeMangerBadges();
-            renderGardeMangerTab();
-            if (typeof window.render === "function") window.render();
-            if (typeof window.autoSync === "function") window.autoSync();
-        }
-
-        function _joursRestantsGM(dateStr) {
-            if (!dateStr) return null;
-            const d = new Date(dateStr); d.setHours(0, 0, 0, 0);
-            const now = new Date(); now.setHours(0, 0, 0, 0);
-            return Math.round((d - now) / MS_PER_DAY);
-        }
-
-        function _meilleureDateGM(it) {
-            const ds = (Array.isArray(it.dates) && it.dates.length ? it.dates : [it.date]).filter(Boolean).sort();
-            return ds[0] || "";
-        }
-
-        function _enrichirItemGM(it) {
-            const bestDate = _meilleureDateGM(it);
-            const jours = _joursRestantsGM(bestDate);
-            let statut = "fresh";
-            if (it.frozen) statut = "frozen";
-            else if (jours !== null && jours < 0) statut = "expired";
-            else if (jours !== null && jours <= 3) statut = "soon";
-            return {
-                id: it.id,
-                name: it.name,
-                qty: it.qty || 1,
-                store: it.store || "",
-                price: it.price || "",
-                date: bestDate,
-                jours_restants: jours,
-                statut,
-                ouvert: !!it.openedDate,
-                congele: !!it.frozen
-            };
-        }
-
-        async function executerOutilGardeManger(name, args = {}) {
-            const stock = _lireStockGM();
-
-            if (name === "lister_garde_manger") {
-                let items = stock.map(_enrichirItemGM);
-                const f = args.filtre || "all";
-                if (f === "expired") items = items.filter(i => !i.congele && i.jours_restants !== null && i.jours_restants < 0);
-                else if (f === "soon") items = items.filter(i => !i.congele && i.jours_restants !== null && i.jours_restants >= 0 && i.jours_restants <= 3);
-                else if (f === "week") items = items.filter(i => !i.congele && i.jours_restants !== null && i.jours_restants >= 0 && i.jours_restants <= 7);
-                else if (f === "opened") items = items.filter(i => !i.congele && i.ouvert);
-                else if (f === "frozen") items = items.filter(i => i.congele);
-                else if (f === "fresh") items = items.filter(i => i.statut === "fresh");
-                else items = items.filter(i => !i.congele);
-
-                if (args.recherche) {
-                    const q = String(args.recherche).toLowerCase();
-                    items = items.filter(i => (i.name || "").toLowerCase().includes(q) || (i.store || "").toLowerCase().includes(q));
-                }
-                return { ok: true, count: items.length, items };
-            }
-
-            if (name === "ajouter_produit_garde_manger") {
-                const nowIso = new Date().toISOString();
-                const dates = args.date ? [args.date] : [];
-                const nouveau = {
-                    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
-                    name: args.name,
-                    originalName: "",
-                    barcode: "",
-                    brand: "",
-                    store: args.store || "Autre",
-                    price: args.price || "",
-                    qty: Math.max(1, Number(args.qty || 1)),
-                    date: args.date || "",
-                    dates,
-                    img: "",
-                    nutrition: null,
-                    frozen: !!args.frozen,
-                    frozenDate: args.frozen ? nowIso.slice(0, 10) : "",
-                    thawDate: "",
-                    openedDate: args.openedDate || "",
-                    createdAt: nowIso,
-                    updatedAt: nowIso
-                };
-                stock.push(nouveau);
-                _ecrireStockGM(stock);
-                return { ok: true, added: _enrichirItemGM(nouveau) };
-            }
-
-            const q = String(args.nom || "").toLowerCase().trim();
-            const idx = stock.findIndex(i => (i.name || "").toLowerCase().includes(q));
-            if (idx === -1) return { ok: false, error: `Produit introuvable : "${args.nom}"` };
-
-            if (name === "consommer_produit_garde_manger") {
-                const cible = { ...stock[idx] };
-                const logs = JSON.parse(localStorage.getItem(GM_LOG_KEY) || "[]");
-                logs.push({
-                    date: new Date().toISOString(),
-                    reason: "consommé",
-                    name: cible.name,
-                    barcode: cible.barcode || "",
-                    store: cible.store || "",
-                    price: cible.price || "",
-                    qty: 1
-                });
-                localStorage.setItem(GM_LOG_KEY, JSON.stringify(logs));
-
-                if ((cible.qty || 1) > 1) {
-                    const ds = (Array.isArray(cible.dates) ? [...cible.dates] : []).filter(Boolean).sort();
-                    if (ds.length) { ds.shift(); cible.dates = ds; cible.date = ds[0] || ""; }
-                    cible.qty = Number(cible.qty) - 1;
-                    cible.updatedAt = new Date().toISOString();
-                    stock[idx] = cible;
-                    _ecrireStockGM(stock);
-                    return { ok: true, action: "decremented", remaining_qty: cible.qty, name: cible.name };
-                } else {
-                    const tombs = JSON.parse(localStorage.getItem(GM_TOMB_KEY) || "{}");
-                    tombs[cible.id] = new Date().toISOString();
-                    localStorage.setItem(GM_TOMB_KEY, JSON.stringify(tombs));
-                    stock.splice(idx, 1);
-                    _ecrireStockGM(stock);
-                    return { ok: true, action: "consumed_last", name: cible.name };
-                }
-            }
-
-            if (name === "retirer_produit_garde_manger") {
-                const cible = stock[idx];
-                const motif = (args.motif || "retiré").trim();
-                const logs = JSON.parse(localStorage.getItem(GM_LOG_KEY) || "[]");
-                logs.push({
-                    date: new Date().toISOString(),
-                    reason: motif,
-                    name: cible.name,
-                    barcode: cible.barcode || "",
-                    store: cible.store || "",
-                    price: cible.price || "",
-                    qty: cible.qty || 1
-                });
-                localStorage.setItem(GM_LOG_KEY, JSON.stringify(logs));
-
-                const tombs = JSON.parse(localStorage.getItem(GM_TOMB_KEY) || "{}");
-                tombs[cible.id] = new Date().toISOString();
-                localStorage.setItem(GM_TOMB_KEY, JSON.stringify(tombs));
-
-                stock.splice(idx, 1);
-                _ecrireStockGM(stock);
-                return { ok: true, action: "removed", reason: motif, name: cible.name };
-            }
-
-            return { ok: false, error: `Outil inconnu : ${name}` };
-        }
-
-        function updateGardeMangerBadges() {
-            const stock = _lireStockGM();
-            const enriched = stock.map(_enrichirItemGM);
-            const urgent = enriched.filter(i => !i.congele && i.jours_restants !== null && i.jours_restants <= 3).length;
-            const headerBadge = document.getElementById("gm-header-badge");
-            if (headerBadge) {
-                headerBadge.className = urgent > 0 ? "status-pill warn" : "status-pill ok";
-                headerBadge.textContent = urgent > 0
-                    ? `🥫 Garde-Manger : ${stock.length} (${urgent} ≤3j)`
-                    : `🥫 Garde-Manger : ${stock.length} article(s)`;
-            }
-            const statsChip = document.getElementById("gm-stats-chip");
-            if (statsChip) statsChip.textContent = `${stock.length} article(s)`;
-        }
-
-        function setGmFilter(f) {
-            state.gmFilter = f;
-            document.querySelectorAll("#gm-filters-bar button").forEach(b => {
-                b.classList.toggle("active", b.dataset.gmf === f);
-            });
-            renderGardeMangerTab();
-        }
-
-        async function quickAddGardeManger() {
-            const nameEl = document.getElementById("gm-add-name");
-            const qtyEl = document.getElementById("gm-add-qty");
-            const dateEl = document.getElementById("gm-add-date");
-            const storeEl = document.getElementById("gm-add-store");
-
-            const name = nameEl.value.trim();
-            if (!name) return;
-
-            const res = await executerOutilGardeManger("ajouter_produit_garde_manger", {
-                name,
-                qty: parseInt(qtyEl.value, 10) || 1,
-                date: dateEl.value || "",
-                store: storeEl.value.trim() || ""
-            });
-
-            if (res.ok) {
-                nameEl.value = "";
-                qtyEl.value = "1";
-                dateEl.value = "";
-                showToast(`« ${res.added.name} » ajouté au garde-manger`);
-            }
-        }
-
-        async function quickConsumeGardeManger(name) {
-            const res = await executerOutilGardeManger("consommer_produit_garde_manger", { nom: name });
-            if (res.ok) {
-                showToast(`Consommé : ${res.name}${res.remaining_qty !== undefined ? ` (reste ${res.remaining_qty})` : ""}`);
-            }
-        }
-
-        async function quickRemoveGardeManger(name, motif = "jeté") {
-            const res = await executerOutilGardeManger("retirer_produit_garde_manger", { nom: name, motif });
-            if (res.ok) {
-                showToast(`Retiré (${motif}) : ${res.name}`);
-            }
-        }
-
-        async function renderGardeMangerTab() {
-            updateGardeMangerBadges();
-            const listEl = document.getElementById("gm-items-list");
-            if (!listEl) return;
-
-            const res = await executerOutilGardeManger("lister_garde_manger", { filtre: state.gmFilter });
-            const items = res.items || [];
-
-            if (items.length === 0) {
-                listEl.innerHTML = `<div style="font-size:0.78rem; color:var(--text-muted); text-align:center; padding:18px;">Aucun article pour ce filtre dans <code>gardeManger.v2</code>. Ajoute-en un ci-dessus ou depuis <code>index_3.html</code>.</div>`;
-                return;
-            }
-
-            listEl.innerHTML = items.map(it => {
-                let badge = `<span class="tag-badge ok">Frais</span>`;
-                if (it.congele) badge = `<span class="tag-badge">Congelé</span>`;
-                else if (it.jours_restants !== null && it.jours_restants < 0) badge = `<span class="tag-badge err">Périmé (${it.jours_restants}j)</span>`;
-                else if (it.jours_restants !== null && it.jours_restants <= 3) badge = `<span class="tag-badge amber">J-${it.jours_restants}</span>`;
-                else if (it.jours_restants !== null) badge = `<span class="tag-badge ok">J+${it.jours_restants}</span>`;
-
-                return `
-                    <div class="gm-row">
-                        <div class="gm-row-main">
-                            <div class="gm-row-title">${escapeHtml(it.name)} <span class="mono-chip">×${it.qty}</span></div>
-                            <div class="gm-row-sub">
-                                ${badge}
-                                ${it.ouvert ? `<span class="tag-badge fusion">Ouvert</span>` : ""}
-                                ${it.date ? `<span>DLC/DDM : <code>${escapeHtml(it.date)}</code></span>` : ""}
-                                ${it.store ? `<span>• ${escapeHtml(it.store)}</span>` : ""}
-                            </div>
-                        </div>
-                        <div class="gm-row-actions">
-                            <button type="button" class="btn-emerald" style="padding:4px 8px; font-size:0.72rem;" onclick="quickConsumeGardeManger('${escapeAttr(it.name)}')">-1 Consommer</button>
-                            <button type="button" class="btn-danger" style="padding:4px 8px; font-size:0.72rem;" onclick="quickRemoveGardeManger('${escapeAttr(it.name)}', 'jeté')">Retirer</button>
-                        </div>
-                    </div>
-                `;
-            }).join("");
-        }
-
-        function askLiveGardeMangerSummary() {
-            sendInstructionToLive(
-                "Utilise l'outil lister_garde_manger pour vérifier mon stock actuel et dis-moi à voix haute ce qui est périmé, ce qui périme dans 3 jours ou moins, et ce qui est ouvert.",
-                "Demande d'état du garde-manger envoyée à Gemini Live"
-            );
         }
 
         // =====================================================================
@@ -2219,11 +2007,8 @@ function jsonResponse(obj) {
         function appendTranscript(role, text) {
             const box = document.getElementById("live-transcript");
             const div = document.createElement("div");
-            div.className = "tr-line " + (role === "user" ? "tr-user" : role === "ai" ? "tr-ai" : role === "tool" ? "tr-tool" : "tr-sys");
-            const prefix = role === "user" ? "🎙️ Moi : "
-                : role === "ai" ? "🤖 Gemini Live : "
-                : role === "tool" ? "🔧 Outil GM : "
-                : "⚙️ ";
+            div.className = "tr-line " + (role === "user" ? "tr-user" : role === "ai" ? "tr-ai" : "tr-sys");
+            const prefix = role === "user" ? "🎙️ Moi : " : role === "ai" ? "🤖 Gemini Live : " : "⚙️ ";
             div.textContent = prefix + text;
             box.appendChild(div);
             box.scrollTop = box.scrollHeight;
@@ -2232,7 +2017,7 @@ function jsonResponse(obj) {
         function buildLiveSystemInstruction() {
             const baseRules = document.getElementById("claude-md-box").value.trim();
             let parts = [
-                "Tu es le Cerveau IA vocal de l'utilisateur connecté via son Worker Cloudflare. Réponds en français naturel, vivant, oral et sans syntaxe markdown lourde. Quand l'utilisateur évoque son garde-manger ou ses aliments, appelle les outils fournis.",
+                "Tu es le Cerveau IA vocal de l'utilisateur connecté via son Worker Cloudflare. Réponds en français naturel, vivant, oral et sans syntaxe markdown lourde.",
                 baseRules
             ];
 
@@ -2255,14 +2040,16 @@ function jsonResponse(obj) {
                 parts.push("RÉFÉRENCES DESIGN & MOODBOARD MOBILE :\n" + designSummary);
             }
 
-            if (document.getElementById("live-ctx-gm").checked) {
-                const stock = _lireStockGM().map(_enrichirItemGM);
-                if (stock.length > 0) {
-                    const gmLines = stock.slice(0, 15).map(i =>
-                        `- ${i.name} (x${i.qty}, statut: ${i.statut}${i.jours_restants !== null ? `, J${i.jours_restants >= 0 ? "+" + i.jours_restants : i.jours_restants}` : ""}${i.ouvert ? ", ouvert" : ""})`
-                    ).join("\n");
-                    parts.push("APERÇU GARDE-MANGER (gardeManger.v2) :\n" + gmLines);
-                }
+            if (document.getElementById("live-ctx-work").checked && state.deliverables.length > 0) {
+                const workSummary = state.deliverables.slice(0, 4).map(d => `- [${d.category}] ${d.title} : ${d.summary}`).join("\n");
+                parts.push("TRAVAUX & LIVRABLES EN COURS :\n" + workSummary);
+            }
+
+            if (document.getElementById("live-ctx-pantry")?.checked && pantryItems.length > 0) {
+                const pantryLines = pantryItems.slice(0, 20).map(it =>
+                    `- ${it.name} (×${it.qty}${it.date ? ", DLC " + it.date : ""}${it.frozen ? ", congelé" : ""}${it.openedDate ? ", entamé" : ""})`
+                ).join("\n");
+                parts.push("GARDE-MANGER & STOCK ALIMENTAIRE ACTUEL :\n" + pantryLines);
             }
 
             return parts.join("\n\n");
@@ -2283,7 +2070,7 @@ function jsonResponse(obj) {
 
             stopGeminiLiveSession(true);
             resetCascadeStatuses();
-            if (WORKER_CASCADE_MODELS[0]) state.cascadeStatuses[WORKER_CASCADE_MODELS[0]] = "trying";
+            WORKER_CASCADE_MODELS[0] && (state.cascadeStatuses[WORKER_CASCADE_MODELS[0]] = "trying");
             renderCascadePipeline();
 
             state.liveRunning = true;
@@ -2301,16 +2088,19 @@ function jsonResponse(obj) {
                 }
             }
 
+            // Construction de l'URL WebSocket et des sous-protocoles d'authentification navigateur
             let finalWsUrl = wsBase;
             let protocols = [];
 
             if (isWorkerEndpoint && secret) {
-                const authMode = localStorage.getItem(STORE.WS_AUTH_MODE) || "both";
-                if (authMode === "both" || authMode === "query") {
+                const authMode = localStorage.getItem(STORE.WS_AUTH_MODE) || "query";
+                const isRfc6455Token = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/.test(secret);
+                const useQuery = authMode === "query" || authMode === "both" || !isRfc6455Token;
+                if (useQuery) {
                     const sep = finalWsUrl.includes("?") ? "&" : "?";
                     finalWsUrl += `${sep}secret=${encodeURIComponent(secret)}`;
                 }
-                if (authMode === "both" || authMode === "subprotocol") {
+                if ((authMode === "both" || authMode === "subprotocol") && isRfc6455Token) {
                     protocols = ["x-app-secret", secret];
                 }
                 appendTranscript("sys", `Connexion au Worker WSS (${wsBase})...`);
@@ -2333,13 +2123,22 @@ function jsonResponse(obj) {
             }
 
             state.ws = ws;
+            let setupDone = false;
+
+            const modelIndex = state._cascadeAttemptIdx || 0;
+            const currentModel = WORKER_CASCADE_MODELS[modelIndex] || WORKER_CASCADE_MODELS[0];
+            WORKER_CASCADE_MODELS.forEach((m, idx) => {
+                if (idx < modelIndex) state.cascadeStatuses[m] = "failed";
+                else if (idx === modelIndex) state.cascadeStatuses[m] = "trying";
+                else state.cascadeStatuses[m] = "idle";
+            });
+            renderCascadePipeline();
 
             ws.onopen = () => {
                 const voiceName = localStorage.getItem(STORE.LIVE_VOICE) || "Aoede";
                 const setupPayload = {
                     setup: {
-                        model: `models/${WORKER_CASCADE_MODELS[0]}`,
-                        cascadeModels: WORKER_CASCADE_MODELS,
+                        model: `models/${currentModel}`,
                         generationConfig: {
                             responseModalities: ["AUDIO"],
                             speechConfig: {
@@ -2351,9 +2150,7 @@ function jsonResponse(obj) {
                         systemInstruction: {
                             parts: [{ text: buildLiveSystemInstruction() }]
                         },
-                        tools: [
-                            { functionDeclarations: GARDEMANGER_FUNCTION_DECLARATIONS }
-                        ],
+                        ...(document.getElementById("live-ctx-web")?.checked ? { tools: [{ googleSearch: {} }] } : {}),
                         inputAudioTranscription: {},
                         outputAudioTranscription: {}
                     }
@@ -2369,6 +2166,7 @@ function jsonResponse(obj) {
                 let msg;
                 try { msg = JSON.parse(raw); } catch (_) { return; }
 
+                // Événement télémétrique optionnel envoyé par le Worker lors d'un basculement de cascade
                 if (msg.workerCascade || msg.cascadeModel || msg.selectedModel) {
                     const activeM = msg.selectedModel || msg.cascadeModel || msg.workerCascade?.activeModel;
                     const failedList = msg.failedModels || msg.workerCascade?.failedModels || [];
@@ -2392,30 +2190,12 @@ function jsonResponse(obj) {
                     return;
                 }
 
-                // Gestion des appels de fonction (Function Calling Garde-Manger)
-                if (msg.toolCall?.functionCalls?.length) {
-                    const responses = [];
-                    for (const fc of msg.toolCall.functionCalls) {
-                        appendTranscript("tool", `${fc.name}(${JSON.stringify(fc.args || {})})`);
-                        const result = await executerOutilGardeManger(fc.name, fc.args || {});
-                        responses.push({
-                            id: fc.id,
-                            name: fc.name,
-                            response: { output: result }
-                        });
-                    }
-                    if (ws.readyState === WebSocket.OPEN) {
-                        ws.send(JSON.stringify({
-                            toolResponse: { functionResponses: responses }
-                        }));
-                    }
-                    return;
-                }
-
                 if (msg.setupComplete !== undefined) {
+                    setupDone = true;
+                    state._cascadeAttemptIdx = 0;
                     if (!state.activeLiveModel) {
-                        state.activeLiveModel = WORKER_CASCADE_MODELS[0];
-                        state.cascadeStatuses[WORKER_CASCADE_MODELS[0]] = "active";
+                        state.activeLiveModel = currentModel;
+                        state.cascadeStatuses[currentModel] = "active";
                     }
                     renderCascadePipeline();
 
@@ -2423,12 +2203,12 @@ function jsonResponse(obj) {
                     badge.className = "status-pill live";
                     badge.textContent = `🎙️ Live : ${state.activeLiveModel}`;
 
-                    appendTranscript("sys", `Session Live établie (${state.activeLiveModel}) avec outils Garde-Manger.`);
+                    appendTranscript("sys", `Session Live établie (${state.activeLiveModel}).`);
 
                     if (typeof onReadyCallback === "function") {
                         onReadyCallback();
                     } else if (!state.liveWithMic) {
-                        sendRawClientText("Bonjour ! Confirme-moi en une phrase courte que le tunnel WebSocket et les outils Garde-Manger sont prêts.");
+                        sendRawClientText("Bonjour ! Confirme-moi en une phrase courte que le tunnel WebSocket fonctionne et cite un de mes goûts ou un livre de ma bibliothèque.");
                     }
                     return;
                 }
@@ -2457,7 +2237,17 @@ function jsonResponse(obj) {
 
             ws.onclose = (ev) => {
                 if (state.liveRunning) {
-                    appendTranscript("sys", `Tunnel WSS fermé (code ${ev.code}${ev.reason ? " : " + ev.reason : ""}).`);
+                    const reason = ev.reason || "";
+                    const nextIdx = (state._cascadeAttemptIdx || 0) + 1;
+                    // Si le modèle n'est pas encore établi et qu'il reste un modèle de repli dans la cascade (ex: gemini-2.5-flash-native-audio-preview-12-2025)
+                    if (!setupDone && nextIdx < WORKER_CASCADE_MODELS.length && !/unauthorized|forbidden|401|403|secret/i.test(reason)) {
+                        appendTranscript("sys", `Modèle ${currentModel} indisponible (${reason || "code " + ev.code}) → repli sur ${WORKER_CASCADE_MODELS[nextIdx]}...`);
+                        state._cascadeAttemptIdx = nextIdx;
+                        startGeminiLiveSession(withMic, onReadyCallback);
+                        return;
+                    }
+                    state._cascadeAttemptIdx = 0;
+                    appendTranscript("sys", `Tunnel WSS fermé (code ${ev.code}${reason ? " : " + reason : ""}).`);
                     stopGeminiLiveSession();
                 }
             };
@@ -2570,10 +2360,14 @@ function jsonResponse(obj) {
                 const m = state.moodboard[0];
                 sendRawClientText(`Contexte design connecté : « ${m.title} » — Palette ${m.colors.join(", ")}, matériaux ${m.materials}, ambiance ${m.lighting}.`);
                 appendTranscript("sys", `Palette « ${m.title} » envoyée au Live.`);
-            } else if (type === "gm" && document.getElementById("live-ctx-gm").checked) {
-                const stock = _lireStockGM().map(_enrichirItemGM);
-                sendRawClientText(`Contexte Garde-Manger mis à jour : ${stock.length} article(s) en stock.`);
-                appendTranscript("sys", `État Garde-Manger (${stock.length} articles) synchronisé avec le Live.`);
+            } else if (type === "work" && document.getElementById("live-ctx-work").checked && state.deliverables.length > 0) {
+                const d = state.deliverables[0];
+                sendRawClientText(`Contexte travail connecté : « ${d.title} » (${d.category}) — ${d.summary}`);
+                appendTranscript("sys", `Livrable « ${d.title} » envoyé au Live.`);
+            } else if (type === "pantry" && document.getElementById("live-ctx-pantry")?.checked && pantryItems.length > 0) {
+                const list = pantryItems.slice(0, 12).map(it => `${it.name} (×${it.qty}${it.date ? ", DLC " + it.date : ""})`).join(", ");
+                sendRawClientText(`Contexte Garde-Manger connecté : ${list}`);
+                appendTranscript("sys", `Stock Garde-Manger (${pantryItems.length} produits) envoyé au Live.`);
             }
         }
 
@@ -2610,6 +2404,7 @@ function jsonResponse(obj) {
             badge.textContent = "🎙️ Live WSS : Veille";
 
             if (!silent) {
+                state._cascadeAttemptIdx = 0;
                 resetCascadeStatuses();
                 renderCascadePipeline();
             }
@@ -2620,10 +2415,6 @@ function jsonResponse(obj) {
         // =====================================================================
         function getAppsScriptUrl() {
             return (localStorage.getItem(STORE.APPS_SCRIPT_URL) || "").trim();
-        }
-
-        function getGmScriptUrl() {
-            return (localStorage.getItem(STORE.GM_SCRIPT_URL) || DEFAULT_GM_SCRIPT_URL).trim();
         }
 
         function loadBooksCatalog() {
@@ -2692,6 +2483,7 @@ function jsonResponse(obj) {
                     chunks: []
                 }));
 
+                // Fusionne en tête sans perdre les exemples déjà présents
                 const existingTitles = new Set(remoteBooks.map(x => x.title.toLowerCase()));
                 const kept = state.books.filter(b => !existingTitles.has(b.title.toLowerCase()));
                 state.books = [...remoteBooks, ...kept];
@@ -2716,6 +2508,7 @@ function jsonResponse(obj) {
             readerPanel.style.display = "flex";
             document.getElementById("reader-book-title").textContent = `${book.title} — ${book.author}`;
 
+            // Si le livre vient du Drive Apps Script et que le passage n'est pas encore en cache
             if (book.remoteDrive && !book.chunks[state.activeChunkIdx]) {
                 const scriptUrl = getAppsScriptUrl();
                 if (scriptUrl) {
@@ -2756,6 +2549,7 @@ function jsonResponse(obj) {
             loadBookExcerpt(state.activeBookId, next);
         }
 
+        // Décompression ZIP JS native (sans bibliothèque externe) pour lire un fichier .epub localement
         async function handleLocalBookImport(ev) {
             const file = ev.target.files?.[0];
             if (!file) return;
@@ -2806,6 +2600,7 @@ function jsonResponse(obj) {
             let offset = 0;
             const htmlParts = [];
 
+            // Lecture séquentielle des entrées Local File Header PK\x03\x04
             while (offset + 30 < bytes.length) {
                 const sig = view.getUint32(offset, true);
                 if (sig !== 0x04034b50) break;
@@ -2820,6 +2615,7 @@ function jsonResponse(obj) {
                 const entryName = new TextDecoder("utf-8").decode(nameBytes).toLowerCase();
                 const dataStart = offset + 30 + nameLen + extraLen;
 
+                // Si bit 3 (data descriptor), on arrête la lecture simplifiée ou on cherche la signature suivante
                 if ((flags & 0x08) !== 0 && compSize === 0) break;
 
                 const compData = bytes.slice(dataStart, dataStart + compSize);
@@ -2910,6 +2706,7 @@ function jsonResponse(obj) {
                 }
             } catch (_) {}
 
+            // Exemple initial généré procéduralement (aucune URL externe)
             const demoCanvas = document.createElement("canvas");
             demoCanvas.width = 320;
             demoCanvas.height = 180;
@@ -2943,6 +2740,7 @@ function jsonResponse(obj) {
             try {
                 localStorage.setItem(STORE.MOODBOARD, JSON.stringify(state.moodboard));
             } catch (_) {
+                // Si quota localStorage atteint avec de nombreuses photos haute rés, garde les 12 plus récentes
                 state.moodboard = state.moodboard.slice(0, 12);
                 try { localStorage.setItem(STORE.MOODBOARD, JSON.stringify(state.moodboard)); } catch (__) {}
             }
@@ -2958,6 +2756,7 @@ function jsonResponse(obj) {
                         <img src="${m.imageUrl}" alt="${escapeAttr(m.title)}">
                     </div>
 
+                    <!-- Barre des 5 couleurs dominantes en #RRGGBB -->
                     <div class="palette-bar">
                         ${m.colors.map(hex => `
                             <button type="button" class="swatch-btn" style="background:${hex};"
@@ -3038,6 +2837,7 @@ function jsonResponse(obj) {
             return new Promise((resolve) => {
                 const img = new Image();
                 img.onload = async () => {
+                    // Redimensionne sur Canvas pour stockage rapide et quantification couleur précise
                     const maxW = 480;
                     const scale = Math.min(1, maxW / img.width);
                     const w = Math.max(1, Math.round(img.width * scale));
@@ -3051,6 +2851,8 @@ function jsonResponse(obj) {
 
                     const thumbDataUrl = canvas.toDataURL("image/jpeg", 0.8);
                     const colors = extractTop5HexColors(ctx, w, h);
+
+                    // Analyse IA via Worker ou synthèse colorimétrique locale
                     const analysis = await analyzePaletteAndPhoto(baseName, colors);
 
                     state.moodboard.unshift({
@@ -3077,14 +2879,20 @@ function jsonResponse(obj) {
             });
         }
 
+        // Quantification spatiale Canvas HTML5 : extrait les 5 teintes dominantes distinctes en #RRGGBB
         function extractTop5HexColors(ctx, w, h) {
             const data = ctx.getImageData(0, 0, w, h).data;
             const buckets = new Map();
 
+            // Échantillonnage rapide tous les 4 pixels
             for (let i = 0; i < data.length; i += 16) {
-                const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+                const r = data[i];
+                const g = data[i + 1];
+                const b = data[i + 2];
+                const a = data[i + 3];
                 if (a < 128) continue;
 
+                // Quantification sur grille 24 pour regrouper les nuances proches
                 const qr = Math.min(255, Math.round(r / 24) * 24);
                 const qg = Math.min(255, Math.round(g / 24) * 24);
                 const qb = Math.min(255, Math.round(b / 24) * 24);
@@ -3092,7 +2900,9 @@ function jsonResponse(obj) {
 
                 const prev = buckets.get(key) || { count: 0, r: 0, g: 0, b: 0 };
                 prev.count++;
-                prev.r += r; prev.g += g; prev.b += b;
+                prev.r += r;
+                prev.g += g;
+                prev.b += b;
                 buckets.set(key, prev);
             }
 
@@ -3131,8 +2941,12 @@ function jsonResponse(obj) {
                         headers: { "Content-Type": "application/json", "X-App-Secret": secret },
                         body: JSON.stringify({
                             model: "gemini-2.5-flash",
-                            system: `Tu es directeur artistique (Jeux 3D Three.js, Shooter Rétro-Futuriste Cassette Futurism, Épisodes Botaniques). Réponds uniquement en JSON valide : {"title":"...","materials":"...","lighting":"...","tags":["...","..."],"prompt":"..."}`,
-                            prompt: `Analyse cette référence photo nommée « ${name} » dont la palette dominante extraite est ${colors.join(", ")}. Déduis les textures/matériaux probables, l'ambiance lumineuse, 2 tags projets parmi [Shader Three.js, Shooter Rétro-Futuriste, Épisode Botanique, Puzzle Alchimique] et rédige un prompt vidéo/image en anglais.`
+                            contents: [{
+                                role: "user",
+                                parts: [{
+                                    text: `Tu es directeur artistique (Jeux 3D Three.js, Shooter Rétro-Futuriste Cassette Futurism, Épisodes Botaniques). Analyse cette référence photo nommée « ${name} » dont la palette dominante extraite est ${colors.join(", ")}. Déduis les textures/matériaux probables, l'ambiance lumineuse, 2 tags projets libres et rédige un prompt vidéo/image en anglais. Réponds uniquement en JSON valide : {"title":"...","materials":"...","lighting":"...","tags":["...","..."],"prompt":"..."}`
+                                }]
+                            }]
                         })
                     });
                     if (res.ok) {
@@ -3145,18 +2959,23 @@ function jsonResponse(obj) {
                 } catch (_) {}
             }
 
+            // Analyse locale déterministe basée sur la luminance et la dominante chromatique
             const primary = colors[0] || "#1E293B";
             const r = parseInt(primary.slice(1, 3), 16);
             const g = parseInt(primary.slice(3, 5), 16);
             const b = parseInt(primary.slice(5, 7), 16);
             const lum = (0.299 * r + 0.587 * g + 0.114 * b);
+
             const isGreenish = g > r + 15 && g > b + 10;
+            const isWarm = r > b + 25;
 
             return {
                 title: name || "Référence Visuelle Mobile",
                 materials: isGreenish
                     ? "Feuillage organique humide, mousse, pierre ancienne patinée"
-                    : "Laiton brossé, plastique moulé vieilli, acier oxydé, verre cathodique",
+                    : isWarm
+                    ? "Laiton brossé, plastique moulé vieilli, cuivre oxydé, parchemin"
+                    : "Acier brossé froid, béton brut, verre dépoli, grain analogique",
                 lighting: lum < 90
                     ? "Clair-obscur nocturne à fort contraste et ombres profondes"
                     : "Lumière rasante diffuse mettant en relief les micro-textures",
@@ -3200,213 +3019,173 @@ function jsonResponse(obj) {
         }
 
         // =====================================================================
-        // 4. LECTEUR AUDIO INTÉGRÉ (MOTEUR A : SYNTHÉ / MOTEUR B : SOMAFM)
+        // 4. LECTEUR AUDIO WEB (FLUX DIRECTS & SÉLECTION IA SELON GOUTS.JSON)
         // =====================================================================
-        const SYNTH_PRESETS = [
-            {
-                id: "dungeon-synth",
-                name: "Dungeon Synth (Mode Dorien & Orgue Médiéval)",
-                keywords: ["dungeon", "synth", "médiéval", "mortiis", "donjon", "tolkien", "berserk"],
-                scale: [146.83, 164.81, 174.61, 196.00, 220.00, 246.94, 261.63, 293.66],
-                droneFreq: 73.42,
-                tempoMs: 520,
-                wave: "sawtooth",
-                cutoff: 680
-            },
-            {
-                id: "black-metal-ambient",
-                name: "Black Metal / Dark Ambient (Bourdon Glacial)",
-                keywords: ["black", "metal", "hiver", "paysage", "doom", "burzum", "dark", "martin"],
-                scale: [110.00, 116.54, 130.81, 146.83, 164.81, 174.61, 196.00, 220.00],
-                droneFreq: 55.00,
-                tempoMs: 740,
-                wave: "triangle",
-                cutoff: 440
-            },
-            {
-                id: "cassette-futurism",
-                name: "Cassette Futurism / Industrial (Basse Analogique)",
-                keywords: ["cassette", "futurism", "industrial", "three", "shader", "dantec", "barjavel", "cyber"],
-                scale: [130.81, 155.56, 174.61, 196.00, 233.08, 261.63],
-                droneFreq: 65.41,
-                tempoMs: 280,
-                wave: "square",
-                cutoff: 820
-            },
-            {
-                id: "botanique-alchimie",
-                name: "Botanique & Alchimie (Luth Nocturne)",
-                keywords: ["jusquiame", "plante", "belladone", "datura", "alchimie", "botanique", "herbier"],
-                scale: [164.81, 185.00, 196.00, 246.94, 261.63, 329.63],
-                droneFreq: 82.41,
-                tempoMs: 620,
-                wave: "sine",
-                cutoff: 1100
-            }
+        const DEFAULT_RADIO_STATIONS = [
+            { id: "doomed", name: "SomaFM — Doomed (Dark Ambient / Drone / Doom)", tags: ["dungeon", "synth", "doom", "black", "metal", "berserk", "dark", "hiver", "jusquiame", "alchimie"], url: "https://ice1.somafm.com/doomed-128-mp3" },
+            { id: "dronezone", name: "SomaFM — Drone Zone (Atmospheric / Deep Space)", tags: ["ambient", "barjavel", "tolkien", "plante", "botanique", "paysage", "hiver", "méditation"], url: "https://ice1.somafm.com/dronezone-128-mp3" },
+            { id: "defcon", name: "SomaFM — DEF CON Radio (Industrial / Cyber / Hacker)", tags: ["cassette", "futurism", "industrial", "dantec", "three", "shader", "cyber", "tech", "mcp"], url: "https://ice1.somafm.com/defcon-128-mp3" },
+            { id: "darkzone", name: "SomaFM — The Dark Zone (Dark Electronic / Noir)", tags: ["dark", "noir", "dungeon", "synth", "dantec", "gothique", "miura"], url: "https://ice1.somafm.com/darkzone-128-mp3" },
+            { id: "sf1033", name: "SomaFM — SF 10-33 (Ambient Sci-Fi & Scanner)", tags: ["scifi", "sf", "barjavel", "werber", "cassette", "futurism", "silo", "alien"], url: "https://ice1.somafm.com/sf1033-128-mp3" },
+            { id: "n5md", name: "SomaFM — n5MD Radio (Emotional / Post-Rock / Ambient)", tags: ["post-rock", "schmitt", "cinéma", "mélancolie", "paysage"], url: "https://ice1.somafm.com/n5md-128-mp3" },
+            { id: "vaporwaves", name: "SomaFM — Vaporwaves (Synthwave / Rétro-Futuriste)", tags: ["synth", "cassette", "rétro", "80s", "vaporwave", "jeu"], url: "https://ice1.somafm.com/vaporwaves-128-mp3" },
+            { id: "goa", name: "SomaFM — Suburbs of Goa (Psy-Ambient / Ethnique)", tags: ["botanique", "alchimie", "plante", "orient", "psyché"], url: "https://ice1.somafm.com/suburbsofgoa-128-mp3" },
+            { id: "folkfwd", name: "SomaFM — Folk Forward (Néo-Folk / Acoustique)", tags: ["tolkien", "martin", "médiéval", "folk", "forêt"], url: "https://ice1.somafm.com/folkfwd-128-mp3" },
+            { id: "fip", name: "Radio France — FIP (Éclectique & Cinématographique)", tags: ["cinéma", "jazz", "découverte", "toole", "lecture"], url: "https://icecast.radiofrance.fr/fip-midfi.mp3" }
         ];
 
-        const RADIO_STATIONS = [
-            { id: "doomed", name: "SomaFM — Doomed (Dark Ambient / Doom)", url: "https://ice1.somafm.com/doomed-128-mp3" },
-            { id: "dronezone", name: "SomaFM — Drone Zone (Atmospheric)", url: "https://ice1.somafm.com/dronezone-128-mp3" },
-            { id: "defcon", name: "SomaFM — DEF CON Radio (Electronica)", url: "https://ice1.somafm.com/defcon-128-mp3" },
-            { id: "goa", name: "SomaFM — Suburbs of Goa (Psy-Ambient)", url: "https://ice1.somafm.com/suburbsofgoa-128-mp3" }
-        ];
+        let customRadioStations = [];
+        try {
+            const savedStations = localStorage.getItem("cerveau_v5_radio_stations");
+            if (savedStations) customRadioStations = JSON.parse(savedStations);
+        } catch (_) {}
 
-        function setAudioEngineMode(mode) {
-            stopIntegratedAudio();
-            state.audioMode = mode;
-            document.getElementById("btn-mode-synth").classList.toggle("active", mode === "synth");
-            document.getElementById("btn-mode-radio").classList.toggle("active", mode === "radio");
-            populateAudioPresets();
+        function getAllRadioStations() {
+            return [...customRadioStations, ...DEFAULT_RADIO_STATIONS];
         }
 
         function populateAudioPresets() {
             const sel = document.getElementById("audio-preset-select");
-            sel.innerHTML = state.audioMode === "synth"
-                ? SYNTH_PRESETS.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join("")
-                : RADIO_STATIONS.map(r => `<option value="${r.id}">${escapeHtml(r.name)}</option>`).join("");
+            if (!sel) return;
+            const stations = getAllRadioStations();
+            sel.innerHTML = stations.map(r => `<option value="${escapeAttr(r.id)}">${escapeHtml(r.name)}</option>`).join("");
         }
 
         function onAudioPresetChange() {
             if (state.audioPlaying) startIntegratedAudio();
         }
 
-        function aiPickMusicFromTastes() {
-            const pool = state.tastes.length > 0 ? state.tastes : [{ word: "Dungeon Synth", category: "Musique" }];
-            const chosen = pool[Math.floor(Math.random() * pool.length)];
-            const wLower = chosen.word.toLowerCase();
+        async function aiPickRadioFromTastes() {
+            const stations = getAllRadioStations();
+            const pool = state.tastes.length > 0 ? state.tastes : [{ word: "Dungeon Synth", category: "Musique", keywords: ["dungeon", "synth"] }];
+            // Priorité aux goûts musicaux ou les plus anciens (réminiscence)
+            const musicOrStale = pool.filter(t => /musique|synth|metal|ambient|son/i.test(t.category || "") || isTasteOverdue(t));
+            const candidates = musicOrStale.length > 0 ? musicOrStale : pool;
+            const chosen = candidates[Math.floor(Math.random() * candidates.length)];
 
-            let matchedPreset = SYNTH_PRESETS.find(p => p.keywords.some(k => wLower.includes(k)));
-            if (!matchedPreset) matchedPreset = chosen.category === "Musique" ? SYNTH_PRESETS[0] : SYNTH_PRESETS[3];
+            const terms = [chosen.word, chosen.category, ...(chosen.keywords || [])]
+                .join(" ")
+                .toLowerCase()
+                .split(/[^a-z0-9àâäéèêëïîôöùûüç-]+/)
+                .filter(w => w.length > 2);
 
-            setAudioEngineMode("synth");
-            document.getElementById("audio-preset-select").value = matchedPreset.id;
+            let bestStation = null;
+            let bestScore = -1;
+            for (const st of stations) {
+                const hay = (st.name + " " + (st.tags || []).join(" ")).toLowerCase();
+                let score = 0;
+                for (const term of terms) {
+                    if (hay.includes(term)) score += 3;
+                }
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestStation = st;
+                }
+            }
 
+            if (!bestStation || bestScore === 0) {
+                bestStation = stations[Math.floor(Math.random() * stations.length)];
+            }
+
+            document.getElementById("audio-preset-select").value = bestStation.id;
             const days = getDaysElapsed(chosen.lastActivity || new Date().toISOString());
             document.getElementById("ai-dj-pitch").innerHTML =
-                `✨ Tirage <code>gouts.json</code> : <strong>« ${escapeHtml(chosen.word)} »</strong> (${days}j). Lancement : <em>${escapeHtml(matchedPreset.name)}</em>.`;
+                `🎲 Goût ciblé : <strong>« ${escapeHtml(chosen.word)} »</strong> (${escapeHtml(chosen.category)}, ${days}j) → Flux : <em>${escapeHtml(bestStation.name)}</em>.`;
             startIntegratedAudio();
+        }
+
+        async function aiDiscoverWebRadiosFromTastes() {
+            const btn = event?.currentTarget;
+            if (btn) { btn.disabled = true; btn.textContent = "⏳..."; }
+            const tastesSummary = state.tastes.map(t => `${t.word} (${t.category})`).join(", ") || "Dungeon Synth, Dark Ambient, Cassette Futurism";
+
+            try {
+                // Utilise l'API publique ouverte Radio-Browser (sans clé) + filtre par goûts
+                const tagCandidates = ["ambient", "dark ambient", "synthwave", "dungeon synth", "industrial", "drone", "metal", "soundtrack"];
+                const matchingTag = tagCandidates.find(tg => tastesSummary.toLowerCase().includes(tg)) || "dark ambient";
+                const res = await fetch(`https://de1.api.radio-browser.info/json/stations/bytag/${encodeURIComponent(matchingTag)}?limit=6&hidebroken=true&order=votes&reverse=true`);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                const valid = (data || []).filter(s => s.url_resolved && s.url_resolved.startsWith("https://")).slice(0, 4);
+
+                if (valid.length === 0) throw new Error("Aucun flux HTTPS trouvé pour ce tag");
+
+                valid.forEach((s, idx) => {
+                    const id = "rb-" + (s.stationuuid || Date.now() + "-" + idx);
+                    if (!getAllRadioStations().some(x => x.url === s.url_resolved)) {
+                        customRadioStations.unshift({
+                            id,
+                            name: `🌐 ${s.name.trim().slice(0, 42)} (${matchingTag})`,
+                            tags: [matchingTag, ...s.tags.split(",").slice(0, 4)],
+                            url: s.url_resolved
+                        });
+                    }
+                });
+
+                customRadioStations = customRadioStations.slice(0, 12);
+                localStorage.setItem("cerveau_v5_radio_stations", JSON.stringify(customRadioStations));
+                populateAudioPresets();
+                document.getElementById("audio-preset-select").value = customRadioStations[0].id;
+                document.getElementById("ai-dj-pitch").innerHTML =
+                    `🌐 <strong>${valid.length} flux web</strong> découverts sur Internet pour <em>${escapeHtml(matchingTag)}</em> !`;
+                startIntegratedAudio();
+            } catch (err) {
+                showToast(`Recherche flux web : ${err.message}`);
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = "🌐 + Flux IA"; }
+            }
         }
 
         function startIntegratedAudio() {
             stopIntegratedAudio();
+            const stations = getAllRadioStations();
             const selectedId = document.getElementById("audio-preset-select").value;
-            const vol = parseFloat(document.getElementById("audio-volume").value) || 0.55;
+            const station = stations.find(r => r.id === selectedId) || stations[0];
+            const vol = parseFloat(document.getElementById("audio-volume").value) || 0.65;
 
-            if (state.audioMode === "synth") {
-                const preset = SYNTH_PRESETS.find(p => p.id === selectedId) || SYNTH_PRESETS[0];
-                const ctx = new (window.AudioContext || window.webkitAudioContext)();
-                state.synthCtx = ctx;
+            const audio = new Audio(station.url);
+            audio.volume = vol;
+            state.radioAudio = audio;
+            document.getElementById("player-status-chip").textContent = "⏳ Connexion flux...";
 
-                const master = ctx.createGain();
-                master.gain.value = vol * 0.35;
-                state.synthMasterGain = master;
-
-                const filter = ctx.createBiquadFilter();
-                filter.type = "lowpass";
-                filter.frequency.value = preset.cutoff;
-                filter.Q.value = 3.2;
-
-                const delay = ctx.createDelay();
-                delay.delayTime.value = 0.38;
-                const feedback = ctx.createGain();
-                feedback.gain.value = 0.42;
-                delay.connect(feedback);
-                feedback.connect(delay);
-
-                const analyser = ctx.createAnalyser();
-                analyser.fftSize = 128;
-                state.synthAnalyser = analyser;
-
-                filter.connect(master);
-                filter.connect(delay);
-                delay.connect(master);
-                master.connect(analyser);
-                analyser.connect(ctx.destination);
-
-                const osc1 = ctx.createOscillator();
-                const osc2 = ctx.createOscillator();
-                const droneGain = ctx.createGain();
-                osc1.type = preset.wave;
-                osc2.type = "triangle";
-                osc1.frequency.value = preset.droneFreq;
-                osc2.frequency.value = preset.droneFreq * 1.006;
-                droneGain.gain.value = 0.28;
-
-                osc1.connect(droneGain);
-                osc2.connect(droneGain);
-                droneGain.connect(filter);
-                osc1.start();
-                osc2.start();
-                state.synthNodes.push(osc1, osc2);
-
-                let step = 0;
-                state.synthTimer = setInterval(() => {
-                    if (!state.synthCtx) return;
-                    const now = state.synthCtx.currentTime;
-                    const freq = preset.scale[Math.floor(Math.random() * preset.scale.length)] * (step % 4 === 0 ? 1 : 2);
-                    const noteOsc = state.synthCtx.createOscillator();
-                    const noteEnv = state.synthCtx.createGain();
-
-                    noteOsc.type = preset.wave === "square" ? "sawtooth" : "triangle";
-                    noteOsc.frequency.setValueAtTime(freq, now);
-
-                    noteEnv.gain.setValueAtTime(0.001, now);
-                    noteEnv.gain.exponentialRampToValueAtTime(0.24, now + 0.06);
-                    noteEnv.gain.exponentialRampToValueAtTime(0.0008, now + (preset.tempoMs / 1000) * 1.8);
-
-                    noteOsc.connect(noteEnv);
-                    noteEnv.connect(filter);
-                    noteOsc.start(now);
-                    noteOsc.stop(now + (preset.tempoMs / 1000) * 1.9);
-                    step++;
-                }, preset.tempoMs);
-
+            audio.play().then(() => {
                 state.audioPlaying = true;
-                document.getElementById("player-status-chip").textContent = "▶ Synthé Actif";
-            } else {
-                const station = RADIO_STATIONS.find(r => r.id === selectedId) || RADIO_STATIONS[0];
-                const audio = new Audio(station.url);
-                audio.crossOrigin = "anonymous";
-                audio.volume = vol;
-                state.radioAudio = audio;
-                audio.play().then(() => {
-                    state.audioPlaying = true;
-                    document.getElementById("player-status-chip").textContent = "📻 Radio En Direct";
-                }).catch(err => showToast(`Flux radio bloqué : ${err.message}`));
-            }
+                document.getElementById("player-status-chip").textContent = "📻 En Direct";
+            }).catch(err => {
+                state.audioPlaying = false;
+                document.getElementById("player-status-chip").textContent = "Erreur flux";
+                showToast(`Flux audio bloqué : ${err.message}`);
+            });
         }
 
         function stopIntegratedAudio() {
-            if (state.synthTimer) { clearInterval(state.synthTimer); state.synthTimer = null; }
-            state.synthNodes.forEach(n => { try { n.stop(); } catch (_) {} });
-            state.synthNodes = [];
-            if (state.synthCtx) { try { state.synthCtx.close(); } catch (_) {} state.synthCtx = null; }
-            state.synthAnalyser = null;
-
-            if (state.radioAudio) { state.radioAudio.pause(); state.radioAudio.src = ""; state.radioAudio = null; }
+            if (state.radioAudio) {
+                state.radioAudio.pause();
+                state.radioAudio.src = "";
+                state.radioAudio = null;
+            }
             state.audioPlaying = false;
-            document.getElementById("player-status-chip").textContent = "Arrêté";
+            const chip = document.getElementById("player-status-chip");
+            if (chip) chip.textContent = "Arrêté";
         }
 
         function updateAudioVolume() {
-            const vol = parseFloat(document.getElementById("audio-volume").value) || 0.55;
-            if (state.synthMasterGain) state.synthMasterGain.gain.value = vol * 0.35;
+            const vol = parseFloat(document.getElementById("audio-volume").value) || 0.65;
             if (state.radioAudio) state.radioAudio.volume = vol;
         }
 
         function createIdeaFromCurrentMusic() {
             const sel = document.getElementById("audio-preset-select");
-            const label = sel.options[sel.selectedIndex]?.text || "Ambiance sonore";
+            const label = sel.options[sel.selectedIndex]?.text || "Ambiance radio";
             switchCenterTab("livrables");
             const box = document.getElementById("idea-input");
-            box.value = `Créer un storyboard ou prototype visuel inspiré par l'ambiance : ${label}`;
+            box.value = `Créer un storyboard ou prototype visuel inspiré par le flux audio : ${label}`;
             box.focus();
-            showToast("Ambiance musicale envoyée dans la console d'idées !");
+            showToast("Flux audio envoyé dans la console d'idées !");
         }
 
         // =====================================================================
-        // 5. RADAR MATINAL — 4 FLUX CIBLÉS
+        // 5. RADAR MATINAL — 4 FLUX CIBLÉS (CLAUDE, THREE.JS, GITHUB GOÛTS, GITHUB POP)
         // =====================================================================
         const RADAR_TABS = ["Claude", "Three.js", "GitHub Goûts", "GitHub Pop"];
 
@@ -3429,6 +3208,7 @@ function jsonResponse(obj) {
             btn.disabled = true;
             btn.textContent = "⏳...";
 
+            // Flux 1 : Actualités générales Claude / Anthropic (via GitHub/HackerNews API fiable sans CORS bloqué)
             const claudeFallback = [
                 {
                     badge: "Anthropic / Claude",
@@ -3448,23 +3228,26 @@ function jsonResponse(obj) {
 
             let claudeItems = [];
             try {
-                const res = await fetch("https://api.rss2json.com/v1/api.json?rss_url=https://www.anthropic.com/news/rss.xml");
-                if (res.ok) {
-                    const data = await res.json();
-                    (data.items || []).slice(0, 4).forEach(it => {
-                        claudeItems.push({
-                            badge: "Anthropic News",
-                            cls: "src-claude",
-                            title: it.title,
-                            desc: (it.description || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 145) + "...",
-                            url: it.link
-                        });
+                const resHn = await fetch("https://hn.algolia.com/api/v1/search_by_date?query=Anthropic%20Claude&tags=story&hitsPerPage=5");
+                if (resHn.ok) {
+                    const hnData = await resHn.json();
+                    (hnData.hits || []).forEach(hit => {
+                        if (hit.title) {
+                            claudeItems.push({
+                                badge: `Claude • ▲ ${hit.points || 0}`,
+                                cls: "src-claude",
+                                title: hit.title,
+                                desc: `Discussion technique & actualité Anthropic/Claude (${hit.num_comments || 0} commentaires).`,
+                                url: hit.url || `https://news.ycombinator.com/item?id=${hit.objectID}`
+                            });
+                        }
                     });
                 }
             } catch (_) {}
             state.radarData["Claude"] = claudeItems.length > 0 ? claudeItems : claudeFallback;
 
-            state.radarData["Three.js"] = [
+            // Flux 2 : Three.js (#threejs / WebGPU / Gaussian Splatting) depuis GitHub API
+            const threeFallback = [
                 {
                     badge: "#threejs • WebGPU / TSL",
                     cls: "src-three",
@@ -3478,23 +3261,33 @@ function jsonResponse(obj) {
                     title: "Hybride 3D Gaussian Splatting (.ply) + Brouillard",
                     desc: "Combiner des scans botaniques .ply avec des particules d'ambiance pour tes épisodes documentaires.",
                     url: "https://github.com/mkkellogg/GaussianSplats3D"
-                },
-                {
-                    badge: "#threejs • Post-FX",
-                    cls: "src-three",
-                    title: "Rendu Cassette Futurism : Bayer Dithering + CRT",
-                    desc: "Passer une scène 3D dans un post-processing à palette réduite façon moniteur ambre/émeraude.",
-                    url: "https://threejs.org/examples/?q=postprocessing"
                 }
             ];
+            let threeItems = [];
+            try {
+                const rThree = await fetch("https://api.github.com/search/repositories?q=topic:threejs&sort=updated&order=desc&per_page=5");
+                if (rThree.ok) {
+                    const d3 = await rThree.json();
+                    threeItems = (d3.items || []).map(repo => ({
+                        badge: `#threejs • ★ ${repo.stargazers_count}`,
+                        cls: "src-three",
+                        title: repo.full_name,
+                        desc: repo.description || "Projet récent de l'écosystème Three.js.",
+                        url: repo.html_url
+                    }));
+                }
+            } catch (_) {}
+            state.radarData["Three.js"] = threeItems.length > 0 ? threeItems : threeFallback;
 
+            // Flux 3 : GitHub Goûts (croisé dynamiquement avec gouts.json)
             const tasteTerms = state.tastes.slice(0, 3).map(t => t.word);
-            const queryTaste = tasteTerms.length > 0 ? tasteTerms.map(w => `"${w}"`).join("+OR+") : "threejs+OR+shader";
+            const queryTaste = tasteTerms.length > 0 ? tasteTerms.map(w => `"${w}"`).join(" OR ") : "shader OR synthesizer";
+            let ghTasteItems = [];
             try {
                 const rGhTaste = await fetch(`https://api.github.com/search/repositories?q=${encodeURIComponent(queryTaste)}&sort=stars&order=desc&per_page=5`);
                 if (rGhTaste.ok) {
                     const d = await rGhTaste.json();
-                    state.radarData["GitHub Goûts"] = (d.items || []).map(repo => ({
+                    ghTasteItems = (d.items || []).map(repo => ({
                         badge: `★ ${repo.stargazers_count} • Goûts`,
                         cls: "src-ghtaste",
                         title: repo.full_name,
@@ -3503,26 +3296,42 @@ function jsonResponse(obj) {
                     }));
                 }
             } catch (_) {}
+            state.radarData["GitHub Goûts"] = ghTasteItems.length > 0 ? ghTasteItems : [{
+                badge: "GitHub • Goûts",
+                cls: "src-ghtaste",
+                title: `Recherche : ${tasteTerms.join(", ") || "Three.js / Audio"}`,
+                desc: "Clique sur Actualiser pour interroger les dépôts GitHub correspondant à tes goûts.",
+                url: `https://github.com/search?q=${encodeURIComponent(queryTaste)}`
+            }];
 
-            const twoWeeksAgo = new Date(Date.now() - 14 * MS_PER_DAY).toISOString().slice(0, 10);
+            // Flux 4 : GitHub Populaire (dépôts récents en forte croissance)
+            const thirtyDaysAgo = new Date(Date.now() - 30 * MS_PER_DAY).toISOString().slice(0, 10);
+            let ghPopItems = [];
             try {
-                const rGhPop = await fetch(`https://api.github.com/search/repositories?q=created:>${twoWeeksAgo}&sort=stars&order=desc&per_page=5`);
+                const rGhPop = await fetch(`https://api.github.com/search/repositories?q=created:>${thirtyDaysAgo}&sort=stars&order=desc&per_page=5`);
                 if (rGhPop.ok) {
                     const d = await rGhPop.json();
-                    state.radarData["GitHub Pop"] = (d.items || []).map(repo => ({
+                    ghPopItems = (d.items || []).map(repo => ({
                         badge: `🔥 ★ ${repo.stargazers_count}`,
                         cls: "src-ghtrend",
                         title: `${repo.full_name} (${repo.language || "Multi"})`,
-                        desc: repo.description || "Dépôt en forte croissance sur GitHub.",
+                        desc: repo.description || "Dépôt récent en forte croissance sur GitHub.",
                         url: repo.html_url
                     }));
                 }
             } catch (_) {}
+            state.radarData["GitHub Pop"] = ghPopItems.length > 0 ? ghPopItems : [{
+                badge: "GitHub Trending",
+                cls: "src-ghtrend",
+                title: "Tendances Open-Source du mois",
+                desc: "Explorer les dépôts les plus étoilés des 30 derniers jours.",
+                url: "https://github.com/trending"
+            }];
 
             renderRadarFeed();
             btn.disabled = false;
             btn.textContent = "🔄 Actualiser";
-            if (!silent) showToast("Radar matinal actualisé !");
+            if (!silent) showToast("Radar matinal (4 flux) actualisé !");
         }
 
         function generateThreeJsConceptFromTaste() {
@@ -3580,7 +3389,8 @@ function jsonResponse(obj) {
         function promoteRadarToIdea(title) {
             switchCenterTab("livrables");
             const box = document.getElementById("idea-input");
-            box.value = box.value.trim() ? `${box.value.trim()}\nDévelopper : ${title}` : `Développer : ${title}`;
+            box.value = box.value.trim() ? `${box.value.trim()}
+Développer : ${title}` : `Développer : ${title}`;
             box.focus();
             showToast("Sujet envoyé dans la console d'idées !");
         }
@@ -3623,33 +3433,103 @@ function jsonResponse(obj) {
             return "Esthétique & Jeu";
         }
 
+        async function classifyTasteWithAI(word) {
+            const secret = getWorkerSecret();
+            if (!secret) {
+                return { category: inferTasteCategory(word), keywords: word.toLowerCase().split(/\s+/) };
+            }
+            try {
+                const res = await fetch(getWorkerUrl() + getWorkerRoute(), {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", "X-App-Secret": secret },
+                    body: JSON.stringify({
+                        contents: [{
+                            parts: [{
+                                text: `Analyse cet élément ajouté dans le fichier personnel de goûts et centres d'intérêt : "${word}".
+Invente librement la catégorie courte la plus juste et naturelle (2 à 3 mots max, sans liste figée : ex. "Synthé Médiéval", "Toxicologie & Flore", "SF Post-Apo", "Shader & 3D", "Dark Fantasy", etc.) et donne 4 mots-clés associés pour le moteur musical et la veille.
+Réponds UNIQUEMENT en JSON valide : {"category":"...","keywords":["...","...","...","..."]}`
+                            }]
+                        }],
+                        generationConfig: { temperature: 0.3 }
+                    })
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    const txt = extractTextFromWorkerResponse(data);
+                    const cleaned = txt.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim();
+                    const parsed = JSON.parse(cleaned);
+                    if (parsed.category) return parsed;
+                }
+            } catch (_) {}
+            return { category: inferTasteCategory(word), keywords: word.toLowerCase().split(/\s+/) };
+        }
+
         async function addTasteFromInput() {
             const wordEl = document.getElementById("taste-word-input");
-            const catEl = document.getElementById("taste-cat-select");
             const customEl = document.getElementById("taste-custom-days");
+            const btn = document.getElementById("btn-add-taste");
             const word = wordEl.value.trim();
             if (!word) return;
 
-            const cat = catEl.value === "Auto" ? inferTasteCategory(word) : catEl.value;
             const cDays = parseInt(customEl.value, 10);
             const customDays = (!isNaN(cDays) && cDays > 0) ? cDays : null;
 
-            const existing = state.tastes.find(t => t.word.toLowerCase() === word.toLowerCase());
-            if (existing) {
-                existing.lastActivity = new Date().toISOString();
-                if (catEl.value !== "Auto") existing.category = cat;
-                if (customDays) existing.customDays = customDays;
-                showToast(`« ${existing.word} » mis à jour à aujourd'hui !`);
-            } else {
-                state.tastes.unshift({ id: "g-" + Date.now(), word, category: cat, lastActivity: new Date().toISOString(), customDays });
-                showToast(`« ${word} » ajouté dans gouts.json`);
-            }
+            btn.disabled = true;
+            btn.textContent = "🧠...";
 
-            wordEl.value = "";
-            customEl.value = "";
-            await persistTastes();
-            renderTastes();
-            renderReminiscenceAlerts();
+            try {
+                const aiMeta = await classifyTasteWithAI(word);
+                const existing = state.tastes.find(t => t.word.toLowerCase() === word.toLowerCase());
+                if (existing) {
+                    existing.lastActivity = new Date().toISOString();
+                    existing.category = aiMeta.category;
+                    existing.keywords = aiMeta.keywords;
+                    if (customDays) existing.customDays = customDays;
+                    showToast(`« ${existing.word} » classé par l'IA : ${aiMeta.category}`);
+                } else {
+                    state.tastes.unshift({
+                        id: "g-" + Date.now(),
+                        word,
+                        category: aiMeta.category,
+                        keywords: aiMeta.keywords || [],
+                        lastActivity: new Date().toISOString(),
+                        customDays
+                    });
+                    showToast(`« ${word} » → ${aiMeta.category}`);
+                }
+
+                wordEl.value = "";
+                customEl.value = "";
+                await persistTastes();
+                renderTastes();
+                renderReminiscenceAlerts();
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "+ IA";
+            }
+        }
+
+        async function recategorizeAllTastesWithAI() {
+            if (!getWorkerSecret()) {
+                showToast("Renseigne ton X-App-Secret dans ⚙️ Config pour l'analyse IA !");
+                return;
+            }
+            const btn = document.getElementById("btn-recat-all");
+            btn.disabled = true;
+            btn.textContent = "⏳ Analyse...";
+            try {
+                for (const t of state.tastes) {
+                    const aiMeta = await classifyTasteWithAI(t.word);
+                    t.category = aiMeta.category;
+                    t.keywords = aiMeta.keywords || t.keywords || [];
+                }
+                await persistTastes();
+                renderTastes();
+                showToast("Tous tes goûts ont été re-catégorisés par l'IA !");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "✨ Re-analyser tout par l'IA";
+            }
         }
 
         async function touchTasteToday(id) {
@@ -3664,8 +3544,8 @@ function jsonResponse(obj) {
 
         function playTasteAtmosphere(word) {
             const wLower = word.toLowerCase();
-            const matched = SYNTH_PRESETS.find(p => p.keywords.some(k => wLower.includes(k))) || SYNTH_PRESETS[0];
-            setAudioEngineMode("synth");
+            const stations = getAllRadioStations();
+            const matched = stations.find(s => (s.name + " " + (s.tags || []).join(" ")).toLowerCase().includes(wLower)) || stations[0];
             document.getElementById("audio-preset-select").value = matched.id;
             document.getElementById("ai-dj-pitch").innerHTML = `🎧 Lecture directe pour <strong>« ${escapeHtml(word)} »</strong> → <em>${escapeHtml(matched.name)}</em>.`;
             startIntegratedAudio();
@@ -3860,27 +3740,77 @@ function jsonResponse(obj) {
             }
         }
 
+        function extractTextFromWorkerResponse(data) {
+            if (!data) return "";
+            if (typeof data === "string") return data;
+            if (data.text) return data.text;
+            if (data.response) return data.response;
+            if (data.output) return data.output;
+            if (data.choices?.[0]?.message?.content) return data.choices[0].message.content;
+            if (data.content?.[0]?.text) return data.content[0].text;
+            if (data.candidates?.[0]?.content?.parts) {
+                return data.candidates[0].content.parts.map(p => p.text || "").join("");
+            }
+            return JSON.stringify(data);
+        }
+
         async function callWorkerForDeliverables(lines, injectTastes) {
             const claudeMd = document.getElementById("claude-md-box").value.trim();
             let extraCtx = "";
             if (injectTastes) {
-                if (state.tastes.length > 0) extraCtx += "\nGoûts gouts.json : " + state.tastes.map(t => t.word).join(", ");
+                if (state.tastes.length > 0) extraCtx += "\nGoûts gouts.json : " + state.tastes.map(t => `${t.word} (${t.category})`).join(", ");
                 if (state.moodboard.length > 0) extraCtx += "\nPalette Design récente : " + state.moodboard[0].colors.join(", ");
+                if (state.activeBookId) {
+                    const bk = state.books.find(b => b.id === state.activeBookId);
+                    if (bk) extraCtx += `\nLivre actif : « ${bk.title} » (${bk.author})`;
+                }
             }
 
-            const system = `${claudeMd}${extraCtx}\nRéponds UNIQUEMENT en JSON valide : {"deliverables":[{"category":"...","fusionTag":"...","title":"...","deliverableType":"storyboard|code|procedure","summary":"...","tableRows":[{"plan":"...","narration":"...","visuel":"...","promptKling":"...","audio":"..."}],"codeBlock":{"filename":"...","code":"..."},"steps":["..."]}]}`;
-            const prompt = "Transforme en livrables complets :\n" + lines.map((l, i) => `${i + 1}. ${l}`).join("\n");
+            const fullInstruction = `${claudeMd}${extraCtx}
+Réponds UNIQUEMENT en JSON valide (sans texte avant ni après) selon ce schéma exact :
+{"deliverables":[{"category":"...","fusionTag":"...","title":"...","deliverableType":"storyboard|code|procedure","summary":"...","tableRows":[{"plan":"...","narration":"...","visuel":"...","promptKling":"...","audio":"..."}],"codeBlock":{"filename":"...","code":"..."},"steps":["..."]}]}
 
-            const res = await fetch(getWorkerUrl() + getWorkerRoute(), {
+Demande à transformer en livrables complets :
+${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
+
+            const route = getWorkerRoute();
+            // Construit le payload standard Gemini REST (contents) + compatibilité OpenAI/Claude (messages) pour éviter toute erreur 400
+            let payload;
+            if (route.includes("claude")) {
+                payload = {
+                    model: "claude-sonnet-4-20250514",
+                    max_tokens: 4096,
+                    messages: [{ role: "user", content: fullInstruction }]
+                };
+            } else if (route.includes("chat")) {
+                payload = {
+                    messages: [{ role: "user", content: fullInstruction }]
+                };
+            } else {
+                payload = {
+                    model: "gemini-2.5-flash",
+                    contents: [{ role: "user", parts: [{ text: fullInstruction }] }],
+                    tools: [{ googleSearch: {} }],
+                    generationConfig: { temperature: 0.5 }
+                };
+            }
+
+            const res = await fetch(getWorkerUrl() + route, {
                 method: "POST",
                 headers: { "Content-Type": "application/json", "X-App-Secret": getWorkerSecret() },
-                body: JSON.stringify({ model: "gemini-2.5-flash", system, prompt })
+                body: JSON.stringify(payload)
             });
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+            if (!res.ok) {
+                const errDetail = await res.text().catch(() => "");
+                throw new Error(`HTTP ${res.status}${errDetail ? " — " + errDetail.slice(0, 140) : ""}`);
+            }
+
             const data = await res.json();
-            const txt = data.text || data.response || data.output || data.candidates?.[0]?.content?.parts?.[0]?.text || JSON.stringify(data);
-            const cleaned = txt.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim();
-            const parsed = JSON.parse(cleaned);
+            const txt = extractTextFromWorkerResponse(data);
+            const jsonMatch = txt.match(/\{[\s\S]*\}/);
+            if (!jsonMatch) throw new Error("Réponse IA non JSON : " + txt.slice(0, 100));
+            const parsed = JSON.parse(jsonMatch[0]);
             return parsed.deliverables || [parsed];
         }
 
@@ -4034,6 +3964,7 @@ function jsonResponse(obj) {
         function discussDeliverableInLive(delivId) {
             const d = state.deliverables.find(x => x.id === delivId);
             if (!d) return;
+            document.getElementById("live-ctx-work").checked = true;
             sendInstructionToLive(`Parlons de ce livrable : « ${d.title} » (${d.category}) — ${d.summary}. Donne-moi ton avis et une suggestion à voix haute.`, `Fiche « ${d.title} » envoyée au Live`);
         }
 
@@ -4146,11 +4077,11 @@ function jsonResponse(obj) {
             document.getElementById("cfg-worker-url").value = getWorkerUrl();
             document.getElementById("cfg-live-ws-url").value = getLiveWsUrl();
             document.getElementById("cfg-worker-secret").value = getWorkerSecret();
-            document.getElementById("cfg-ws-auth-mode").value = localStorage.getItem(STORE.WS_AUTH_MODE) || "both";
+            document.getElementById("cfg-ws-auth-mode").value = localStorage.getItem(STORE.WS_AUTH_MODE) || "query";
             document.getElementById("cfg-live-voice").value = localStorage.getItem(STORE.LIVE_VOICE) || "Aoede";
             document.getElementById("cfg-worker-route").value = getWorkerRoute();
             document.getElementById("cfg-apps-script-url").value = getAppsScriptUrl();
-            document.getElementById("cfg-gm-script-url").value = getGmScriptUrl();
+            document.getElementById("cfg-pantry-sync-url").value = getPantrySyncUrl();
             document.getElementById("cfg-gemini-key").value = localStorage.getItem(STORE.GEMINI_KEY) || "";
             document.getElementById("config-modal").classList.add("open");
         }
@@ -4167,7 +4098,11 @@ function jsonResponse(obj) {
             localStorage.setItem(STORE.LIVE_VOICE, document.getElementById("cfg-live-voice").value);
             localStorage.setItem(STORE.WORKER_ROUTE, document.getElementById("cfg-worker-route").value);
             localStorage.setItem(STORE.APPS_SCRIPT_URL, document.getElementById("cfg-apps-script-url").value.trim());
-            localStorage.setItem(STORE.GM_SCRIPT_URL, document.getElementById("cfg-gm-script-url").value.trim() || DEFAULT_GM_SCRIPT_URL);
+            const pUrl = document.getElementById("cfg-pantry-sync-url").value.trim();
+            if (pUrl) {
+                localStorage.setItem(PANTRY_SYNC_KEY, pUrl);
+                document.getElementById("pantry-sync-url-input").value = pUrl;
+            }
             localStorage.setItem(STORE.GEMINI_KEY, document.getElementById("cfg-gemini-key").value.trim());
 
             document.getElementById("route-chip").textContent = "POST " + getWorkerRoute();
@@ -4219,6 +4154,450 @@ function jsonResponse(obj) {
             clearTimeout(window._tTimer);
             window._tTimer = setTimeout(() => t.classList.remove("show"), 2600);
         }
+
+        // =====================================================================
+        // 8. MODULE GARDE-MANGER (STOCK, DLC, AJOUT / MODIFICATION & SHEET SYNC)
+        // =====================================================================
+        const PANTRY_KEY = "gardeManger.v2";
+        const PANTRY_TOMB_KEY = "gardeManger.tombstones.v1";
+        const PANTRY_SYNC_KEY = "gardeManger.syncUrl";
+        const DEFAULT_PANTRY_SYNC_URL = "https://script.google.com/macros/s/AKfycbzQ5T3j4vznf6Ty5dD6g4N3p7LMIssHj5tlM-HCwFGZO0aG8YC4aUNjoUYk-lt7nth2xQ/exec";
+
+        let pantryItems = [];
+        let pantryEditId = null;
+        let pantryFilter = "all";
+        let pantrySyncTimer = null;
+
+        function pantryUid() {
+            return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+        }
+
+        function normalizePantryItem(it) {
+            it = it || {};
+            const dates = Array.isArray(it.dates) ? it.dates.filter(Boolean) : (it.date ? [it.date] : []);
+            return {
+                id: it.id || pantryUid(),
+                name: it.name || "",
+                originalName: it.originalName || "",
+                barcode: it.barcode || "",
+                brand: it.brand || "",
+                store: it.store || "Autre",
+                price: it.price || "",
+                qty: Math.max(1, Number(it.qty || (dates.length || 1))),
+                date: it.date || dates[0] || "",
+                dates: dates,
+                img: it.img || "",
+                nutrition: it.nutrition || null,
+                frozen: !!it.frozen,
+                frozenDate: it.frozenDate || "",
+                thawDate: it.thawDate || "",
+                openedDate: it.openedDate || "",
+                createdAt: it.createdAt || new Date().toISOString(),
+                updatedAt: it.updatedAt || it.createdAt || new Date().toISOString()
+            };
+        }
+
+        function getPantrySyncUrl() {
+            let u = (localStorage.getItem(PANTRY_SYNC_KEY) || "").trim();
+            if (!u) {
+                u = DEFAULT_PANTRY_SYNC_URL;
+                localStorage.setItem(PANTRY_SYNC_KEY, u);
+            }
+            return u;
+        }
+
+        function savePantrySyncUrl() {
+            const val = document.getElementById("pantry-sync-url-input").value.trim();
+            if (val) {
+                localStorage.setItem(PANTRY_SYNC_KEY, val);
+                showToast("URL Apps Script Garde-Manger enregistrée !");
+                syncPantryWithSheet(false);
+            }
+        }
+
+        function getPantryTombstones() {
+            try { return JSON.parse(localStorage.getItem(PANTRY_TOMB_KEY) || "{}"); } catch { return {}; }
+        }
+
+        function setPantryTombstones(obj) {
+            localStorage.setItem(PANTRY_TOMB_KEY, JSON.stringify(obj || {}));
+        }
+
+        function loadPantryItems() {
+            try {
+                const raw = JSON.parse(localStorage.getItem(PANTRY_KEY) || "null");
+                if (Array.isArray(raw)) {
+                    pantryItems = raw.map(normalizePantryItem);
+                    return;
+                }
+            } catch (_) {}
+            pantryItems = [];
+        }
+
+        function persistPantryItems(triggerPush = true) {
+            pantryItems = pantryItems.map(normalizePantryItem);
+            localStorage.setItem(PANTRY_KEY, JSON.stringify(pantryItems));
+            renderPantryList();
+            if (triggerPush) {
+                clearTimeout(pantrySyncTimer);
+                pantrySyncTimer = setTimeout(() => pushPantryToSheet(), 1200);
+            }
+        }
+
+        function pantryDaysLeft(dateStr) {
+            if (!dateStr) return null;
+            const d = new Date(dateStr); d.setHours(0, 0, 0, 0);
+            const now = new Date(); now.setHours(0, 0, 0, 0);
+            return Math.round((d - now) / MS_PER_DAY);
+        }
+
+        function pantryStatusOf(it) {
+            if (it.frozen) return "frozen";
+            const dl = pantryDaysLeft(it.date);
+            if (dl === null) return "fresh";
+            if (dl < 0) return "expired";
+            if (dl <= 3) return "soon";
+            return "fresh";
+        }
+
+        function setPantryQuickDate(days) {
+            const d = new Date();
+            d.setDate(d.getDate() + days);
+            document.getElementById("pm-date").value = d.toISOString().slice(0, 10);
+        }
+
+        function setPantryFilter(f) {
+            pantryFilter = f;
+            document.querySelectorAll("#pantry-filter-bar .radar-tab").forEach(btn => {
+                btn.classList.toggle("active", btn.dataset.pf === f);
+            });
+            renderPantryList();
+        }
+
+        function savePantryItem() {
+            const name = document.getElementById("pm-name").value.trim();
+            if (!name) {
+                showToast("Indique le nom du produit !");
+                document.getElementById("pm-name").focus();
+                return;
+            }
+            const brand = document.getElementById("pm-brand").value.trim();
+            const barcode = document.getElementById("pm-barcode").value.trim();
+            const qty = Math.max(1, parseInt(document.getElementById("pm-qty").value, 10) || 1);
+            const price = document.getElementById("pm-price").value.trim().replace(",", ".");
+            const store = document.getElementById("pm-store").value || "Autre";
+            const date = document.getElementById("pm-date").value || "";
+            const frozen = document.getElementById("pm-frozen").checked;
+            const opened = document.getElementById("pm-opened").checked;
+            const todayIso = new Date().toISOString().slice(0, 10);
+
+            if (pantryEditId) {
+                const idx = pantryItems.findIndex(x => x.id === pantryEditId);
+                if (idx !== -1) {
+                    const prev = pantryItems[idx];
+                    pantryItems[idx] = normalizePantryItem({
+                        ...prev,
+                        name,
+                        brand,
+                        barcode,
+                        qty,
+                        price,
+                        store,
+                        date,
+                        dates: date ? [date] : [],
+                        frozen,
+                        frozenDate: frozen ? (prev.frozenDate || todayIso) : "",
+                        openedDate: opened ? (prev.openedDate || todayIso) : "",
+                        updatedAt: new Date().toISOString()
+                    });
+                    showToast(`« ${name} » mis à jour !`);
+                }
+            } else {
+                pantryItems.unshift(normalizePantryItem({
+                    id: pantryUid(),
+                    name,
+                    brand,
+                    barcode,
+                    qty,
+                    price,
+                    store,
+                    date,
+                    dates: date ? [date] : [],
+                    frozen,
+                    frozenDate: frozen ? todayIso : "",
+                    openedDate: opened ? todayIso : "",
+                    createdAt: new Date().toISOString(),
+                    updatedAt: new Date().toISOString()
+                }));
+                showToast(`« ${name} » ajouté au Garde-Manger !`);
+            }
+
+            resetPantryForm();
+            persistPantryItems(true);
+        }
+
+        function editPantryItem(id) {
+            const it = pantryItems.find(x => x.id === id);
+            if (!it) return;
+            pantryEditId = id;
+            document.getElementById("pantry-form-title").textContent = `✏️ Modifier : ${it.name}`;
+            document.getElementById("btn-pantry-submit").textContent = "💾 Enregistrer les modifications";
+            document.getElementById("btn-pantry-cancel-edit").style.display = "inline-flex";
+
+            document.getElementById("pm-name").value = it.name || "";
+            document.getElementById("pm-brand").value = it.brand || "";
+            document.getElementById("pm-barcode").value = it.barcode || "";
+            document.getElementById("pm-qty").value = it.qty || 1;
+            document.getElementById("pm-price").value = it.price || "";
+            document.getElementById("pm-store").value = it.store || "Autre";
+            document.getElementById("pm-date").value = it.date || "";
+            document.getElementById("pm-frozen").checked = !!it.frozen;
+            document.getElementById("pm-opened").checked = !!it.openedDate;
+            document.getElementById("pm-name").focus();
+        }
+
+        function resetPantryForm() {
+            pantryEditId = null;
+            document.getElementById("pantry-form-title").textContent = "➕ Ajouter un produit au stock";
+            document.getElementById("btn-pantry-submit").textContent = "➕ Ajouter au Garde-Manger";
+            document.getElementById("btn-pantry-cancel-edit").style.display = "none";
+
+            document.getElementById("pm-name").value = "";
+            document.getElementById("pm-brand").value = "";
+            document.getElementById("pm-barcode").value = "";
+            document.getElementById("pm-qty").value = "1";
+            document.getElementById("pm-price").value = "";
+            document.getElementById("pm-date").value = "";
+            document.getElementById("pm-frozen").checked = false;
+            document.getElementById("pm-opened").checked = false;
+        }
+
+        function adjustPantryQty(id, delta) {
+            const it = pantryItems.find(x => x.id === id);
+            if (!it) return;
+            const next = (Number(it.qty) || 1) + delta;
+            if (next <= 0) {
+                deletePantryItem(id);
+                return;
+            }
+            it.qty = next;
+            it.updatedAt = new Date().toISOString();
+            persistPantryItems(true);
+        }
+
+        function togglePantryFlag(id, flag) {
+            const it = pantryItems.find(x => x.id === id);
+            if (!it) return;
+            const todayIso = new Date().toISOString().slice(0, 10);
+            if (flag === "frozen") {
+                it.frozen = !it.frozen;
+                it.frozenDate = it.frozen ? todayIso : "";
+            } else if (flag === "opened") {
+                it.openedDate = it.openedDate ? "" : todayIso;
+            }
+            it.updatedAt = new Date().toISOString();
+            persistPantryItems(true);
+        }
+
+        function deletePantryItem(id) {
+            const tombs = getPantryTombstones();
+            tombs[id] = new Date().toISOString();
+            setPantryTombstones(tombs);
+            pantryItems = pantryItems.filter(x => x.id !== id);
+            if (pantryEditId === id) resetPantryForm();
+            persistPantryItems(true);
+            showToast("Produit retiré du stock");
+        }
+
+        async function lookupOpenFoodFactsForPantry() {
+            const code = document.getElementById("pm-barcode").value.trim();
+            if (!code || code.length < 6) {
+                showToast("Saisis un code-barres EAN (au moins 6 chiffres)");
+                return;
+            }
+            try {
+                const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json`);
+                const data = await res.json();
+                if (data.status === 1 && data.product) {
+                    const p = data.product;
+                    document.getElementById("pm-name").value = p.product_name_fr || p.product_name || document.getElementById("pm-name").value;
+                    document.getElementById("pm-brand").value = p.brands || document.getElementById("pm-brand").value;
+                    showToast("Produit identifié via Open Food Facts !");
+                } else {
+                    showToast("Code-barres inconnu dans Open Food Facts");
+                }
+            } catch (err) {
+                showToast("Erreur recherche EAN : " + err.message);
+            }
+        }
+
+        function renderPantryList() {
+            const box = document.getElementById("pantry-items-list");
+            if (!box) return;
+            const q = (document.getElementById("pantry-search-input")?.value || "").trim().toLowerCase();
+
+            const totalQty = pantryItems.reduce((s, it) => s + (Number(it.qty) || 1), 0);
+            const soonCount = pantryItems.filter(it => pantryStatusOf(it) === "soon" || pantryStatusOf(it) === "expired").length;
+            const chip = document.getElementById("pantry-stats-chip");
+            if (chip) chip.textContent = `${pantryItems.length} réf (${totalQty} u.) • ${soonCount} alerte(s)`;
+            const hBadge = document.getElementById("pantry-header-badge");
+            if (hBadge) hBadge.textContent = `🥫 Stock : ${totalQty} u.${soonCount ? ` (${soonCount} ⚠️)` : ""}`;
+
+            const filtered = pantryItems.filter(it => {
+                const st = pantryStatusOf(it);
+                if (pantryFilter === "soon" && st !== "soon") return false;
+                if (pantryFilter === "expired" && st !== "expired") return false;
+                if (pantryFilter === "frozen" && !it.frozen) return false;
+                if (pantryFilter === "opened" && !it.openedDate) return false;
+                if (q) {
+                    const hay = `${it.name} ${it.brand} ${it.store} ${it.barcode}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
+            // Tri par urgence de péremption
+            filtered.sort((a, b) => {
+                const da = a.date ? new Date(a.date).getTime() : 9e15;
+                const db = b.date ? new Date(b.date).getTime() : 9e15;
+                return da - db;
+            });
+
+            if (filtered.length === 0) {
+                box.innerHTML = `<div style="text-align:center; padding:18px; color:var(--text-muted); font-size:0.8rem;">Aucun produit dans cette vue. Ajoute un article ci-dessus ou synchronise ton Google Sheet.</div>`;
+                return;
+            }
+
+            box.innerHTML = filtered.map(it => {
+                const st = pantryStatusOf(it);
+                const dl = pantryDaysLeft(it.date);
+                let dlcBadge = `<span class="tag-badge">Sans DLC</span>`;
+                if (it.date) {
+                    const [y, m, d] = it.date.split("-");
+                    const frDate = `${d}/${m}/${y}`;
+                    if (st === "expired") dlcBadge = `<span class="tag-badge" style="color:#fda4af; border-color:var(--danger); background:var(--danger-dim);">🚨 Périmé (${frDate})</span>`;
+                    else if (st === "soon") dlcBadge = `<span class="tag-badge amber">⚠️ J-${dl} (${frDate})</span>`;
+                    else dlcBadge = `<span class="tag-badge" style="color:#6ee7b7; border-color:var(--emerald);">✓ J-${dl} (${frDate})</span>`;
+                }
+
+                return `
+                    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; background:var(--bg-elevated); border:1px solid ${st === 'expired' ? 'rgba(244,63,94,0.55)' : st === 'soon' ? 'rgba(245,158,11,0.55)' : 'var(--border-strong)'}; border-radius:var(--radius-sm); padding:8px 10px;">
+                        <div style="min-width:180px; flex:1;">
+                            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                                <strong style="color:#ffffff; font-size:0.84rem;">${escapeHtml(it.name)}</strong>
+                                ${it.brand ? `<span style="font-size:0.74rem; color:var(--amber);">(${escapeHtml(it.brand)})</span>` : ""}
+                                ${it.frozen ? `<span class="tag-badge">❄️ Congelé</span>` : ""}
+                                ${it.openedDate ? `<span class="tag-badge fusion">📂 Entamé</span>` : ""}
+                            </div>
+                            <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:4px; font-size:0.72rem; color:var(--text-muted);">
+                                ${dlcBadge}
+                                <span>🏪 ${escapeHtml(it.store)}</span>
+                                ${it.price ? `<span>💶 ${escapeHtml(it.price)} €</span>` : ""}
+                            </div>
+                        </div>
+
+                        <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
+                            <button type="button" style="padding:3px 7px;" onclick="adjustPantryQty('${it.id}', -1)" title="Diminuer quantité">−</button>
+                            <span class="mono-chip" style="color:#ffffff; font-weight:700;">×${it.qty}</span>
+                            <button type="button" style="padding:3px 7px;" onclick="adjustPantryQty('${it.id}', 1)" title="Augmenter quantité">+</button>
+                            <button type="button" style="padding:3px 7px; font-size:0.71rem;" onclick="togglePantryFlag('${it.id}', 'opened')" title="Marquer entamé">📂</button>
+                            <button type="button" style="padding:3px 7px; font-size:0.71rem;" onclick="togglePantryFlag('${it.id}', 'frozen')" title="Congeler / Décongeler">❄️</button>
+                            <button type="button" class="btn-cyan" style="padding:3px 8px; font-size:0.71rem;" onclick="editPantryItem('${it.id}')">✏️ Modifier</button>
+                            <button type="button" class="btn-danger" style="padding:3px 7px; font-size:0.71rem;" onclick="deletePantryItem('${it.id}')">🗑️</button>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        async function pushPantryToSheet() {
+            const url = getPantrySyncUrl();
+            if (!url) return;
+            try {
+                await fetch(url, {
+                    method: "POST",
+                    mode: "no-cors",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({
+                        produits: pantryItems.map(normalizePantryItem),
+                        suppressions: getPantryTombstones(),
+                        envoyeLe: new Date().toISOString()
+                    })
+                });
+            } catch (_) {}
+        }
+
+        async function syncPantryWithSheet(silent = true) {
+            const url = getPantrySyncUrl();
+            if (!url) return;
+            try {
+                const res = await fetch(url, { method: "GET" });
+                const remote = await res.json();
+                const remoteItems = Array.isArray(remote) ? remote : (remote.produits || remote.items || []);
+                const remoteTombs = (remote && remote.suppressions) || {};
+                const localTombs = getPantryTombstones();
+
+                const byId = {};
+                pantryItems.forEach(it => { byId[it.id] = normalizePantryItem(it); });
+                let added = 0, updated = 0;
+
+                remoteItems.forEach(raw => {
+                    const r = normalizePantryItem(raw);
+                    if (localTombs[r.id] && new Date(localTombs[r.id]) >= new Date(r.updatedAt)) return;
+                    const cur = byId[r.id];
+                    if (!cur) { byId[r.id] = r; added++; }
+                    else if (new Date(r.updatedAt) > new Date(cur.updatedAt)) { byId[r.id] = r; updated++; }
+                });
+
+                Object.keys(remoteTombs).forEach(id => {
+                    const cur = byId[id];
+                    if (cur && new Date(remoteTombs[id]) > new Date(cur.updatedAt)) {
+                        delete byId[id];
+                        localTombs[id] = remoteTombs[id];
+                    }
+                });
+
+                setPantryTombstones(localTombs);
+                pantryItems = Object.values(byId);
+                localStorage.setItem(PANTRY_KEY, JSON.stringify(pantryItems));
+                renderPantryList();
+                await pushPantryToSheet();
+                if (!silent) showToast(`Garde-Manger synchronisé (+${added}, ${updated} maj)`);
+            } catch (err) {
+                if (!silent) showToast("Erreur synchro Garde-Manger : " + err.message);
+            }
+        }
+
+        function exportPantryJson() {
+            downloadBlob(JSON.stringify({ items: pantryItems, tombstones: getPantryTombstones(), exportedAt: new Date().toISOString() }, null, 2), "garde-manger.json", "application/json;charset=utf-8;");
+        }
+
+        function importPantryJson(ev) {
+            const file = ev.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    const arr = Array.isArray(parsed) ? parsed : parsed.items;
+                    if (!Array.isArray(arr)) throw new Error("Format JSON invalide");
+                    pantryItems = arr.map(normalizePantryItem);
+                    persistPantryItems(true);
+                    showToast(`${pantryItems.length} produit(s) importé(s) dans le Garde-Manger !`);
+                } catch (err) {
+                    showToast("Erreur import : " + err.message);
+                }
+            };
+            reader.readAsText(file);
+            ev.target.value = "";
+        }
+
+        function discussPantryInLive() {
+            document.getElementById("live-ctx-pantry").checked = true;
+            const summary = pantryItems.slice(0, 15).map(it => `${it.name} (×${it.qty}${it.date ? ", DLC " + it.date : ""}${it.frozen ? ", congelé" : ""}${it.openedDate ? ", entamé" : ""})`).join(", ") || "stock vide";
+            sendInstructionToLive(`Voici le contenu actuel de mon Garde-Manger : ${summary}. Propose-moi à voix haute 2 idées de recettes rapides en priorité avec les produits entamés ou proches de leur DLC.`, "Stock Garde-Manger envoyé à Gemini Live");
+        }
+
     </script>
 </body>
 </html>
