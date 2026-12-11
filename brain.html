@@ -690,6 +690,26 @@
         .book-author { font-size: 0.75rem; color: var(--amber); margin-top: 2px; }
         .book-genre { font-family: var(--font-mono); font-size: 0.67rem; color: var(--text-muted); margin-top: 3px; }
 
+        .reading-seg {
+            cursor: pointer;
+            border-radius: 4px;
+            padding: 1px 3px;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+        .reading-seg:hover {
+            background: rgba(56, 189, 248, 0.16);
+            color: #ffffff;
+        }
+        .reading-seg.active {
+            background: rgba(16, 185, 129, 0.25);
+            color: #ffffff;
+            border-bottom: 2px solid var(--emerald);
+            font-weight: 500;
+        }
+        .reading-seg.read-done {
+            color: #94a3b8;
+        }
+
         .reader-box {
             background: var(--bg-input);
             border: 1px solid rgba(56, 189, 248, 0.45);
@@ -1014,10 +1034,7 @@
                     <span class="mono-chip" id="live-active-model-chip">Cascade : Prête</span>
                 </div>
 
-                <div class="endpoint-banner">
-                    <span id="live-ws-display">wss://routeur-ia-proxy.zacharybov.workers.dev/proxy/gemini-live</span>
-                    <span id="live-auth-mode-badge">Auth : ?secret= + subprotocol</span>
-                </div>
+
 
                 <!-- Barre de cascade gérée par le Worker -->
                 <div id="cascade-pipeline" class="cascade-pipeline"></div>
@@ -1151,41 +1168,28 @@
                 <section class="panel">
                     <div class="panel-head">
                         <h2 class="panel-title">📚 Bibliothèque Drive — Passerelle EPUB / PDF</h2>
-                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                            <button type="button" class="btn-purple" onclick="openAppsScriptModal()">
-                                📋 Voir le code Apps Script EPUB/PDF
+                        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                            <button type="button" id="btn-resume-global-book" class="btn-amber" style="display:none;" onclick="resumeLastBookReading()">
+                                ⏯ Reprendre ma lecture
+                            </button>
+                            <button type="button" class="btn-emerald" onclick="syncBooksFromAppsScript()">
+                                🔄 Sync Drive
                             </button>
                             <button type="button" class="btn-cyan" onclick="document.getElementById('local-book-input').click()">
-                                📂 Importer .epub / .txt local
+                                📂 Importer .epub / .txt
+                            </button>
+                            <button type="button" onclick="openConfigModal('section-cfg-books')" title="Réglages Drive & Apps Script Bibliothèque">
+                                ⚙️ Réglages
                             </button>
                             <input type="file" id="local-book-input" accept=".epub,.txt,.md" style="display:none" onchange="handleLocalBookImport(event)">
                         </div>
-                    </div>
-
-                    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; background:var(--bg-input); border:1px solid rgba(56,189,248,0.35); border-radius:var(--radius-sm); padding:8px 10px; margin-bottom:9px;">
-                        <div style="font-size:0.75rem; color:var(--text-main);">
-                            📁 <strong>Dossier Google Drive :</strong>
-                            <a id="drive-folder-direct-link" href="https://drive.google.com/drive/folders/1id4VNQr3iAZiVVDYum0I5fOgHulMlWrR" target="_blank" rel="noopener" style="color:var(--cyan); text-decoration:underline; font-family:var(--font-mono); font-size:0.72rem;">
-                                https://drive.google.com/drive/folders/1id4VNQr3iAZiVVDYum0I5fOgHulMlWrR ↗
-                            </a>
-                        </div>
-                        <button type="button" class="btn-cyan" style="padding:3px 8px; font-size:0.71rem;" onclick="editDriveFolderUrl()">
-                            ✏️ Changer lien Drive
-                        </button>
-                    </div>
-
-                    <div class="drive-bridge-bar">
-                        <input type="text" id="apps-script-url-input" placeholder="URL Web App Apps Script (https://script.google.com/macros/s/.../exec)">
-                        <button type="button" class="btn-emerald" onclick="syncBooksFromAppsScript()">
-                            🔄 Synchroniser Drive (?action=list)
-                        </button>
                     </div>
 
                     <!-- Grille du catalogue de livres -->
                     <div id="books-grid" class="books-grid"></div>
                 </section>
 
-                <!-- Lecteur d'extrait & Lecture vocale par Gemini Live -->
+                <!-- Lecteur d'extrait & Lecture vocale continue par Gemini Live -->
                 <section id="book-reader-panel" class="reader-box" style="display:none;">
                     <div class="panel-head" style="margin-bottom:0;">
                         <div>
@@ -1201,16 +1205,19 @@
                     <div id="reader-excerpt-text" class="reader-excerpt"></div>
 
                     <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center;">
-                        <div style="display:flex; flex-wrap:wrap; gap:7px;">
-                            <button type="button" class="btn-emerald" onclick="readCurrentExcerptWithGeminiLive()">
-                                🔊 Faire lire par Gemini Live
+                        <div style="display:flex; flex-wrap:wrap; gap:7px; align-items:center;">
+                            <button type="button" id="btn-book-play-cont" class="btn-emerald" onclick="startOrResumeBookReading()">
+                                ▶ Lire l'histoire (continu)
+                            </button>
+                            <button type="button" id="btn-book-pause-cont" class="btn-danger" style="display:none;" onclick="pauseBookReading()">
+                                ⏸ Pause (sauver position)
                             </button>
                             <button type="button" class="btn-cyan" onclick="discussCurrentExcerptInLive()">
-                                💬 Discuter / Croiser avec mes projets
+                                💬 Discuter du passage
                             </button>
                         </div>
                         <button type="button" class="btn-amber" onclick="sendExcerptToIdeaConsole()">
-                            ⚡ Transformer en idée de storyboard
+                            ⚡ Idée de storyboard
                         </button>
                     </div>
                 </section>
@@ -1263,16 +1270,10 @@
                             <button type="button" class="btn-cyan" onclick="discussPantryInLive()">
                                 🎙️ Idées repas / Anti-gaspi Live
                             </button>
+                            <button type="button" onclick="openConfigModal('section-cfg-pantry')" title="Réglages Google Sheet & Import/Export JSON">
+                                ⚙️ Réglages
+                            </button>
                         </div>
-                    </div>
-
-                    <!-- Barre de configuration Apps Script Garde-Manger -->
-                    <div class="drive-bridge-bar" style="margin-bottom:10px;">
-                        <input type="text" id="pantry-sync-url-input" placeholder="URL Apps Script Garde-Manger (/exec)">
-                        <button type="button" onclick="savePantrySyncUrl()">💾 Lier Sheet</button>
-                        <button type="button" onclick="exportPantryJson()">⬇️ JSON</button>
-                        <button type="button" onclick="document.getElementById('pantry-import-file').click()">⬆️ Import</button>
-                        <input type="file" id="pantry-import-file" accept=".json" style="display:none" onchange="importPantryJson(event)">
                     </div>
 
                     <!-- Formulaire d'ajout / modification d'un produit -->
@@ -1487,16 +1488,55 @@
                 </div>
             </div>
 
-            <!-- Bloc Passerelle Apps Script Google Drive & Garde-Manger -->
-            <div class="modal-divider">
-                <h4 style="font-size:0.83rem; color:#ffffff; margin-bottom:8px;">📚 & 🥫 Passerelles Google Apps Script (Drive & Garde-Manger)</h4>
+            <div class="endpoint-banner" style="margin-bottom:10px;">
+                <span id="live-ws-display">wss://routeur-ia-proxy.zacharybov.workers.dev/proxy/gemini-live</span>
+                <span id="live-auth-mode-badge">Auth : ?secret= + subprotocol</span>
+            </div>
+
+            <!-- Bloc Passerelle Apps Script Google Drive (Livres) -->
+            <div id="section-cfg-books" class="modal-divider">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+                    <h4 style="font-size:0.83rem; color:#ffffff;">📚 Passerelle Bibliothèque Google Drive (EPUB / PDF)</h4>
+                    <button type="button" class="btn-purple" style="padding:3px 9px; font-size:0.72rem;" onclick="closeConfigModal(); openAppsScriptModal();">
+                        📋 Voir le code Apps Script EPUB/PDF
+                    </button>
+                </div>
+                <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; background:var(--bg-input); border:1px solid rgba(56,189,248,0.35); border-radius:var(--radius-sm); padding:7px 9px; margin-bottom:8px;">
+                    <div style="font-size:0.73rem; color:var(--text-main);">
+                        📁 <strong>Dossier Drive :</strong>
+                        <a id="drive-folder-direct-link" href="https://drive.google.com/drive/folders/1id4VNQr3iAZiVVDYum0I5fOgHulMlWrR" target="_blank" rel="noopener" style="color:var(--cyan); text-decoration:underline; font-family:var(--font-mono); font-size:0.71rem;">
+                            https://drive.google.com/drive/folders/1id4VNQr3iAZiVVDYum0I5fOgHulMlWrR ↗
+                        </a>
+                    </div>
+                    <button type="button" class="btn-cyan" style="padding:2px 8px; font-size:0.71rem;" onclick="editDriveFolderUrl()">
+                        ✏️ Changer lien Drive
+                    </button>
+                </div>
                 <div class="field-group">
                     <label for="cfg-apps-script-url">URL Web App Bibliothèque Drive (<code>/exec</code>)</label>
-                    <input type="text" id="cfg-apps-script-url" placeholder="https://script.google.com/macros/s/.../exec">
+                    <div style="display:flex; gap:6px;">
+                        <input type="text" id="cfg-apps-script-url" placeholder="https://script.google.com/macros/s/.../exec">
+                        <button type="button" class="btn-emerald" onclick="saveConfigModal(); syncBooksFromAppsScript();">🔄 Sync</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bloc Passerelle Google Sheet Garde-Manger -->
+            <div id="section-cfg-pantry" class="modal-divider">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+                    <h4 style="font-size:0.83rem; color:#ffffff;">🥫 Passerelle Garde-Manger (Google Sheet & Sauvegardes)</h4>
+                    <div style="display:flex; gap:6px;">
+                        <button type="button" style="padding:3px 9px; font-size:0.72rem;" onclick="exportPantryJson()">⬇️ Export JSON</button>
+                        <button type="button" style="padding:3px 9px; font-size:0.72rem;" onclick="document.getElementById('pantry-import-file').click()">⬆️ Import JSON</button>
+                        <input type="file" id="pantry-import-file" accept=".json" style="display:none" onchange="importPantryJson(event)">
+                    </div>
                 </div>
                 <div class="field-group">
                     <label for="cfg-pantry-sync-url">URL Web App Garde-Manger Google Sheet (<code>/exec</code>)</label>
-                    <input type="text" id="cfg-pantry-sync-url" placeholder="https://script.google.com/macros/s/.../exec">
+                    <div style="display:flex; gap:6px;">
+                        <input type="text" id="cfg-pantry-sync-url" placeholder="https://script.google.com/macros/s/.../exec">
+                        <button type="button" class="btn-emerald" onclick="saveConfigModal(); syncPantryWithSheet(false);">⇄ Sync</button>
+                    </div>
                 </div>
             </div>
 
@@ -1598,6 +1638,7 @@
             CLAUDE_MD: "cerveau_v5_claude_md",
             DELIVERABLES: "cerveau_v5_deliverables",
             BOOKS: "cerveau_v5_books",
+            BOOK_PROGRESS: "cerveau_v5_book_progress",
             MOODBOARD: "cerveau_v5_moodboard"
         };
 
@@ -1866,6 +1907,9 @@ function jsonResponse(obj) {
             books: [],
             activeBookId: null,
             activeChunkIdx: 0,
+            activeSentenceIdx: 0,
+            continuousReading: false,
+            bookProgress: {},
             moodboard: [],
             cascadeStatuses: {}, // model -> "idle" | "trying" | "failed" | "active"
             activeLiveModel: null,
@@ -1906,6 +1950,7 @@ function jsonResponse(obj) {
             loadUnifiedClaudeMd();
             loadDeliverables();
             loadBooksCatalog();
+            loadBookProgressMap();
             loadMoodboard();
             loadPantryItems();
 
@@ -1915,9 +1960,9 @@ function jsonResponse(obj) {
             renderReminiscenceAlerts();
             renderDeliverables();
             renderBooksGrid();
+            updateResumeBookGlobalBtn();
             renderMoodboard();
             renderPantryList();
-            document.getElementById("pantry-sync-url-input").value = getPantrySyncUrl();
             syncPantryWithSheet(true);
             populateAudioPresets();
             renderRadarTabs();
@@ -1945,7 +1990,10 @@ function jsonResponse(obj) {
             }
 
             const appScriptUrl = getAppsScriptUrl();
-            document.getElementById("apps-script-url-input").value = appScriptUrl;
+            const cfgBookEl = document.getElementById("cfg-apps-script-url");
+            if (cfgBookEl) cfgBookEl.value = appScriptUrl;
+            const cfgPantryEl = document.getElementById("cfg-pantry-sync-url");
+            if (cfgPantryEl) cfgPantryEl.value = getPantrySyncUrl();
             const dBadge = document.getElementById("drive-header-badge");
             const linkEl = document.getElementById("drive-folder-direct-link");
             if (linkEl) {
@@ -2014,6 +2062,34 @@ function jsonResponse(obj) {
             box.scrollTop = box.scrollHeight;
         }
 
+        function buildPantryLiveContext() {
+            if (!pantryItems || pantryItems.length === 0) return "Aucun produit enregistré dans le garde-manger.";
+            const byUrgency = (a, b) => (a.date ? new Date(a.date).getTime() : 9e15) - (b.date ? new Date(b.date).getTime() : 9e15);
+            const formatRow = (it) => {
+                const dl = pantryDaysLeft(it.date);
+                const dlcPart = it.date
+                    ? `, DLC ${it.date}${dl !== null ? ` (${dl < 0 ? "PÉRIMÉ J+" + Math.abs(dl) : "J-" + dl})` : ""}`
+                    : "";
+                return `- ${it.name} (×${it.qty}${dlcPart}${it.openedDate ? ", ENTAMÉ" : ""}${it.brand ? ", " + it.brand : ""}${it.store && it.store !== "Autre" ? ", " + it.store : ""})`;
+            };
+
+            const freshItems = pantryItems.filter(it => !it.frozen).sort(byUrgency);
+            const frozenItems = pantryItems.filter(it => it.frozen).sort(byUrgency);
+
+            const blocks = [];
+            if (freshItems.length > 0) {
+                blocks.push(`PRODUITS FRAIS / FRIGO / PLACARD NON CONGELÉS (${freshItems.length} réf.) :\n` + freshItems.map(formatRow).join("\n"));
+            } else {
+                blocks.push("PRODUITS FRAIS / FRIGO / PLACARD NON CONGELÉS : aucun.");
+            }
+            if (frozenItems.length > 0) {
+                blocks.push(`PRODUITS CONGELÉS (${frozenItems.length} réf.) :\n` + frozenItems.map(formatRow).join("\n"));
+            } else {
+                blocks.push("PRODUITS CONGELÉS : aucun.");
+            }
+            return blocks.join("\n\n");
+        }
+
         function buildLiveSystemInstruction() {
             const baseRules = document.getElementById("claude-md-box").value.trim();
             let parts = [
@@ -2029,7 +2105,11 @@ function jsonResponse(obj) {
             if (document.getElementById("live-ctx-book").checked && state.activeBookId) {
                 const book = state.books.find(b => b.id === state.activeBookId);
                 if (book && book.chunks?.[state.activeChunkIdx]) {
-                    parts.push(`LIVRE EN COURS DE LECTURE (« ${book.title} » de ${book.author}, passage ${state.activeChunkIdx + 1}) :\n${book.chunks[state.activeChunkIdx]}`);
+                    parts.push(
+                        `LIVRE EN COURS DE LECTURE (« ${book.title} » de ${book.author}, passage ${state.activeChunkIdx + 1}, segment ${state.activeSentenceIdx + 1}) — ` +
+                        `RÈGLE IMPORTANTE : Ne résume JAMAIS l'histoire. Quand on te demande de lire, lis mot à mot le texte fourni sans commentaire :\n` +
+                        `${book.chunks[state.activeChunkIdx]}`
+                    );
                 }
             }
 
@@ -2046,10 +2126,7 @@ function jsonResponse(obj) {
             }
 
             if (document.getElementById("live-ctx-pantry")?.checked && pantryItems.length > 0) {
-                const pantryLines = pantryItems.slice(0, 20).map(it =>
-                    `- ${it.name} (×${it.qty}${it.date ? ", DLC " + it.date : ""}${it.frozen ? ", congelé" : ""}${it.openedDate ? ", entamé" : ""})`
-                ).join("\n");
-                parts.push("GARDE-MANGER & STOCK ALIMENTAIRE ACTUEL :\n" + pantryLines);
+                parts.push("GARDE-MANGER & STOCK ALIMENTAIRE COMPLET (INCLUANT TOUS LES PRODUITS FRAIS ET CONGELÉS) :\n" + buildPantryLiveContext());
             }
 
             return parts.join("\n\n");
@@ -2216,7 +2293,14 @@ function jsonResponse(obj) {
                 const sc = msg.serverContent;
                 if (!sc) return;
 
-                if (sc.interrupted) stopAllLivePlayback();
+                if (sc.interrupted) {
+                    stopAllLivePlayback();
+                    if (state.continuousReading) {
+                        state.continuousReading = false;
+                        updateBookReadingButtons();
+                        appendTranscript("sys", "⏸ Lecture interrompue — marque-page conservé.");
+                    }
+                }
                 if (sc.inputTranscription?.text) appendTranscript("user", sc.inputTranscription.text);
                 if (sc.outputTranscription?.text) appendTranscript("ai", sc.outputTranscription.text);
 
@@ -2227,6 +2311,36 @@ function jsonResponse(obj) {
                         const rateMatch = p.inlineData.mimeType.match(/rate=(\d+)/);
                         const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
                         enqueuePcmAudioPlayback(p.inlineData.data, sampleRate);
+                    }
+                }
+
+                if (sc.turnComplete && state.continuousReading && state.activeBookId) {
+                    const book = state.books.find(b => b.id === state.activeBookId);
+                    if (book) {
+                        const segments = splitExcerptIntoVocalSegments(book.chunks[state.activeChunkIdx] || "");
+                        const waitAudioAndAdvance = () => {
+                            if (!state.continuousReading) return;
+                            if (state.activeSources.length > 0) {
+                                setTimeout(waitAudioAndAdvance, 160);
+                                return;
+                            }
+                            if (state.activeSentenceIdx + 1 < segments.length) {
+                                state.activeSentenceIdx += 1;
+                                speakCurrentBookSegment();
+                            } else {
+                                const total = book.totalChunks || book.chunks.length || 1;
+                                if (state.activeChunkIdx + 1 < total) {
+                                    loadBookExcerpt(book.id, state.activeChunkIdx + 1, 0).then(() => {
+                                        if (state.continuousReading) speakCurrentBookSegment();
+                                    });
+                                } else {
+                                    state.continuousReading = false;
+                                    updateBookReadingButtons();
+                                    showToast("📖 Fin du livre atteinte !");
+                                }
+                            }
+                        };
+                        setTimeout(waitAudioAndAdvance, 220);
                     }
                 }
             };
@@ -2365,9 +2479,8 @@ function jsonResponse(obj) {
                 sendRawClientText(`Contexte travail connecté : « ${d.title} » (${d.category}) — ${d.summary}`);
                 appendTranscript("sys", `Livrable « ${d.title} » envoyé au Live.`);
             } else if (type === "pantry" && document.getElementById("live-ctx-pantry")?.checked && pantryItems.length > 0) {
-                const list = pantryItems.slice(0, 12).map(it => `${it.name} (×${it.qty}${it.date ? ", DLC " + it.date : ""})`).join(", ");
-                sendRawClientText(`Contexte Garde-Manger connecté : ${list}`);
-                appendTranscript("sys", `Stock Garde-Manger (${pantryItems.length} produits) envoyé au Live.`);
+                sendRawClientText(`Mise à jour complète du Garde-Manger (frais + congelés) :\n${buildPantryLiveContext()}`);
+                appendTranscript("sys", `Stock Garde-Manger complet (${pantryItems.length} réf.) envoyé au Live.`);
             }
         }
 
@@ -2388,6 +2501,10 @@ function jsonResponse(obj) {
         function stopGeminiLiveSession(silent = false) {
             state.liveRunning = false;
             state.liveWithMic = false;
+            if (state.continuousReading) {
+                state.continuousReading = false;
+                updateBookReadingButtons();
+            }
             if (state.ws) { try { state.ws.close(); } catch (_) {} state.ws = null; }
             if (state.micProcessor) { try { state.micProcessor.disconnect(); } catch (_) {} state.micProcessor = null; }
             if (state.micStream) { state.micStream.getTracks().forEach(t => t.stop()); state.micStream = null; }
@@ -2436,30 +2553,154 @@ function jsonResponse(obj) {
             localStorage.setItem(STORE.BOOKS, JSON.stringify(state.books));
         }
 
+        function loadBookProgressMap() {
+            try {
+                state.bookProgress = JSON.parse(localStorage.getItem(STORE.BOOK_PROGRESS) || "{}") || {};
+            } catch (_) {
+                state.bookProgress = {};
+            }
+        }
+
+        function saveBookBookmark(bookId, chunkIdx, sentenceIdx, previewText = "") {
+            if (!bookId) return;
+            loadBookProgressMap();
+            state.bookProgress[bookId] = {
+                bookId,
+                chunkIdx: Math.max(0, Number(chunkIdx) || 0),
+                sentenceIdx: Math.max(0, Number(sentenceIdx) || 0),
+                previewText: (previewText || "").slice(0, 90),
+                updatedAt: new Date().toISOString()
+            };
+            state.bookProgress._lastBookId = bookId;
+            localStorage.setItem(STORE.BOOK_PROGRESS, JSON.stringify(state.bookProgress));
+            updateResumeBookGlobalBtn();
+        }
+
+        function updateResumeBookGlobalBtn() {
+            const btn = document.getElementById("btn-resume-global-book");
+            if (!btn) return;
+            loadBookProgressMap();
+            const lastId = state.bookProgress._lastBookId;
+            const bm = lastId ? state.bookProgress[lastId] : null;
+            const book = bm ? state.books.find(b => b.id === lastId) : null;
+            if (book && bm) {
+                btn.style.display = "inline-flex";
+                btn.textContent = `⏯ Reprendre « ${book.title.slice(0, 22)}${book.title.length > 22 ? "…" : ""} » (P.${(bm.chunkIdx || 0) + 1} · S.${(bm.sentenceIdx || 0) + 1})`;
+            } else {
+                btn.style.display = "none";
+            }
+        }
+
+        function updateBookReadingButtons() {
+            const btnPlay = document.getElementById("btn-book-play-cont");
+            const btnPause = document.getElementById("btn-book-pause-cont");
+            if (!btnPlay || !btnPause) return;
+            if (state.continuousReading) {
+                btnPlay.style.display = "none";
+                btnPause.style.display = "inline-flex";
+            } else {
+                btnPlay.style.display = "inline-flex";
+                btnPause.style.display = "none";
+                const bm = state.activeBookId ? state.bookProgress[state.activeBookId] : null;
+                btnPlay.textContent = (bm && (bm.chunkIdx > 0 || bm.sentenceIdx > 0))
+                    ? `⏯ Reprendre ici (Passage ${bm.chunkIdx + 1}, seg. ${bm.sentenceIdx + 1})`
+                    : "▶ Lire l'histoire (continu)";
+            }
+        }
+
+        function splitExcerptIntoVocalSegments(text) {
+            const clean = (text || "").replace(/\s+/g, " ").trim();
+            if (!clean) return [];
+            const rawSentences = clean.match(/[^.!?…]+[.!?…]+["»”)]*|[^.!?…]+$/g) || [clean];
+            const segments = [];
+            let buf = "";
+            for (const s of rawSentences) {
+                const trimmed = s.trim();
+                if (!trimmed) continue;
+                if ((buf + " " + trimmed).trim().length <= 520) {
+                    buf = (buf ? buf + " " : "") + trimmed;
+                } else {
+                    if (buf) segments.push(buf);
+                    buf = trimmed;
+                }
+            }
+            if (buf) segments.push(buf);
+            return segments;
+        }
+
+        function renderReaderSegments(text) {
+            const excerptBox = document.getElementById("reader-excerpt-text");
+            const segments = splitExcerptIntoVocalSegments(text);
+            if (segments.length === 0) {
+                excerptBox.textContent = "Aucun texte extrait pour ce passage.";
+                return;
+            }
+            state.activeSentenceIdx = Math.max(0, Math.min(state.activeSentenceIdx, segments.length - 1));
+            excerptBox.innerHTML = segments.map((seg, idx) => {
+                const cls = idx === state.activeSentenceIdx
+                    ? "reading-seg active"
+                    : idx < state.activeSentenceIdx
+                        ? "reading-seg read-done"
+                        : "reading-seg";
+                return `<span class="${cls}" onclick="jumpToBookSentence(${idx})" title="Cliquer pour placer le marque-page sur ce segment">${escapeHtml(seg)}</span>`;
+            }).join(" ");
+        }
+
+        function jumpToBookSentence(sentenceIdx) {
+            state.activeSentenceIdx = Math.max(0, sentenceIdx);
+            const book = state.books.find(b => b.id === state.activeBookId);
+            if (!book) return;
+            const text = book.chunks[state.activeChunkIdx] || "";
+            const segments = splitExcerptIntoVocalSegments(text);
+            saveBookBookmark(book.id, state.activeChunkIdx, state.activeSentenceIdx, segments[state.activeSentenceIdx] || "");
+            renderReaderSegments(text);
+            updateBookReadingButtons();
+            const total = book.totalChunks || book.chunks.length || 1;
+            document.getElementById("reader-book-meta").textContent =
+                `Passage ${state.activeChunkIdx + 1} / ${total} • Segment ${state.activeSentenceIdx + 1} / ${Math.max(1, segments.length)} • Format ${book.format}`;
+            if (state.continuousReading) {
+                stopAllLivePlayback();
+                speakCurrentBookSegment();
+            } else {
+                showToast(`🔖 Marque-page placé sur le segment ${state.activeSentenceIdx + 1}/${segments.length}`);
+            }
+        }
+
         function renderBooksGrid() {
+            loadBookProgressMap();
             const grid = document.getElementById("books-grid");
-            grid.innerHTML = state.books.map(b => `
+            grid.innerHTML = state.books.map(b => {
+                const bm = state.bookProgress[b.id];
+                const hasBookmark = bm && (bm.chunkIdx > 0 || bm.sentenceIdx > 0);
+                return `
                 <div class="book-card ${state.activeBookId === b.id ? "selected" : ""}">
                     <div>
-                        <div style="display:flex; justify-content:space-between; align-items:center; gap:4px; margin-bottom:4px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:4px; margin-bottom:4px; flex-wrap:wrap;">
                             <span class="tag-badge">${escapeHtml(b.format || "EPUB")}</span>
                             ${b.remoteDrive ? `<span class="tag-badge amber">Drive</span>` : ""}
+                            ${hasBookmark ? `<span class="tag-badge" style="color:#6ee7b7; border-color:var(--emerald);">🔖 P.${bm.chunkIdx + 1}·S.${bm.sentenceIdx + 1}</span>` : ""}
                         </div>
                         <div class="book-title">${escapeHtml(b.title)}</div>
                         <div class="book-author">${escapeHtml(b.author || "Catalogue Drive")}</div>
                         <div class="book-genre">${escapeHtml(b.genre || "Bibliothèque personnelle")}</div>
                     </div>
-                    <button type="button" class="btn-cyan" style="width:100%; justify-content:center;" onclick="loadBookExcerpt('${b.id}', 0)">
-                        📖 Charger un extrait
-                    </button>
+                    <div style="display:flex; gap:6px;">
+                        <button type="button" class="btn-cyan" style="flex:1; justify-content:center;" onclick="loadBookExcerpt('${b.id}', ${hasBookmark ? bm.chunkIdx : 0}, ${hasBookmark ? bm.sentenceIdx : 0})">
+                            ${hasBookmark ? "⏯ Reprendre" : "📖 Ouvrir"}
+                        </button>
+                        ${hasBookmark ? `<button type="button" onclick="loadBookExcerpt('${b.id}', 0, 0)" title="Reprendre depuis le début">↺</button>` : ""}
+                    </div>
                 </div>
-            `).join("");
+            `;
+            }).join("");
         }
 
         async function syncBooksFromAppsScript() {
-            const inputUrl = document.getElementById("apps-script-url-input").value.trim();
+            const cfgEl = document.getElementById("cfg-apps-script-url");
+            const inputUrl = (cfgEl ? cfgEl.value.trim() : "") || getAppsScriptUrl();
             if (!inputUrl) {
-                showToast("Colle d'abord l'URL /exec de ton Google Apps Script !");
+                showToast("Renseigne d'abord l'URL /exec de ton Apps Script Bibliothèque dans ⚙️ Réglages !");
+                openConfigModal("section-cfg-books");
                 return;
             }
             localStorage.setItem(STORE.APPS_SCRIPT_URL, inputUrl);
@@ -2477,30 +2718,31 @@ function jsonResponse(obj) {
                     driveFileId: rb.id,
                     title: rb.title,
                     author: `Drive (${rb.sizeKb || "?"} Ko)`,
-                    genre: `Fichier ${rb.format} • Dossier ${DRIVE_FOLDER_ID.slice(0, 8)}...`,
+                    genre: `Fichier ${rb.format} • Dossier Drive`,
                     format: rb.format || "EPUB",
                     remoteDrive: true,
                     chunks: []
                 }));
 
-                // Fusionne en tête sans perdre les exemples déjà présents
                 const existingTitles = new Set(remoteBooks.map(x => x.title.toLowerCase()));
                 const kept = state.books.filter(b => !existingTitles.has(b.title.toLowerCase()));
                 state.books = [...remoteBooks, ...kept];
                 saveBooksCatalog();
                 renderBooksGrid();
+                updateResumeBookGlobalBtn();
                 showToast(`${remoteBooks.length} livre(s) synchronisé(s) depuis Google Drive !`);
             } catch (err) {
                 showToast(`Erreur Apps Script : ${err.message}`);
             }
         }
 
-        async function loadBookExcerpt(bookId, chunkIdx) {
+        async function loadBookExcerpt(bookId, chunkIdx, sentenceIdx = 0) {
             const book = state.books.find(b => b.id === bookId);
             if (!book) return;
 
             state.activeBookId = bookId;
             state.activeChunkIdx = Math.max(0, chunkIdx);
+            state.activeSentenceIdx = Math.max(0, sentenceIdx);
             renderBooksGrid();
 
             const readerPanel = document.getElementById("book-reader-panel");
@@ -2508,7 +2750,6 @@ function jsonResponse(obj) {
             readerPanel.style.display = "flex";
             document.getElementById("reader-book-title").textContent = `${book.title} — ${book.author}`;
 
-            // Si le livre vient du Drive Apps Script et que le passage n'est pas encore en cache
             if (book.remoteDrive && !book.chunks[state.activeChunkIdx]) {
                 const scriptUrl = getAppsScriptUrl();
                 if (scriptUrl) {
@@ -2531,13 +2772,24 @@ function jsonResponse(obj) {
                         excerptBox.textContent = `Erreur de lecture Drive : ${err.message}`;
                         return;
                     }
+                } else {
+                    excerptBox.textContent = "Configure l'URL de ton Apps Script Bibliothèque dans ⚙️ Réglages pour lire ce livre Drive.";
+                    return;
                 }
             }
 
             const total = book.totalChunks || book.chunks.length || 1;
             state.activeChunkIdx = Math.min(state.activeChunkIdx, total - 1);
-            document.getElementById("reader-book-meta").textContent = `Passage ${state.activeChunkIdx + 1} / ${total} • Format ${book.format}`;
-            excerptBox.textContent = book.chunks[state.activeChunkIdx] || "Aucun texte extrait pour ce passage.";
+            const text = book.chunks[state.activeChunkIdx] || "";
+            const segments = splitExcerptIntoVocalSegments(text);
+            state.activeSentenceIdx = Math.max(0, Math.min(state.activeSentenceIdx, Math.max(0, segments.length - 1)));
+
+            saveBookBookmark(book.id, state.activeChunkIdx, state.activeSentenceIdx, segments[state.activeSentenceIdx] || "");
+            document.getElementById("reader-book-meta").textContent =
+                `Passage ${state.activeChunkIdx + 1} / ${total} • Segment ${state.activeSentenceIdx + 1} / ${Math.max(1, segments.length)} • Format ${book.format}`;
+            renderReaderSegments(text);
+            renderBooksGrid();
+            updateBookReadingButtons();
         }
 
         function changeBookChunk(delta) {
@@ -2546,7 +2798,7 @@ function jsonResponse(obj) {
             if (!book) return;
             const total = book.totalChunks || book.chunks.length || 1;
             const next = Math.max(0, Math.min(total - 1, state.activeChunkIdx + delta));
-            loadBookExcerpt(state.activeBookId, next);
+            loadBookExcerpt(state.activeBookId, next, 0);
         }
 
         // Décompression ZIP JS native (sans bibliothèque externe) pour lire un fichier .epub localement
@@ -2642,14 +2894,87 @@ function jsonResponse(obj) {
             return htmlParts.map(p => p.text).join("\n\n");
         }
 
-        function readCurrentExcerptWithGeminiLive() {
+        function speakCurrentBookSegment() {
             const book = state.books.find(b => b.id === state.activeBookId);
             if (!book) return;
-            const excerpt = book.chunks[state.activeChunkIdx] || "";
+            const text = book.chunks[state.activeChunkIdx] || "";
+            const segments = splitExcerptIntoVocalSegments(text);
+            if (segments.length === 0) return;
+
+            state.activeSentenceIdx = Math.max(0, Math.min(state.activeSentenceIdx, segments.length - 1));
+            const seg = segments[state.activeSentenceIdx];
+            const total = book.totalChunks || book.chunks.length || 1;
+
+            saveBookBookmark(book.id, state.activeChunkIdx, state.activeSentenceIdx, seg);
+            document.getElementById("reader-book-meta").textContent =
+                `Passage ${state.activeChunkIdx + 1} / ${total} • Segment ${state.activeSentenceIdx + 1} / ${segments.length} • Format ${book.format}`;
+            renderReaderSegments(text);
+            renderBooksGrid();
+            updateBookReadingButtons();
             document.getElementById("live-ctx-book").checked = true;
 
-            const prompt = `Lis-moi à voix haute ce passage du livre « ${book.title} » de ${book.author} avec une intonation expressive, immersive et théâtrale adaptée à son univers, sans ajouter de commentaire avant de commencer :\n\n"${excerpt}"`;
-            sendInstructionToLive(prompt, `Lecture vocale lancée : « ${book.title} »`);
+            const prompt =
+                `CONSIGNE STRICTE DE LECTURE INTÉGRALE : Lis à voix haute MOT À MOT le texte exact ci-dessous avec une voix de narrateur expressive et vivante. ` +
+                `INTERDICTION ABSOLUE de résumer, commenter, introduire ou conclure. Commence directement au premier mot et arrête-toi au dernier mot :\n\n` +
+                `${seg}`;
+
+            sendInstructionToLive(
+                prompt,
+                `Lecture « ${book.title} » (P.${state.activeChunkIdx + 1} · Seg.${state.activeSentenceIdx + 1}/${segments.length})`
+            );
+        }
+
+        function startOrResumeBookReading() {
+            loadBookProgressMap();
+            if (!state.activeBookId && state.bookProgress._lastBookId) {
+                const bm = state.bookProgress[state.bookProgress._lastBookId];
+                if (bm) {
+                    state.activeBookId = bm.bookId;
+                    state.activeChunkIdx = bm.chunkIdx || 0;
+                    state.activeSentenceIdx = bm.sentenceIdx || 0;
+                }
+            }
+            if (!state.activeBookId && state.books.length > 0) {
+                state.activeBookId = state.books[0].id;
+            }
+            if (!state.activeBookId) return;
+
+            state.continuousReading = true;
+            updateBookReadingButtons();
+            loadBookExcerpt(state.activeBookId, state.activeChunkIdx, state.activeSentenceIdx).then(() => {
+                if (state.continuousReading) speakCurrentBookSegment();
+            });
+        }
+
+        function resumeLastBookReading() {
+            loadBookProgressMap();
+            const lastId = state.bookProgress._lastBookId;
+            const bm = lastId ? state.bookProgress[lastId] : null;
+            if (!bm) {
+                showToast("Aucune lecture en cours enregistrée.");
+                return;
+            }
+            switchCenterTab("livres");
+            state.activeBookId = bm.bookId;
+            state.activeChunkIdx = bm.chunkIdx || 0;
+            state.activeSentenceIdx = bm.sentenceIdx || 0;
+            startOrResumeBookReading();
+        }
+
+        function pauseBookReading() {
+            state.continuousReading = false;
+            stopAllLivePlayback();
+            const book = state.books.find(b => b.id === state.activeBookId);
+            if (book) {
+                const segments = splitExcerptIntoVocalSegments(book.chunks[state.activeChunkIdx] || "");
+                saveBookBookmark(book.id, state.activeChunkIdx, state.activeSentenceIdx, segments[state.activeSentenceIdx] || "");
+            }
+            updateBookReadingButtons();
+            showToast("⏸ Lecture mise en pause — position exacte sauvegardée");
+        }
+
+        function readCurrentExcerptWithGeminiLive() {
+            startOrResumeBookReading();
         }
 
         function discussCurrentExcerptInLive() {
@@ -4073,7 +4398,7 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
             requestAnimationFrame(draw);
         }
 
-        function openConfigModal() {
+        function openConfigModal(focusSectionId = null) {
             document.getElementById("cfg-worker-url").value = getWorkerUrl();
             document.getElementById("cfg-live-ws-url").value = getLiveWsUrl();
             document.getElementById("cfg-worker-secret").value = getWorkerSecret();
@@ -4084,6 +4409,12 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
             document.getElementById("cfg-pantry-sync-url").value = getPantrySyncUrl();
             document.getElementById("cfg-gemini-key").value = localStorage.getItem(STORE.GEMINI_KEY) || "";
             document.getElementById("config-modal").classList.add("open");
+            if (focusSectionId) {
+                setTimeout(() => {
+                    const el = document.getElementById(focusSectionId);
+                    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+                }, 60);
+            }
         }
 
         function closeConfigModal() {
@@ -4101,7 +4432,6 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
             const pUrl = document.getElementById("cfg-pantry-sync-url").value.trim();
             if (pUrl) {
                 localStorage.setItem(PANTRY_SYNC_KEY, pUrl);
-                document.getElementById("pantry-sync-url-input").value = pUrl;
             }
             localStorage.setItem(STORE.GEMINI_KEY, document.getElementById("cfg-gemini-key").value.trim());
 
@@ -4188,7 +4518,7 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
                 dates: dates,
                 img: it.img || "",
                 nutrition: it.nutrition || null,
-                frozen: !!it.frozen,
+                frozen: (v => v === true || v === 1 || /^(true|oui|yes|1|congel[ée])$/i.test(String(v ?? "").trim()))(it.frozen ?? it.congele),
                 frozenDate: it.frozenDate || "",
                 thawDate: it.thawDate || "",
                 openedDate: it.openedDate || "",
@@ -4561,6 +4891,9 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
                 pantryItems = Object.values(byId);
                 localStorage.setItem(PANTRY_KEY, JSON.stringify(pantryItems));
                 renderPantryList();
+                if (state.ws && state.ws.readyState === WebSocket.OPEN && document.getElementById("live-ctx-pantry")?.checked) {
+                    sendRawClientText(`Synchronisation Garde-Manger effectuée (${pantryItems.length} références au total, frais et congelés) :\n${buildPantryLiveContext()}`);
+                }
                 await pushPantryToSheet();
                 if (!silent) showToast(`Garde-Manger synchronisé (+${added}, ${updated} maj)`);
             } catch (err) {
@@ -4594,8 +4927,12 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
 
         function discussPantryInLive() {
             document.getElementById("live-ctx-pantry").checked = true;
-            const summary = pantryItems.slice(0, 15).map(it => `${it.name} (×${it.qty}${it.date ? ", DLC " + it.date : ""}${it.frozen ? ", congelé" : ""}${it.openedDate ? ", entamé" : ""})`).join(", ") || "stock vide";
-            sendInstructionToLive(`Voici le contenu actuel de mon Garde-Manger : ${summary}. Propose-moi à voix haute 2 idées de recettes rapides en priorité avec les produits entamés ou proches de leur DLC.`, "Stock Garde-Manger envoyé à Gemini Live");
+            const fullContext = buildPantryLiveContext();
+            sendInstructionToLive(
+                `Voici l'intégralité de mon Garde-Manger (produits frais/placard ET produits congelés) :\n\n${fullContext}\n\n` +
+                `Propose-moi à voix haute 2 idées de recettes rapides en utilisant en priorité les produits frais entamés ou proches de leur DLC (tout en tenant compte du reste du stock).`,
+                `Stock Garde-Manger complet (${pantryItems.length} réf.) envoyé à Gemini Live`
+            );
         }
 
     </script>
