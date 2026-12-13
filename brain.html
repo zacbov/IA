@@ -3,7 +3,7 @@
     
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="referrer" content="strict-origin-when-cross-origin">
-    <title>CERVEAU — Second Cerveau &amp; Gemini Live (v9.9)</title>
+    <title>CERVEAU — Second Cerveau &amp; Gemini Live (v10)</title>
     <link rel="preconnect" href="https://fonts.googleapis.com/">
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
@@ -612,6 +612,11 @@
             margin-bottom: 5px;
         }
         .yt-mini-frame.active { display: block; }
+        .ytq-box { margin-top: 6px; border-top: 1px solid var(--border); padding-top: 5px; }
+        #yt-queue-list { display: flex; flex-direction: column; gap: 2px; max-height: 76px; overflow-y: auto; }
+        .ytq-row { display: flex; align-items: center; gap: 3px; }
+        .ytq-label { flex: 1; min-width: 0; font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .ytq-row button { padding: 0 5px; font-size: 10px; }
         .taste-pagination {
             display: flex;
             align-items: center;
@@ -731,6 +736,10 @@
                 <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                     <button type="button" id="btn-live-connect" class="btn-emerald btn-connect-hero" onclick="toggleMainLiveConnection()">🎙️ Se connecter</button>
                     <span class="mono-chip" id="live-active-model-chip">Cascade Worker : Prête</span>
+                    <!-- ⚙️ Casque : coché = micro toujours ouvert (tu peux couper la parole à Gemini) ; décoché = micro coupé pendant qu'il parle (anti-écho sur haut-parleur) -->
+                    <label class="chk-label" title="Avec un casque, tu peux couper la parole à Gemini. Sans casque, le micro se coupe pendant qu'il parle (sinon il s'entend et se répète).">
+                        <input type="checkbox" id="live-headset" onchange="localStorage.setItem('cerveau_v9_headset', this.checked ? '1' : '')"> 🎧 Casque
+                    </label>
                 </div>
                 <div style="display:flex; gap:6px; align-items:center;">
                     <span id="drive-header-badge" class="status-pill ok">📚 Drive API : 23 livres</span>
@@ -2416,6 +2425,7 @@
             <div id="yt-player-wrap" class="yt-mini-frame">
                 <div id="yt-player-mount" style="width:100%; height:100%;"></div>
             </div>
+            <div id="yt-status" style="font-size:10.5px; color:var(--amber); margin-bottom:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
 
             <div class="player-deck">
                 <div class="player-row">
@@ -2433,6 +2443,17 @@
                     <input type="range" id="audio-volume" min="0" max="1" step="0.05" value="0.65" style="width:70px; accent-color:var(--purple);" oninput="updateAudioVolume()">
                     <button type="button" class="btn-amber" style="padding:3px 7px; font-size:0.7rem;" onclick="createIdeaFromCurrentMusic()" title="Idée inspirée par ce flux">💡</button>
                 </div>
+            </div>
+            <div class="ytq-box">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:4px; margin-bottom:3px;">
+                    <span style="font-family:var(--font-mono); font-size:10px; color:var(--amber);">FILE YOUTUBE (<span id="yt-queue-count">0</span>) · lecture auto</span>
+                    <div style="display:flex; gap:3px;">
+                        <button type="button" style="padding:1px 6px; font-size:10px;" onclick="enqueueCurrentPrompt()" title="Ajouter à la file">➕</button>
+                        <button type="button" style="padding:1px 6px; font-size:10px;" onclick="playNextInYtQueue(true)" title="Suivant">⏭</button>
+                        <button type="button" style="padding:1px 6px; font-size:10px;" onclick="state.ytQueue=[]; saveYtQueue(); renderYtQueue();" title="Vider la file">🗑</button>
+                    </div>
+                </div>
+                <div id="yt-queue-list"></div>
             </div>
             <div id="ai-dj-pitch" class="ai-dj-pitch">💿 Album / vidéo pour <strong>« Mono »</strong></div>
         </div>
@@ -2590,6 +2611,12 @@
                     <input type="number" id="threshold-number" min="1" max="365" value="14" oninput="syncThresholdInputs(this.value)">
                 </div>
             </div>
+
+            <div style="display:flex; gap:6px; margin-bottom:6px; flex-wrap:wrap;">
+                <button type="button" class="btn-purple" onclick="toggleTasteConstellation()">✨ Constellation</button>
+                <button type="button" onclick="mergeDuplicateTastes(false)" title="Fusionner les doublons (casse, accents, ponctuation)">🧹 Fusionner doublons</button>
+            </div>
+            <div id="taste-constellation" style="display:none; margin-bottom:8px;"></div>
 
             <div style="display:flex; gap:6px; margin-bottom:6px;">
                 <input type="text" id="tastes-search-input" placeholder="🔍 Filtrer parmi les goûts (mot ou catégorie)..." style="flex:1;" oninput="tastesPage=0; renderTastes();">
@@ -3654,12 +3681,24 @@ function jsonResponse(obj) {
         //   "complet"        = recherche Google + outil YouTube + transcriptions
         //   "sans-recherche" = outil YouTube + transcriptions (certains modèles refusent googleSearch + fonctions)
         //   "minimal"        = audio + voix + prompt court seulement
-        const LIVE_SETUP_FORMS = ["complet", "sans-recherche", "minimal"];
+        //   "basique"        = outils + transcriptions, sans réflexion configurée ni reprise de session
+        const LIVE_SETUP_FORMS = ["complet", "sans-recherche", "basique", "minimal"];
         // Nombre max de goûts injectés dans le prompt Live (les plus récents d'abord).
         //   80–200 recommandé : 660 goûts gonflent le setup et font refuser les modèles récents.
         const LIVE_MAX_TASTES = 150;
         // Taille max (caractères) du prompt système Live. Forme "minimal" : LIVE_MAX_PROMPT_MINIMAL.
         const LIVE_MAX_PROMPT = 24000;
+        // Reconnexion automatique après une coupure : nombre d'essais et délai de base (ms, multiplié par n° d'essai).
+        const LIVE_RECONNECT_MAX = 4;
+        const LIVE_RECONNECT_DELAY_MS = 800;
+        // Mode sans casque : le micro reste coupé tant que Gemini parle + cette marge (s) après la fin du son.
+        //   0.5–1.0 recommandé. Trop court = Gemini s'entend lui-même et se répète.
+        const LIVE_ECHO_TAIL_S = 0.7;
+        // Ducking : volume de la musique (0 à 1, relatif au curseur) pendant que Gemini parle.
+        //   0.15–0.35 recommandé. 1 = pas de ducking.
+        const DUCK_LEVEL = 0.22;
+        // Vitesse du fondu de ducking (0.1 = lent, 0.5 = quasi instantané).
+        const DUCK_SPEED = 0.3;
         const LIVE_MAX_PROMPT_MINIMAL = 5000;
 
         const STORE = {
@@ -3923,6 +3962,7 @@ function jsonResponse(obj) {
         // =====================================================================
         document.addEventListener("DOMContentLoaded", () => {
             document.getElementById("appscript-source-code").textContent = APPS_SCRIPT_TEMPLATE;
+            const hs = document.getElementById("live-headset"); if (hs) hs.checked = !!localStorage.getItem("cerveau_v9_headset");
 
             loadTastes();
             loadUnifiedClaudeMd();
@@ -3949,6 +3989,24 @@ function jsonResponse(obj) {
             renderPantryList();
             syncPantryWithSheet(true);
             populateAudioPresets();
+            renderYtQueue();
+            const onTasteAction = (e) => {
+                const b = e.target.closest("[data-tact]"); if (!b) return;
+                const t = state.tastes.find(x => x.id === b.dataset.tid); if (!t) return;
+                const act = b.dataset.tact;
+                if (act === "play") playTasteAtmosphere(t.word);
+                else if (act === "queue") enqueueYouTube(`${t.word} full album`, t.word, t.word);
+                else if (act === "touch") touchTasteToday(t.id);
+                else if (act === "remove") removeTaste(t.id);
+            };
+            document.getElementById("tastes-list").addEventListener("click", onTasteAction);
+            document.getElementById("reminiscence-alerts").addEventListener("click", onTasteAction);
+            document.getElementById("taste-constellation").addEventListener("click", onTasteAction);
+            document.getElementById("yt-queue-list").addEventListener("click", (e) => {
+                const b = e.target.closest("[data-ytq]"); if (!b) return;
+                const i = +b.dataset.i;
+                if (b.dataset.ytq === "del") removeFromYtQueue(i); else moveInYtQueue(i, -1);
+            });
             renderRadarTabs();
             refreshMorningRadar(true);
             startVisualizersLoop();
@@ -4413,6 +4471,10 @@ function jsonResponse(obj) {
         let liveTurnBuffers = { user: "", ai: "" };
 
         function finalizeLiveTranscriptTurn(role = null) {
+            state.liveHistory = state.liveHistory || [];
+            if ((!role || role === "user") && liveTurnBuffers.user.trim()) state.liveHistory.push({ role: "Moi", text: liveTurnBuffers.user.trim() });
+            if ((!role || role === "ai") && liveTurnBuffers.ai.trim()) state.liveHistory.push({ role: "Gemini", text: liveTurnBuffers.ai.trim() });
+            if (state.liveHistory.length > 40) state.liveHistory = state.liveHistory.slice(-40);
             if (!role || role === "user") {
                 liveTurnDivs.user = null;
                 liveTurnBuffers.user = "";
@@ -4434,11 +4496,6 @@ function jsonResponse(obj) {
                 div.textContent = "⚙️ " + text;
                 box.appendChild(div);
                 box.scrollTop = box.scrollHeight;
-                return;
-            }
-
-            // Ignore les blocs internes de réflexion en anglais (**Thinking...**) si un flux audio est actif
-            if (role === "ai" && isStreamChunk && /^\s*\*\*[A-Z][^*]+\*\*/.test(text) && !/[àâäéèêëïîôöùûüç]/i.test(text)) {
                 return;
             }
 
@@ -4504,36 +4561,37 @@ function jsonResponse(obj) {
             const baseRules = document.getElementById("claude-md-box").value.trim();
             let parts = [
                 "Tu es le Cerveau IA vocal de l'utilisateur connecté via son Worker Cloudflare. Réponds en français naturel, riche, détaillé et développé (fais des phrases complètes et développées plutôt que des réponses télégraphiques), sans syntaxe markdown lourde.",
-                "LECTEUR YOUTUBE INTÉGRÉ & RECHERCHE DU DERNIER ALBUM : Dès que l'utilisateur te demande de lancer, jouer, mettre ou écouter un morceau, un album ou le DERNIER ALBUM d'un artiste (ou dès qu'il clique sur le bouton Dernier Album), tu DOIS d'abord utiliser la recherche Google intégrée (`googleSearch`) pour vérifier quel est réellement le DERNIER album studio / sortie la plus récente de cet artiste (titre exact de l'album et année), puis appeler immédiatement l'outil `play_youtube_music` avec `artist`, `album` (titre exact trouvé), `year` et `query` sous la forme `Artiste - Nom Exact de l'Album full album` (ou un titre phare exact de cet album). N'utilise JAMAIS de requête générique du type 'Artiste latest album' sans le vrai nom de l'album.",
+                "LECTEUR YOUTUBE INTÉGRÉ & RECHERCHE DU DERNIER ALBUM : Dès que l'utilisateur te demande de lancer, jouer, mettre ou écouter un morceau, un album ou le DERNIER ALBUM d'un artiste (ou dès qu'il clique sur le bouton Dernier Album), tu DOIS d'abord utiliser la recherche Google intégrée (`googleSearch`) pour vérifier quel est réellement le DERNIER album studio / sortie la plus récente de cet artiste (titre exact de l'album et année), puis appeler l'outil `play_youtube_music` DÈS que tu connais le titre exact, AVANT de présenter l'album (la musique démarre pendant que tu parles et baisse automatiquement sous ta voix), avec `artist`, `album`, `year` et `query` sous la forme `Artiste - Nom Exact de l'Album full album`. N'utilise JAMAIS 'Artiste latest album'. Si l'utilisateur demande plusieurs albums ou « ensuite / après », mets `when`=\"queue\" pour les suivants. Pour passer au suivant, mettre en pause ou voir la file : outil `music_control`.",
                 baseRules
             ];
 
             if (document.getElementById("live-ctx-tastes").checked && state.tastes.length > 0) {
-                const recent = state.tastes.slice().sort((a, b) => new Date(b.lastActivity) - new Date(a.lastActivity)).slice(0, LIVE_MAX_TASTES);
-                const tastesLines = recent.map(t => `- ${t.word} (${t.category}, il y a ${getDaysElapsed(t.lastActivity)}j)`).join("\n");
-                parts.push("GOÛTS DE L'UTILISATEUR (gouts.json) :\n" + tastesLines);
+                const recent = state.tastes.slice().sort((a, b) => new Date(b.lastActivity) - new Date(a.lastActivity)).slice(0, Math.min(25, LIVE_MAX_TASTES));
+                const cats = {}; state.tastes.forEach(t => { const c = t.category || "Non classé"; cats[c] = (cats[c] || 0) + 1; });
+                parts.push(`GOÛTS DE L'UTILISATEUR (gouts.json, ${state.tastes.length} entrées ; catégories : ${Object.entries(cats).map(([c, n]) => c + " " + n).join(", ")}). ` +
+                    "Les plus récents ci-dessous ; pour tout le reste appelle l'outil get_tastes (recherche par nom, catégorie ou goûts oubliés). Si l'utilisateur dit aimer quelque chose de nouveau, appelle add_taste.\n" +
+                    recent.map(t => `- ${t.word} (${t.category})`).join("\n"));
             }
 
             if (document.getElementById("live-ctx-book").checked && state.activeBookId) {
                 const book = state.books.find(b => b.id === state.activeBookId);
                 if (book && book.chunks?.[state.activeChunkIdx]) {
                     parts.push(
-                        `LIVRE EN COURS DE LECTURE (« ${book.title} » de ${book.author}, passage ${state.activeChunkIdx + 1}, segment ${state.activeSentenceIdx + 1}) — ` +
-                        `RÈGLE IMPORTANTE : Ne résume JAMAIS l'histoire. Quand on te demande de lire, lis mot à mot le texte fourni sans commentaire :\n` +
-                        `${book.chunks[state.activeChunkIdx]}`
+                        `LIVRE EN COURS : « ${book.title} » (${book.author}), passage ${state.activeChunkIdx + 1}. Le texte exact s'obtient avec l'outil get_reading_context. ` +
+                        `RÈGLE : quand on te demande de lire, lis mot à mot le texte fourni, sans résumer ni commenter.`
                     );
                 }
             }
 
             if (document.getElementById("live-ctx-design").checked && state.moodboard.length > 0) {
-                const designSummary = state.moodboard.slice(0, 4).map(m =>
+                const designSummary = state.moodboard.slice(0, 2).map(m =>
                     `- ${m.title} | Palette : ${m.colors.join(", ")} | Matériaux : ${m.materials} | Ambiance : ${m.lighting}`
                 ).join("\n");
-                parts.push("RÉFÉRENCES DESIGN & MOODBOARD MOBILE :\n" + designSummary);
+                parts.push(`MOODBOARD : ${state.moodboard.length} référence(s) (détails via get_moodboard). Dernières :\n` + designSummary);
             }
 
             if (document.getElementById("live-ctx-work").checked && state.deliverables.length > 0) {
-                const workSummary = state.deliverables.slice(0, 4).map(d => `- [${d.category}] ${d.title} : ${d.summary}`).join("\n");
+                const workSummary = state.deliverables.slice(0, 3).map(d => `- [${d.category}] ${d.title}`).join("\n") + "\n(détails via get_deliverables)";
                 parts.push("TRAVAUX & LIVRABLES EN COURS :\n" + workSummary);
             }
 
@@ -4544,6 +4602,128 @@ function jsonResponse(obj) {
             const full = parts.join("\n\n");
             return full.length > maxChars ? full.slice(0, maxChars) + "\n[…contexte tronqué]" : full;
         }
+
+        async function onLiveMessage(ws, event) {
+                let raw = "";
+                if (typeof event.data === "string") raw = event.data;
+                else if (event.data instanceof ArrayBuffer) raw = new TextDecoder().decode(event.data);
+                else if (event.data instanceof Blob) raw = await event.data.text();
+
+                let msg;
+                try { msg = JSON.parse(raw); } catch (_) { return; }
+
+                // Appels d'outils natifs (musique, contextes à la demande…) : réponse immédiate, la musique part en parallèle
+                if (msg.toolCall?.functionCalls) handleLiveToolCalls(ws, msg.toolCall.functionCalls);
+
+                // Reprise de session : Google fournit un jeton pour se reconnecter sans perdre le fil
+                if (msg.sessionResumptionUpdate?.resumable && msg.sessionResumptionUpdate.newHandle) {
+                    state.liveResumeHandle = msg.sessionResumptionUpdate.newHandle;
+                }
+                // Google annonce la fin prochaine de la connexion : on se reconnecte de nous-mêmes
+                if (msg.goAway) { reconnectLive("fin de session annoncée par Google"); return; }
+
+                // Événement télémétrique optionnel envoyé par le Worker lors d'un basculement de cascade
+                if (msg.workerCascade || msg.cascadeModel || msg.selectedModel) {
+                    const activeM = msg.selectedModel || msg.cascadeModel || msg.workerCascade?.activeModel;
+                    const failedList = msg.failedModels || msg.workerCascade?.failedModels || [];
+                    failedList.forEach(fm => {
+                        const clean = fm.replace(/^models\//, "");
+                        if (state.cascadeStatuses[clean] !== undefined) state.cascadeStatuses[clean] = "failed";
+                    });
+                    if (activeM) {
+                        const cleanActive = activeM.replace(/^models\//, "");
+                        state.activeLiveModel = cleanActive;
+                        if (state.cascadeStatuses[cleanActive] !== undefined) {
+                            state.cascadeStatuses[cleanActive] = "active";
+                        }
+                        renderCascadePipeline();
+                        document.getElementById("live-header-badge").textContent = `🎙️ Live : ${cleanActive}`;
+                    }
+                }
+
+                if (msg.error) {
+                    appendTranscript("sys", `Erreur serveur Live : ${msg.error.message || JSON.stringify(msg.error)}`);
+                    return;
+                }
+
+                if (msg.setupComplete !== undefined) return;   // déjà traité par probeLiveCascade
+
+                const sc = msg.serverContent;
+                if (!sc) return;
+
+                if (sc.interrupted) {
+                    finalizeLiveTranscriptTurn();
+                    stopAllLivePlayback();
+                    if (state.continuousReading) {
+                        state.continuousReading = false;
+                        updateBookReadingButtons();
+                        appendTranscript("sys", "⏸ Lecture interrompue — marque-page conservé.");
+                    }
+                }
+                if (sc.inputTranscription?.text) appendTranscript("user", sc.inputTranscription.text, true);
+                if (sc.outputTranscription?.text) {
+                    appendTranscript("ai", sc.outputTranscription.text, true);
+                    checkAndTriggerYtTagFromTranscript(liveTurnBuffers.ai);
+                }
+
+                const parts = sc.modelTurn?.parts || [];
+                for (const p of parts) {
+                    if (p.thought) continue;   // bloc de réflexion : jamais affiché ni lu
+                    if (p.text && !sc.outputTranscription) {
+                        appendTranscript("ai", p.text, true);
+                        checkAndTriggerYtTagFromTranscript(liveTurnBuffers.ai);
+                    }
+                    if (p.inlineData?.data && (p.inlineData.mimeType || "").startsWith("audio/")) {
+                        const rateMatch = p.inlineData.mimeType.match(/rate=(\d+)/);
+                        const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+                        enqueuePcmAudioPlayback(p.inlineData.data, sampleRate);
+                    }
+                }
+
+                if (sc.turnComplete || sc.generationComplete) {
+                    finalizeLiveTranscriptTurn("ai");
+                }
+
+                if ((sc.turnComplete || sc.generationComplete) && state.continuousReading && state.activeBookId && !state._advancingBookSegment) {
+                    state._advancingBookSegment = true;
+                    const book = state.books.find(b => b.id === state.activeBookId);
+                    if (book) {
+                        const segments = splitExcerptIntoVocalSegments(book.chunks[state.activeChunkIdx] || "");
+                        const waitAudioAndAdvance = () => {
+                            if (!state.continuousReading) {
+                                state._advancingBookSegment = false;
+                                return;
+                            }
+                            if (state.activeSources.length > 0) {
+                                setTimeout(waitAudioAndAdvance, 150);
+                                return;
+                            }
+                            state._advancingBookSegment = false;
+                            if (state.activeSentenceIdx + 1 < segments.length) {
+                                state.activeSentenceIdx += 1;
+                                speakCurrentBookSegment();
+                            } else {
+                                const total = book.totalChunks || book.chunks.length || 1;
+                                if (state.activeChunkIdx + 1 < total) {
+                                    loadBookExcerpt(book.id, state.activeChunkIdx + 1, 0).then(() => {
+                                        if (state.continuousReading) speakCurrentBookSegment();
+                                    }).catch(() => {
+                                        state.continuousReading = false;
+                                        updateBookReadingButtons();
+                                    });
+                                } else {
+                                    state.continuousReading = false;
+                                    updateBookReadingButtons();
+                                    showToast("📖 Fin du livre atteinte !");
+                                }
+                            }
+                        };
+                        setTimeout(waitAudioAndAdvance, 200);
+                    } else {
+                        state._advancingBookSegment = false;
+                    }
+                }
+            }
 
         async function startGeminiLiveSession(withMic, onReadyCallback = null) {
             const secret = getWorkerSecret();
@@ -4601,6 +4781,10 @@ function jsonResponse(obj) {
 
             // Sonde la cascade : chaque modèle × chaque forme de setup sur un WebSocket neuf,
             // jusqu'au premier « setupComplete » (même méthode que l'outil Cas cliniques).
+            state._liveUrl = finalWsUrl;
+            state._liveProtocols = protocols;
+            state.liveResumeHandle = null;
+            state.liveHistory = [];
             const probe = await probeLiveCascade(finalWsUrl, protocols);
             if (!state.liveRunning) { if (probe && probe.ws) try { probe.ws.close(); } catch (_) {} return; }
             if (!probe) {
@@ -4623,158 +4807,7 @@ function jsonResponse(obj) {
                 }
             }
 
-            ws.onmessage = async (event) => {
-                let raw = "";
-                if (typeof event.data === "string") raw = event.data;
-                else if (event.data instanceof ArrayBuffer) raw = new TextDecoder().decode(event.data);
-                else if (event.data instanceof Blob) raw = await event.data.text();
-
-                let msg;
-                try { msg = JSON.parse(raw); } catch (_) { return; }
-
-                // Appel d'outil natif Gemini Live (lancement direct dans le lecteur YouTube intégré)
-                if (msg.toolCall?.functionCalls) {
-                    const functionResponses = [];
-                    for (const fc of msg.toolCall.functionCalls) {
-                        if (fc.name === "play_youtube_music") {
-                            const args = fc.args || {};
-                            const albumOrTitle = (args.album || args.title || "").trim();
-                            const artistName = (args.artist || "").trim();
-                            const yearStr = (args.year || "").trim();
-                            let ytQuery = (args.query || "").trim();
-                            if (!ytQuery || /latest\s+album/i.test(ytQuery)) {
-                                ytQuery = [artistName, albumOrTitle, "full album"].filter(Boolean).join(" ");
-                            }
-                            const displayLabel = [artistName, albumOrTitle].filter(Boolean).join(" — ") || ytQuery;
-                            const pitchHtml = albumOrTitle
-                                ? `💿 <strong>${escapeHtml(artistName || "Artiste")}</strong> — <em>${escapeHtml(albumOrTitle)}</em>${yearStr ? ` (${escapeHtml(yearStr)})` : ""}`
-                                : `▶️ YouTube : <strong>« ${escapeHtml(displayLabel)} »</strong>`;
-                            triggerLiveYouTubePlayback(ytQuery, displayLabel, artistName || displayLabel, pitchHtml);
-                            functionResponses.push({
-                                id: fc.id,
-                                name: fc.name,
-                                response: { result: `Lecture YouTube lancée dans le lecteur intégré pour : ${displayLabel}${yearStr ? " (" + yearStr + ")" : ""}` }
-                            });
-                        }
-                    }
-                    if (functionResponses.length > 0 && ws.readyState === WebSocket.OPEN) {
-                        ws.send(JSON.stringify({ toolResponse: { functionResponses } }));
-                    }
-                }
-
-                // Événement télémétrique optionnel envoyé par le Worker lors d'un basculement de cascade
-                if (msg.workerCascade || msg.cascadeModel || msg.selectedModel) {
-                    const activeM = msg.selectedModel || msg.cascadeModel || msg.workerCascade?.activeModel;
-                    const failedList = msg.failedModels || msg.workerCascade?.failedModels || [];
-                    failedList.forEach(fm => {
-                        const clean = fm.replace(/^models\//, "");
-                        if (state.cascadeStatuses[clean] !== undefined) state.cascadeStatuses[clean] = "failed";
-                    });
-                    if (activeM) {
-                        const cleanActive = activeM.replace(/^models\//, "");
-                        state.activeLiveModel = cleanActive;
-                        if (state.cascadeStatuses[cleanActive] !== undefined) {
-                            state.cascadeStatuses[cleanActive] = "active";
-                        }
-                        renderCascadePipeline();
-                        document.getElementById("live-header-badge").textContent = `🎙️ Live : ${cleanActive}`;
-                    }
-                }
-
-                if (msg.error) {
-                    appendTranscript("sys", `Erreur serveur Live : ${msg.error.message || JSON.stringify(msg.error)}`);
-                    return;
-                }
-
-                if (msg.setupComplete !== undefined) return;   // déjà traité par probeLiveCascade
-
-                const sc = msg.serverContent;
-                if (!sc) return;
-
-                if (sc.interrupted) {
-                    finalizeLiveTranscriptTurn();
-                    stopAllLivePlayback();
-                    if (state.continuousReading) {
-                        state.continuousReading = false;
-                        updateBookReadingButtons();
-                        appendTranscript("sys", "⏸ Lecture interrompue — marque-page conservé.");
-                    }
-                }
-                if (sc.inputTranscription?.text) appendTranscript("user", sc.inputTranscription.text, true);
-                if (sc.outputTranscription?.text) {
-                    appendTranscript("ai", sc.outputTranscription.text, true);
-                    checkAndTriggerYtTagFromTranscript(liveTurnBuffers.ai);
-                }
-
-                const parts = sc.modelTurn?.parts || [];
-                for (const p of parts) {
-                    if (p.text) {
-                        appendTranscript("ai", p.text, true);
-                        checkAndTriggerYtTagFromTranscript(liveTurnBuffers.ai);
-                    }
-                    if (p.inlineData?.data && (p.inlineData.mimeType || "").startsWith("audio/")) {
-                        const rateMatch = p.inlineData.mimeType.match(/rate=(\d+)/);
-                        const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
-                        enqueuePcmAudioPlayback(p.inlineData.data, sampleRate);
-                    }
-                }
-
-                if (sc.turnComplete || sc.generationComplete) {
-                    finalizeLiveTranscriptTurn("ai");
-                }
-
-                if ((sc.turnComplete || sc.generationComplete) && state.continuousReading && state.activeBookId && !state._advancingBookSegment) {
-                    state._advancingBookSegment = true;
-                    const book = state.books.find(b => b.id === state.activeBookId);
-                    if (book) {
-                        const segments = splitExcerptIntoVocalSegments(book.chunks[state.activeChunkIdx] || "");
-                        const waitAudioAndAdvance = () => {
-                            if (!state.continuousReading) {
-                                state._advancingBookSegment = false;
-                                return;
-                            }
-                            if (state.activeSources.length > 0) {
-                                setTimeout(waitAudioAndAdvance, 150);
-                                return;
-                            }
-                            state._advancingBookSegment = false;
-                            if (state.activeSentenceIdx + 1 < segments.length) {
-                                state.activeSentenceIdx += 1;
-                                speakCurrentBookSegment();
-                            } else {
-                                const total = book.totalChunks || book.chunks.length || 1;
-                                if (state.activeChunkIdx + 1 < total) {
-                                    loadBookExcerpt(book.id, state.activeChunkIdx + 1, 0).then(() => {
-                                        if (state.continuousReading) speakCurrentBookSegment();
-                                    }).catch(() => {
-                                        state.continuousReading = false;
-                                        updateBookReadingButtons();
-                                    });
-                                } else {
-                                    state.continuousReading = false;
-                                    updateBookReadingButtons();
-                                    showToast("📖 Fin du livre atteinte !");
-                                }
-                            }
-                        };
-                        setTimeout(waitAudioAndAdvance, 200);
-                    } else {
-                        state._advancingBookSegment = false;
-                    }
-                }
-            };
-
-            ws.onerror = () => {
-                appendTranscript("sys", "Erreur WebSocket détectée (vérifie le secret Worker ou le support WSS).");
-            };
-
-            ws.onclose = (ev) => {
-                if (state.liveRunning && state.ws === ws) {
-                    const reason = ev.reason || "";
-                    appendTranscript("sys", `Tunnel WSS fermé (code ${ev.code}${reason ? " : " + reason : ""}).`);
-                    stopGeminiLiveSession();
-                }
-            };
+            attachLiveSocket(ws);
 
             // Session prête : badges, puis salutation ou action demandée
             state.liveReady = true;
@@ -4791,6 +4824,151 @@ function jsonResponse(obj) {
             }
         }
 
+        function attachLiveSocket(ws) {
+            ws.onmessage = (e) => onLiveMessage(ws, e);
+            ws.onerror = () => {};
+            ws.onclose = (ev) => {
+                if (state.ws !== ws || !state.liveRunning) return;
+                reconnectLive(`code ${ev.code}${ev.reason ? " : " + ev.reason : ""}`);
+            };
+        }
+
+        // Reconnexion automatique : micro et lecture conservés, reprise par jeton Google si possible, sinon résumé des derniers échanges
+        async function reconnectLive(reason) {
+            if (state._reconnecting || !state.liveRunning) return;
+            state._reconnecting = true;
+            state.liveReady = false;
+            const old = state.ws; state.ws = null;
+            try { old && old.close(); } catch (_) {}
+            const badge = document.getElementById("live-header-badge");
+            for (let n = 1; n <= LIVE_RECONNECT_MAX && state.liveRunning; n++) {
+                appendTranscript("sys", `Liaison coupée (${reason}) → reconnexion ${n}/${LIVE_RECONNECT_MAX}…`);
+                badge.className = "status-pill warn";
+                badge.textContent = `🎙️ Reconnexion ${n}/${LIVE_RECONNECT_MAX}`;
+                await new Promise(r => setTimeout(r, LIVE_RECONNECT_DELAY_MS * n));
+                if (!state.liveRunning) break;
+                const probe = await probeLiveCascade(state._liveUrl, state._liveProtocols);
+                if (!state.liveRunning) { if (probe && probe.ws) try { probe.ws.close(); } catch (_) {} break; }
+                if (!probe) continue;
+                state.ws = probe.ws;
+                attachLiveSocket(probe.ws);
+                state.liveReady = true;
+                state.activeLiveModel = probe.reported || probe.model;
+                renderCascadePipeline();
+                badge.className = "status-pill live";
+                badge.textContent = `🎙️ Live : ${state.activeLiveModel}`;
+                const resumed = !!(probe.usedHandle);
+                appendTranscript("sys", `Reconnecté (${state.activeLiveModel}${resumed ? ", conversation reprise" : ""}).`);
+                if (!resumed) {
+                    const recap = (state.liveHistory || []).slice(-8).map(h => `${h.role} : ${h.text}`).join("\n");
+                    if (recap) sendRawClientText(`(La connexion vient d'être rétablie. Voici la fin de notre conversation, reprends naturellement là où on en était, sans t'excuser longuement :)\n${recap}`);
+                }
+                if (state.continuousReading && state.activeBookId) speakCurrentBookSegment();
+                state._reconnecting = false;
+                return;
+            }
+            state._reconnecting = false;
+            if (state.liveRunning) {
+                appendTranscript("sys", "Reconnexion impossible : session arrêtée.");
+                stopGeminiLiveSession();
+            }
+        }
+
+        // Gemini parle-t-il (ou vient-il de finir) ? Sert au micro sans casque et au ducking de la musique.
+        function isGeminiSpeaking() {
+            if (state.activeSources.length > 0) return true;
+            const c = state.playCtx;
+            return !!(c && c.state === "running" && c.currentTime < state.nextPlayTime + LIVE_ECHO_TAIL_S);
+        }
+
+        // ---------- Outils déclarés à Gemini Live (contextes à la demande + musique) ----------
+        const LIVE_CONTEXT_TOOLS = [
+            { name: "get_tastes", description: "Cherche dans les goûts de l'utilisateur (gouts.json : artistes, films, livres, jeux, plantes…). À appeler avant toute recommandation personnalisée.",
+              parameters: { type: "OBJECT", properties: {
+                  query: { type: "STRING", description: "Mot ou nom à chercher (facultatif)" },
+                  category: { type: "STRING", description: "Catégorie à filtrer, ex. Musique, Films & Séries (facultatif)" },
+                  oubliés: { type: "BOOLEAN", description: "true = seulement les goûts en sommeil depuis longtemps" },
+                  limit: { type: "NUMBER", description: "Nombre max de résultats (défaut 40)" } } } },
+            { name: "add_taste", description: "Ajoute un nouveau goût (artiste, œuvre, plante…) au fichier gouts.json quand l'utilisateur dit qu'il aime quelque chose.",
+              parameters: { type: "OBJECT", properties: { word: { type: "STRING", description: "Nom exact" } }, required: ["word"] } },
+            { name: "get_reading_context", description: "Renvoie le livre en cours de lecture et le passage actuel.", parameters: { type: "OBJECT", properties: {} } },
+            { name: "get_moodboard", description: "Renvoie les références visuelles du moodboard (titres, palettes, ambiances).", parameters: { type: "OBJECT", properties: {} } },
+            { name: "get_deliverables", description: "Renvoie les travaux et livrables en cours.", parameters: { type: "OBJECT", properties: {} } },
+            { name: "music_control", description: "Contrôle le lecteur de musique de la page.",
+              parameters: { type: "OBJECT", properties: { action: { type: "STRING", enum: ["suivant", "pause", "reprendre", "stop", "vider_file", "voir_file"], description: "Action" } }, required: ["action"] } }
+        ];
+
+        function handleLiveToolCalls(ws, calls) {
+            const functionResponses = [];
+            for (const fc of calls) {
+                let result;
+                try { result = runLiveTool(fc.name, fc.args || {}); }
+                catch (err) { result = { erreur: err.message }; }
+                functionResponses.push({ id: fc.id, name: fc.name, response: { result } });
+            }
+            if (functionResponses.length && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ toolResponse: { functionResponses } }));
+            }
+        }
+
+        function runLiveTool(name, a) {
+            const chk = (id) => !!document.getElementById(id)?.checked;
+            if (name === "play_youtube_music") {
+                const albumOrTitle = (a.album || a.title || "").trim();
+                const artistName = (a.artist || "").trim();
+                const yearStr = (a.year || "").trim();
+                let ytQuery = (a.query || "").trim();
+                if (!ytQuery || /latest\s+album/i.test(ytQuery)) ytQuery = [artistName, albumOrTitle, "full album"].filter(Boolean).join(" ");
+                const label = [artistName, albumOrTitle].filter(Boolean).join(" — ") || ytQuery;
+                const pitchHtml = albumOrTitle
+                    ? `💿 <strong>${escapeHtml(artistName || "Artiste")}</strong> — <em>${escapeHtml(albumOrTitle)}</em>${yearStr ? ` (${escapeHtml(yearStr)})` : ""}`
+                    : `▶️ YouTube : <strong>« ${escapeHtml(label)} »</strong>`;
+                const queued = a.when === "queue" && isYtBusy();
+                if (queued) { enqueueYouTube(ytQuery, label, artistName || label); }
+                else { triggerLiveYouTubePlayback(ytQuery, label, artistName || label, pitchHtml); }   // non attendu : la vidéo se charge pendant que Gemini parle
+                return queued ? `Ajouté à la file d'attente (position ${state.ytQueue.length}) : ${label}` : `Lecture lancée : ${label}${yearStr ? " (" + yearStr + ")" : ""}. Continue à parler normalement, la musique baisse automatiquement quand tu parles.`;
+            }
+            if (name === "music_control") {
+                const act = a.action;
+                if (act === "suivant") { playNextInYtQueue(true); return "Morceau suivant lancé."; }
+                if (act === "pause") { ytCommand("pause"); if (state.radioAudio) state.radioAudio.pause(); return "En pause."; }
+                if (act === "reprendre") { ytCommand("play"); if (state.radioAudio) state.radioAudio.play().catch(() => {}); return "Lecture reprise."; }
+                if (act === "stop") { stopIntegratedAudio(); return "Musique arrêtée."; }
+                if (act === "vider_file") { state.ytQueue = []; saveYtQueue(); renderYtQueue(); return "File vidée."; }
+                return { file: state.ytQueue.map(q => q.label), en_cours: state.ytNow ? state.ytNow.label : null };
+            }
+            if (name === "get_tastes") {
+                if (!chk("live-ctx-tastes")) return { desactive: "Contexte goûts désactivé par l'utilisateur." };
+                const q = tasteKey(a.query || ""), cat = (a.category || "").toLowerCase();
+                let list = state.tastes.filter(t =>
+                    (!q || tasteKey(`${t.word} ${(t.keywords || []).join(" ")}`).includes(q)) &&
+                    (!cat || (t.category || "").toLowerCase().includes(cat)) &&
+                    (!a["oubliés"] || isTasteOverdue(t)));
+                list = list.sort((x, y) => new Date(y.lastActivity) - new Date(x.lastActivity)).slice(0, Math.min(120, a.limit || 40));
+                return { total: state.tastes.length, resultats: list.map(t => ({ nom: t.word, categorie: t.category, jours_sans_activite: getDaysElapsed(t.lastActivity) })) };
+            }
+            if (name === "add_taste") {
+                const w = (a.word || "").trim(); if (!w) return "Nom vide.";
+                const t = upsertTaste(w, { category: inferTasteCategory(w) });
+                return `« ${t.word} » enregistré (${t.category}).`;
+            }
+            if (name === "get_reading_context") {
+                if (!chk("live-ctx-book")) return { desactive: "Contexte livre désactivé." };
+                const b = state.books.find(x => x.id === state.activeBookId);
+                if (!b) return { livre: null };
+                return { titre: b.title, auteur: b.author, passage: state.activeChunkIdx + 1, total: b.totalChunks || (b.chunks || []).length, extrait: (b.chunks || [])[state.activeChunkIdx] || "" };
+            }
+            if (name === "get_moodboard") {
+                if (!chk("live-ctx-design")) return { desactive: "Contexte design désactivé." };
+                return state.moodboard.slice(0, 12).map(m => ({ titre: m.title, palette: m.colors, matieres: m.materials, lumiere: m.lighting, tags: m.tags }));
+            }
+            if (name === "get_deliverables") {
+                if (!chk("live-ctx-work")) return { desactive: "Contexte travaux désactivé." };
+                return state.deliverables.slice(0, 12).map(d => ({ titre: d.title, categorie: d.category, resume: d.summary }));
+            }
+            return { erreur: "outil inconnu" };
+        }
+
         // Outil YouTube déclaré à Gemini Live
         const LIVE_YT_TOOL = {
             name: "play_youtube_music",
@@ -4802,7 +4980,8 @@ function jsonResponse(obj) {
                     artist: { type: "STRING", description: "Nom exact de l'artiste ou du groupe" },
                     album: { type: "STRING", description: "Titre exact du dernier album ou de l'album choisi" },
                     year: { type: "STRING", description: "Année de sortie de l'album" },
-                    title: { type: "STRING", description: "Titre du morceau ou de l'album" }
+                    title: { type: "STRING", description: "Titre du morceau ou de l'album" },
+                    when: { type: "STRING", enum: ["now", "queue"], description: "now = lancer tout de suite (défaut) ; queue = ajouter à la file d'attente après la musique en cours" }
                 },
                 required: ["artist", "query"]
             }
@@ -4823,8 +5002,14 @@ function jsonResponse(obj) {
                 setup.outputAudioTranscription = {};
                 const tools = [];
                 if (form === "complet" && document.getElementById("live-ctx-web")?.checked) tools.push({ googleSearch: {} });
-                tools.push({ functionDeclarations: [LIVE_YT_TOOL] });
+                tools.push({ functionDeclarations: [LIVE_YT_TOOL, ...LIVE_CONTEXT_TOOLS] });
                 setup.tools = tools;
+            }
+            if (form === "complet" || form === "sans-recherche") {
+                // Pensées des modèles « thinking » jamais renvoyées (fiable, contrairement à un filtre de texte)
+                setup.generationConfig.thinkingConfig = { includeThoughts: false };
+                // Reprise de session : Google renvoie un jeton réutilisable après une coupure
+                setup.sessionResumption = state.liveResumeHandle ? { handle: state.liveResumeHandle } : {};
             }
             return { setup };
         }
@@ -4847,7 +5032,7 @@ function jsonResponse(obj) {
                     }
                     if (m && m.setupComplete !== undefined) {
                         ws.onmessage = ws.onclose = ws.onerror = null;
-                        return finish({ ws, reported });
+                        return finish({ ws, reported, usedHandle: !!(state.liveResumeHandle && (form === "complet" || form === "sans-recherche")) });
                     }
                     if (m && m.error) { try { ws.close(); } catch (_) {} finish({ err: m.error.message || JSON.stringify(m.error).slice(0, 160) }); }
                     // autre message (télémétrie Worker…) : on continue d'attendre
@@ -4884,7 +5069,7 @@ function jsonResponse(obj) {
                     state.cascadeStatuses[t.model] = "active";
                     state.cascadeReasons[t.model] = `OK (${t.form}) en ${Date.now() - t0} ms`;
                     localStorage.setItem(LIVE_WINNER_KEY, JSON.stringify({ model: t.model, form: t.form }));
-                    return { ws: r.ws, model: t.model, form: t.form, reported: r.reported };
+                    return { ws: r.ws, model: t.model, form: t.form, reported: r.reported, usedHandle: r.usedHandle };
                 }
                 state.cascadeReasons[t.model] = ((state.cascadeReasons[t.model] || "") + ` [${t.form}] ${r.err}`).trim();
                 appendTranscript("sys", `✗ ${t.model} (${t.form}) : ${r.err}`);
@@ -4902,6 +5087,13 @@ function jsonResponse(obj) {
             return null;
         }
 
+        // Capteur micro (AudioWorklet) : PCM 16 bits 16 kHz envoyé par paquets de 100 ms (1600 échantillons)
+        const MIC_WORKLET_SRC = `class CerveauMic extends AudioWorkletProcessor { constructor(){ super(); this.b = new Int16Array(1600); this.n = 0; }
+          process(i){ const x = i[0] && i[0][0]; if (!x) return true; for (let k = 0; k < x.length; k++) { const v = Math.max(-1, Math.min(1, x[k])); this.b[this.n++] = v < 0 ? v * 0x8000 : v * 0x7fff;
+            if (this.n === this.b.length) { this.port.postMessage(this.b.buffer.slice(0)); this.n = 0; } } return true; } } registerProcessor('cerveau-mic', CerveauMic);`;
+
+        function isHeadsetMode() { return !!document.getElementById("live-headset")?.checked; }
+
         async function initMicrophoneCapture() {
             const stream = await navigator.mediaDevices.getUserMedia({
                 audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
@@ -4912,32 +5104,31 @@ function jsonResponse(obj) {
             if (audioCtx.state === "suspended") await audioCtx.resume();
             state.micCtx = audioCtx;
 
+            const url = URL.createObjectURL(new Blob([MIC_WORKLET_SRC], { type: "text/javascript" }));
+            try { await audioCtx.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); }
+
             const source = audioCtx.createMediaStreamSource(stream);
             const analyser = audioCtx.createAnalyser();
             analyser.fftSize = 256;
             state.micAnalyser = analyser;
 
-            const processor = audioCtx.createScriptProcessor(2048, 1, 1);
-            state.micProcessor = processor;
+            const node = new AudioWorkletNode(audioCtx, "cerveau-mic");
+            const silent = audioCtx.createGain(); silent.gain.value = 0;   // relié à la sortie, son coupé : sinon certains navigateurs n'exécutent pas le capteur
+            state.micProcessor = node;
+            state.micSilent = silent;
 
-            processor.onaudioprocess = (e) => {
+            node.port.onmessage = (e) => {
                 if (!state.ws || state.ws.readyState !== WebSocket.OPEN || !state.liveReady) return;   // jamais d'audio avant setupComplete
-                const float32 = e.inputBuffer.getChannelData(0);
-                const int16 = new Int16Array(float32.length);
-                for (let i = 0; i < float32.length; i++) {
-                    const s = Math.max(-1, Math.min(1, float32[i]));
-                    int16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
-                }
+                if (!isHeadsetMode() && isGeminiSpeaking()) return;   // sans casque : micro coupé pendant que Gemini parle (anti-écho)
                 state.ws.send(JSON.stringify({
-                    realtimeInput: {
-                        audio: { data: arrayBufferToBase64(int16.buffer), mimeType: "audio/pcm;rate=16000" }
-                    }
+                    realtimeInput: { audio: { data: arrayBufferToBase64(e.data), mimeType: "audio/pcm;rate=16000" } }
                 }));
             };
 
             source.connect(analyser);
-            analyser.connect(processor);
-            processor.connect(audioCtx.destination);
+            source.connect(node);
+            node.connect(silent);
+            silent.connect(audioCtx.destination);
         }
 
         function enqueuePcmAudioPlayback(base64Data, sampleRate) {
@@ -5042,7 +5233,9 @@ function jsonResponse(obj) {
                 updateBookReadingButtons();
             }
             if (state.ws) { try { state.ws.close(); } catch (_) {} state.ws = null; }
-            if (state.micProcessor) { try { state.micProcessor.disconnect(); } catch (_) {} state.micProcessor = null; }
+            if (state.micProcessor) { try { state.micProcessor.port.onmessage = null; state.micProcessor.disconnect(); } catch (_) {} state.micProcessor = null; }
+            if (state.micSilent) { try { state.micSilent.disconnect(); } catch (_) {} state.micSilent = null; }
+            state._reconnecting = false;
             if (state.micStream) { state.micStream.getTracks().forEach(t => t.stop()); state.micStream = null; }
             if (state.micCtx) { try { state.micCtx.close(); } catch (_) {} state.micCtx = null; }
             state.micAnalyser = null;
@@ -5079,15 +5272,66 @@ function jsonResponse(obj) {
             return (localStorage.getItem(STORE.APPS_SCRIPT_URL) || "").trim();
         }
 
+        // =====================================================================
+        // ⚙️ PARAMÈTRES LIVRES
+        // =====================================================================
+        // Version du découpage du texte : l'incrémenter force la ré-extraction de tous les livres Drive.
+        const BOOK_TEXT_VERSION = 2;
+        // Taille d'un passage (caractères). 2000–3000 recommandé.
+        const BOOK_CHUNK_SIZE = 2400;
+        // Pièces liminaires sautées au début d'un EPUB (nom de fichier OU début du texte).
+        const BOOK_FRONT_RE = /(cover|couv|title|titre|toc|nav\b|sommaire|contents|copyright|mentions|credit|dedica|dédica|epigra|exergue|pr[ée]face|avant[-_ ]?propos|prolog|foreword|introduc|half|front|isbn|remerci|acknow|du[-_ ]?m[eê]me|also[-_ ]?by|notice|biograph)/i;
+        const BOOK_FRONT_TEXT_RE = /^\s*(pr[ée]face|avant-propos|prologue|table des mati[eè]res|sommaire|du m[eê]me auteur|d[ée]dicace|remerciements|introduction|note de l'[ée]diteur|copyright|©|isbn)/i;
+        // Une pièce plus courte que ceci (caractères) au début du livre est considérée comme liminaire (titre, dédicace…).
+        const BOOK_FRONT_MIN_CHARS = 900;
+
+        // ---------- IndexedDB : texte intégral des livres (localStorage sature à ~5 Mo) ----------
+        let _bookDbP = null;
+        function bookDb() {
+            if (_bookDbP) return _bookDbP;
+            _bookDbP = new Promise((resolve, reject) => {
+                const req = indexedDB.open("cerveau-livres", 1);
+                req.onupgradeneeded = () => req.result.createObjectStore("texts", { keyPath: "id" });
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => { _bookDbP = null; reject(req.error); };
+            });
+            return _bookDbP;
+        }
+        async function idbBookGet(id) {
+            try { const db = await bookDb(); return await new Promise(r => { const q = db.transaction("texts").objectStore("texts").get(id); q.onsuccess = () => r(q.result || null); q.onerror = () => r(null); }); }
+            catch (_) { return null; }
+        }
+        async function idbBookPut(rec) {
+            try { const db = await bookDb(); await new Promise(r => { const tx = db.transaction("texts", "readwrite"); tx.objectStore("texts").put(rec); tx.oncomplete = r; tx.onerror = r; }); }
+            catch (_) {}
+        }
+        function saveBookText(book) {
+            if (!book || !book.chunks || !book.chunks.length) return;
+            idbBookPut({ id: book.id, v: book.textV || BOOK_TEXT_VERSION, chunks: book.chunks, totalChunks: book.totalChunks || book.chunks.length, storyStartChunk: book.storyStartChunk || 0, savedAt: Date.now() });
+        }
+        async function ensureBookTextFromCache(book) {
+            if (book.chunks && book.chunks.length && (!book.remoteDrive || book.textV === BOOK_TEXT_VERSION)) return true;
+            const rec = await idbBookGet(book.id);
+            if (rec && rec.chunks && rec.chunks.length && (!book.remoteDrive || rec.v === BOOK_TEXT_VERSION)) {
+                book.chunks = rec.chunks; book.totalChunks = rec.totalChunks; book.storyStartChunk = rec.storyStartChunk || 0; book.textV = rec.v;
+                return true;
+            }
+            if (book.remoteDrive) { book.chunks = []; book.totalChunks = 0; }
+            return !!(book.chunks && book.chunks.length);
+        }
+
         function loadBooksCatalog() {
             try {
                 const raw = localStorage.getItem(STORE.BOOKS);
                 if (raw) {
                     const arr = JSON.parse(raw);
                     if (Array.isArray(arr)) {
-                        const cleaned = arr.filter(b => !(b.id || "").startsWith("bk-"));
-                        state.books = cleaned;
-                        if (cleaned.length !== arr.length) saveBooksCatalog();
+                        state.books = arr.filter(b => !(b.id || "").startsWith("bk-"));
+                        // Migration : le texte quitte localStorage pour IndexedDB ; les livres Drive seront ré-extraits (ordre du spine, début réel)
+                        state.books.forEach(b => {
+                            if (b.chunks && b.chunks.length && !b.remoteDrive) { b.textV = b.textV || 1; saveBookText(b); }
+                        });
+                        saveBooksCatalog();
                         return;
                     }
                 }
@@ -5096,16 +5340,63 @@ function jsonResponse(obj) {
         }
 
         function saveBooksCatalog() {
-            try {
-                localStorage.setItem(STORE.BOOKS, JSON.stringify(state.books));
-            } catch (_) {
-                // Si un EPUB intégral dépasse le quota localStorage, conserve le texte en mémoire vive et sauve les métadonnées
-                const compact = state.books.map(b => ({
-                    ...b,
-                    chunks: (b.chunks || []).slice(0, 6)
-                }));
-                try { localStorage.setItem(STORE.BOOKS, JSON.stringify(compact)); } catch (__) {}
+            // Métadonnées seulement : le texte vit dans IndexedDB
+            const meta = state.books.map(({ chunks, ...rest }) => rest);
+            try { localStorage.setItem(STORE.BOOKS, JSON.stringify(meta)); } catch (_) {}
+            state.books.forEach(b => { if (b.chunks && b.chunks.length && b._dirty) { saveBookText(b); b._dirty = false; } });
+        }
+
+        // Découpe un texte en passages, en coupant de préférence en fin de phrase
+        function chunkText(text) {
+            const out = [];
+            let i = 0;
+            while (i < text.length) {
+                let end = Math.min(text.length, i + BOOK_CHUNK_SIZE);
+                if (end < text.length) {
+                    const win = text.slice(i + Math.floor(BOOK_CHUNK_SIZE * 0.7), end);
+                    const m = win.match(/.*[.!?…»"]\s/s);
+                    if (m) end = i + Math.floor(BOOK_CHUNK_SIZE * 0.7) + m[0].length;
+                }
+                const piece = text.slice(i, end).trim();
+                if (piece) out.push(piece);
+                i = end;
             }
+            return out;
+        }
+
+        // Texte brut (TXT, PDF) : début réel = dernière mention « Chapitre 1 / premier / I » dans le premier quart (la 1re est souvent la table des matières)
+        function findPlainStoryStart(text) {
+            const zone = text.slice(0, Math.floor(text.length * 0.25));
+            const re = /(chapitre\s+(1|un|premier|i)\b|chapter\s+(1|one|i)\b|premi[eè]re\s+partie|livre\s+premier)/gi;
+            let m, last = -1; while ((m = re.exec(zone))) last = m.index;
+            return last;
+        }
+
+        // Construit les passages d'un livre et l'index du passage où commence vraiment l'histoire
+        function buildBookChunks(input) {
+            if (typeof input === "string") {
+                const start = findPlainStoryStart(input);
+                if (start > 0) {
+                    const front = chunkText(input.slice(0, start)), story = chunkText(input.slice(start));
+                    return { chunks: front.concat(story), storyStartChunk: front.length };
+                }
+                return { chunks: chunkText(input), storyStartChunk: 0 };
+            }
+            // EPUB structuré : [{ name, text }] dans l'ordre du spine
+            const parts = input.filter(p => p.text && p.text.length > 0);
+            const total = parts.reduce((n, p) => n + p.text.length, 0);
+            let k = 0, frontLen = 0;
+            while (k < parts.length - 1) {
+                const p = parts[k], head = p.text.slice(0, 400);
+                const tocLike = p.text.length < 6000 && (p.text.match(/chapitre|chapter/gi) || []).length >= 4;
+                const front = BOOK_FRONT_RE.test(p.name) || BOOK_FRONT_TEXT_RE.test(head) || /isbn/i.test(head) || tocLike || p.text.length < BOOK_FRONT_MIN_CHARS;
+                if (!front) break;
+                frontLen += p.text.length; k++;
+            }
+            if (frontLen > total * 0.4) k = 0;   // heuristique déraisonnable : on garde tout
+            const frontChunks = chunkText(parts.slice(0, k).map(p => p.text).join("\n\n"));
+            const storyChunks = chunkText(parts.slice(k).map(p => p.text).join("\n\n"));
+            return { chunks: frontChunks.concat(storyChunks), storyStartChunk: frontChunks.length };
         }
 
         function loadBookProgressMap() {
@@ -5240,10 +5531,10 @@ function jsonResponse(obj) {
                         <div class="book-genre">${escapeHtml(b.genre || "Bibliothèque personnelle")}</div>
                     </div>
                     <div style="display:flex; gap:6px;">
-                        <button type="button" class="btn-cyan" style="flex:1; justify-content:center;" onclick="loadBookExcerpt('${b.id}', ${hasBookmark ? bm.chunkIdx : 0}, ${hasBookmark ? bm.sentenceIdx : 0})">
+                        <button type="button" class="btn-cyan" style="flex:1; justify-content:center;" onclick="loadBookExcerpt('${b.id}', ${hasBookmark ? bm.chunkIdx : -1}, ${hasBookmark ? bm.sentenceIdx : 0})">
                             ${hasBookmark ? "⏯ Reprendre" : "📖 Ouvrir"}
                         </button>
-                        ${hasBookmark ? `<button type="button" onclick="loadBookExcerpt('${b.id}', 0, 0)" title="Reprendre depuis le début">↺</button>` : ""}
+                        ${hasBookmark ? `<button type="button" onclick="loadBookExcerpt('${b.id}', -1, 0)" title="Recommencer au début de l'histoire">↺</button>` : ""}
                     </div>
                 </div>
             `;
@@ -5368,9 +5659,11 @@ function jsonResponse(obj) {
             }
         }
 
+        // chunkIdx = -1 : ouvrir au début RÉEL de l'histoire (pièces liminaires, préface, prologue, sommaire sautés)
         async function loadBookExcerpt(bookId, chunkIdx, sentenceIdx = 0) {
             const book = state.books.find(b => b.id === bookId);
             if (!book) return;
+            const fromStoryStart = chunkIdx < 0;
 
             state.activeBookId = bookId;
             state.activeChunkIdx = Math.max(0, chunkIdx);
@@ -5382,6 +5675,8 @@ function jsonResponse(obj) {
             readerPanel.style.display = "flex";
             document.getElementById("reader-book-title").textContent = `${book.title} — ${book.author}`;
 
+            await ensureBookTextFromCache(book);
+            if (!book.chunks) book.chunks = [];
             if (book.remoteDrive && !book.chunks[state.activeChunkIdx]) {
                 const apiKey = getGdriveApiKey();
                 const scriptUrl = getAppsScriptUrl();
@@ -5401,28 +5696,23 @@ function jsonResponse(obj) {
                         }
 
                         const fmt = (book.format || "").toUpperCase();
-                        let fullText = "";
+                        let built;
                         if (fmt === "EPUB") {
-                            const buf = await res.arrayBuffer();
-                            fullText = await extractTextFromEpubArrayBuffer(buf);
+                            built = buildBookChunks(await extractEpubParts(await res.arrayBuffer()));
                         } else if (fmt === "PDF") {
-                            const buf = await res.arrayBuffer();
-                            fullText = extractTextFromPdfArrayBuffer(buf);
+                            built = buildBookChunks(extractTextFromPdfArrayBuffer(await res.arrayBuffer()));
                         } else {
-                            fullText = await res.text();
+                            built = buildBookChunks(await res.text());
                         }
 
-                        if (!fullText || fullText.trim().length < 20) {
+                        if (!built.chunks.length || built.chunks.join("").trim().length < 20) {
                             throw new Error("Aucun texte exploitable extrait (vérifie que le fichier n'est pas un PDF scanné en image).");
                         }
-
-                        const CHUNK_SIZE = 2400;
-                        const chunks = [];
-                        for (let i = 0; i < fullText.length; i += CHUNK_SIZE) {
-                            chunks.push(fullText.slice(i, i + CHUNK_SIZE));
-                        }
-                        book.chunks = chunks;
-                        book.totalChunks = chunks.length;
+                        book.chunks = built.chunks;
+                        book.totalChunks = built.chunks.length;
+                        book.storyStartChunk = built.storyStartChunk;
+                        book.textV = BOOK_TEXT_VERSION;
+                        book._dirty = true;
                         saveBooksCatalog();
                     } catch (err) {
                         excerptBox.textContent = `Erreur de téléchargement Drive API : ${err.message}`;
@@ -5440,6 +5730,7 @@ function jsonResponse(obj) {
                         if (data.ok && data.excerpt) {
                             book.chunks[state.activeChunkIdx] = data.excerpt;
                             book.totalChunks = data.totalChunks || book.chunks.length;
+                            book._dirty = true;
                             saveBooksCatalog();
                         } else {
                             throw new Error(data.error || "Extrait vide");
@@ -5455,6 +5746,11 @@ function jsonResponse(obj) {
             }
 
             const total = book.totalChunks || book.chunks.length || 1;
+            if (fromStoryStart) {
+                state.activeChunkIdx = book.storyStartChunk || 0;
+                state.activeSentenceIdx = 0;
+                if (book.storyStartChunk) showToast(`📖 Début de l'histoire (${book.storyStartChunk} passage(s) liminaire(s) sauté(s))`);
+            }
             state.activeChunkIdx = Math.min(state.activeChunkIdx, total - 1);
             const text = book.chunks[state.activeChunkIdx] || "";
             const segments = splitExcerptIntoVocalSegments(text);
@@ -5484,22 +5780,13 @@ function jsonResponse(obj) {
             const lower = file.name.toLowerCase();
 
             try {
-                let extractedText = "";
-                if (lower.endsWith(".epub")) {
-                    const buf = await file.arrayBuffer();
-                    extractedText = await extractTextFromEpubArrayBuffer(buf);
-                } else {
-                    extractedText = await file.text();
-                }
+                const built = lower.endsWith(".epub")
+                    ? buildBookChunks(await extractEpubParts(await file.arrayBuffer()))
+                    : buildBookChunks(await file.text());
+                const chunks = built.chunks;
 
-                if (!extractedText || extractedText.trim().length < 20) {
+                if (!chunks.length || chunks.join("").trim().length < 20) {
                     throw new Error("Aucun texte lisible extrait de ce fichier.");
-                }
-
-                const CHUNK_SIZE = 2400;
-                const chunks = [];
-                for (let i = 0; i < extractedText.length; i += CHUNK_SIZE) {
-                    chunks.push(extractedText.slice(i, i + CHUNK_SIZE));
                 }
 
                 const newBook = {
@@ -5508,13 +5795,17 @@ function jsonResponse(obj) {
                     author: "Import local",
                     genre: `${chunks.length} passage(s) extrait(s)`,
                     format: lower.endsWith(".epub") ? "EPUB" : "TXT",
-                    chunks
+                    chunks,
+                    totalChunks: chunks.length,
+                    storyStartChunk: built.storyStartChunk,
+                    textV: BOOK_TEXT_VERSION,
+                    _dirty: true
                 };
 
                 state.books.unshift(newBook);
                 saveBooksCatalog();
                 renderBooksGrid();
-                loadBookExcerpt(newBook.id, 0);
+                loadBookExcerpt(newBook.id, -1);
                 showToast(`« ${newBook.title} » importé (${chunks.length} passages) !`);
             } catch (err) {
                 showToast(`Erreur import livre : ${err.message}`);
@@ -5522,63 +5813,75 @@ function jsonResponse(obj) {
             ev.target.value = "";
         }
 
+        // Lecteur ZIP minimal (répertoire central, donc compatible avec les « data descriptors »)
+        async function openZip(arrayBuffer) {
+            const view = new DataView(arrayBuffer), bytes = new Uint8Array(arrayBuffer), entries = new Map();
+            let eocd = -1;
+            for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+            if (eocd < 0) throw new Error("EPUB illisible (archive ZIP invalide)");
+            const n = view.getUint16(eocd + 10, true);
+            let off = view.getUint32(eocd + 16, true);
+            for (let k = 0; k < n && off + 46 <= bytes.length; k++) {
+                if (view.getUint32(off, true) !== 0x02014b50) break;
+                const comp = view.getUint16(off + 10, true), size = view.getUint32(off + 20, true);
+                const nl = view.getUint16(off + 28, true), xl = view.getUint16(off + 30, true), cl = view.getUint16(off + 32, true);
+                const local = view.getUint32(off + 42, true);
+                const name = new TextDecoder("utf-8").decode(bytes.slice(off + 46, off + 46 + nl));
+                entries.set(name, { comp, size, local });
+                off += 46 + nl + xl + cl;
+            }
+            async function read(name) {
+                const e = entries.get(name); if (!e) return null;
+                const ln = view.getUint16(e.local + 26, true), lx = view.getUint16(e.local + 28, true);
+                const data = bytes.slice(e.local + 30 + ln + lx, e.local + 30 + ln + lx + e.size);
+                if (e.comp === 0) return new TextDecoder("utf-8").decode(data);
+                const ds = new DecompressionStream("deflate-raw");
+                const w = ds.writable.getWriter(); w.write(data); w.close();
+                return new TextDecoder("utf-8").decode(await new Response(ds.readable).arrayBuffer());
+            }
+            return { names: [...entries.keys()], read };
+        }
+
+        // Renvoie les pièces du livre dans l'ordre de lecture officiel (spine du fichier OPF)
+        async function extractEpubParts(arrayBuffer) {
+            const zip = await openZip(arrayBuffer);
+            let order = [];
+            try {
+                const container = await zip.read("META-INF/container.xml");
+                const opfPath = container && (container.match(/full-path="([^"]+)"/) || [])[1];
+                const opf = opfPath && await zip.read(opfPath);
+                if (opf) {
+                    const doc = new DOMParser().parseFromString(opf, "application/xml");
+                    const dir = opfPath.includes("/") ? opfPath.slice(0, opfPath.lastIndexOf("/") + 1) : "";
+                    const manifest = {};
+                    doc.querySelectorAll("manifest > item, item").forEach(it => { manifest[it.getAttribute("id")] = it.getAttribute("href"); });
+                    doc.querySelectorAll("spine > itemref, itemref").forEach(ir => {
+                        if (ir.getAttribute("linear") === "no") return;
+                        const href = manifest[ir.getAttribute("idref")];
+                        if (!href) return;
+                        const full = decodeURIComponent((dir + href.split("#")[0]).replace(/\/\.\//g, "/"));
+                        order.push({ path: zip.names.includes(full) ? full : (zip.names.find(n => n.endsWith("/" + href) || n === href) || full), idref: ir.getAttribute("idref") || "" });
+                    });
+                }
+            } catch (_) { order = []; }
+            if (!order.length) {
+                order = zip.names.filter(n => /\.(x?html?)$/i.test(n)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).map(path => ({ path, idref: "" }));
+            }
+            const parts = [];
+            for (const o of order) {
+                const html = await zip.read(o.path);
+                if (!html) continue;
+                const doc = new DOMParser().parseFromString(html, "text/html");
+                doc.querySelectorAll("script, style").forEach(n => n.remove());
+                const text = (doc.body?.textContent || "").replace(/\s+/g, " ").trim();
+                if (text.length > 0) parts.push({ name: `${o.path} ${o.idref}`, text });
+            }
+            return parts;
+        }
+
+        // Compatibilité : texte complet en une chaîne
         async function extractTextFromEpubArrayBuffer(arrayBuffer) {
-            const view = new DataView(arrayBuffer);
-            const bytes = new Uint8Array(arrayBuffer);
-            const htmlParts = [];
-
-            // Recherche du End of Central Directory (EOCD 0x06054b50) pour lire la totalité du livre même avec Data Descriptors (flag 0x08)
-            let eocdOffset = -1;
-            const minEocd = Math.max(0, bytes.length - 65557);
-            for (let i = bytes.length - 22; i >= minEocd; i--) {
-                if (view.getUint32(i, true) === 0x06054b50) {
-                    eocdOffset = i;
-                    break;
-                }
-            }
-
-            if (eocdOffset !== -1) {
-                const cdEntries = view.getUint16(eocdOffset + 10, true);
-                let cdOffset = view.getUint32(eocdOffset + 16, true);
-                for (let idx = 0; idx < cdEntries && cdOffset + 46 <= bytes.length; idx++) {
-                    if (view.getUint32(cdOffset, true) !== 0x02014b50) break;
-                    const compression = view.getUint16(cdOffset + 10, true);
-                    const compSize = view.getUint32(cdOffset + 20, true);
-                    const nameLen = view.getUint16(cdOffset + 28, true);
-                    const extraLen = view.getUint16(cdOffset + 30, true);
-                    const commentLen = view.getUint16(cdOffset + 32, true);
-                    const localHeaderOffset = view.getUint32(cdOffset + 42, true);
-
-                    const nameBytes = bytes.slice(cdOffset + 46, cdOffset + 46 + nameLen);
-                    const entryName = new TextDecoder("utf-8").decode(nameBytes).toLowerCase();
-                    cdOffset += 46 + nameLen + extraLen + commentLen;
-
-                    if (entryName.endsWith(".xhtml") || entryName.endsWith(".html") || entryName.endsWith(".htm")) {
-                        if (localHeaderOffset + 30 > bytes.length) continue;
-                        const lNameLen = view.getUint16(localHeaderOffset + 26, true);
-                        const lExtraLen = view.getUint16(localHeaderOffset + 28, true);
-                        const dataStart = localHeaderOffset + 30 + lNameLen + lExtraLen;
-                        const compData = bytes.slice(dataStart, dataStart + compSize);
-
-                        let rawBytes = compData;
-                        if (compression === 8 && typeof DecompressionStream !== "undefined") {
-                            const ds = new DecompressionStream("deflate-raw");
-                            const writer = ds.writable.getWriter();
-                            writer.write(compData);
-                            writer.close();
-                            const decompBuf = await new Response(ds.readable).arrayBuffer();
-                            rawBytes = new Uint8Array(decompBuf);
-                        }
-                        const htmlStr = new TextDecoder("utf-8").decode(rawBytes);
-                        const doc = new DOMParser().parseFromString(htmlStr, "text/html");
-                        const txt = (doc.body?.textContent || "").replace(/\s+/g, " ").trim();
-                        if (txt.length > 30) htmlParts.push({ name: entryName, text: txt });
-                    }
-                }
-            }
-
-            htmlParts.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-            return htmlParts.map(p => p.text).join("\n\n");
+            return (await extractEpubParts(arrayBuffer)).map(p => p.text).join("\n\n");
         }
 
         function speakCurrentBookSegment() {
@@ -5618,12 +5921,13 @@ function jsonResponse(obj) {
                 const bm = state.bookProgress[state.bookProgress._lastBookId];
                 if (bm) {
                     state.activeBookId = bm.bookId;
-                    state.activeChunkIdx = bm.chunkIdx || 0;
+                    state.activeChunkIdx = (bm.chunkIdx || bm.sentenceIdx) ? (bm.chunkIdx || 0) : -1;
                     state.activeSentenceIdx = bm.sentenceIdx || 0;
                 }
             }
             if (!state.activeBookId && state.books.length > 0) {
                 state.activeBookId = state.books[0].id;
+                state.activeChunkIdx = -1;
             }
             if (!state.activeBookId) return;
 
@@ -5644,7 +5948,7 @@ function jsonResponse(obj) {
             }
             switchCenterTab("livres");
             state.activeBookId = bm.bookId;
-            state.activeChunkIdx = bm.chunkIdx || 0;
+            state.activeChunkIdx = (bm.chunkIdx || bm.sentenceIdx) ? (bm.chunkIdx || 0) : -1;
             state.activeSentenceIdx = bm.sentenceIdx || 0;
             startOrResumeBookReading();
         }
@@ -6310,45 +6614,142 @@ Réponds UNIQUEMENT en JSON valide sans balises markdown :
             triggerLiveYouTubePlayback(query, query, query.split(/[-—]/)[0].trim());
         }
 
-        function playYouTubeSearchOrVideo(queryOrVideoId, labelTitle, tasteWordToTouch = "") {
-            stopIntegratedAudio();
+        // ---------- Lecteur YouTube (API IFrame : volume pilotable pour le ducking + événement « fin » pour la file) ----------
+        let ytPlayer = null, ytApiPromise = null;
+        state.ytQueue = (() => { try { return JSON.parse(localStorage.getItem("cerveau_v9_yt_queue") || "[]"); } catch (_) { return []; } })();
+        state.ytNow = null;
+        state.duckGain = 1;
+
+        function loadYtApi() {
+            if (window.YT && window.YT.Player) return Promise.resolve();
+            if (ytApiPromise) return ytApiPromise;
+            ytApiPromise = new Promise((resolve, reject) => {
+                const prev = window.onYouTubeIframeAPIReady;
+                window.onYouTubeIframeAPIReady = () => { if (prev) try { prev(); } catch (_) {} resolve(); };
+                const sc = document.createElement("script");
+                sc.src = "https://www.youtube.com/iframe_api";
+                sc.onerror = () => { ytApiPromise = null; reject(new Error("API YouTube injoignable")); };
+                document.head.appendChild(sc);
+                setTimeout(() => reject(new Error("API YouTube : délai dépassé")), 12000);
+            });
+            return ytApiPromise;
+        }
+
+        function setYtStatus(html) { const el = document.getElementById("yt-status"); if (el) el.innerHTML = html || ""; }
+        function baseMusicVolume() { return parseFloat(document.getElementById("audio-volume")?.value) || 0.65; }
+        function isYtBusy() { return !!state.ytNow; }
+        function ytCommand(cmd) {
+            if (!ytPlayer || !ytPlayer.getPlayerState) return;
+            try { if (cmd === "pause") ytPlayer.pauseVideo(); else if (cmd === "play") ytPlayer.playVideo(); } catch (_) {}
+        }
+
+        async function ytLoadVideoId(vid) {
             const wrap = document.getElementById("yt-player-wrap");
-            const mount = document.getElementById("yt-player-mount");
             if (wrap) wrap.classList.add("active");
-            document.getElementById("player-status-chip").textContent = "▶️ Vidéo / Album";
-
-            const touchCandidate = tasteWordToTouch || labelTitle || "";
-            const onPlaybackStarted = async () => {
-                state.audioPlaying = true;
-                if (touchCandidate) {
-                    const updated = await markTasteHeardTodayByName(touchCandidate);
-                    if (updated) {
-                        showToast(`▶️ « ${touchCandidate} » écouté sur YouTube — date actualisée à aujourd'hui !`);
-                    }
-                }
-            };
-
-            const isVideoId = /^[a-zA-Z0-9_-]{11}$/.test(queryOrVideoId);
-            if (isVideoId) {
-                mount.innerHTML = `<iframe width="100%" height="112" src="https://www.youtube.com/embed/${encodeURIComponent(queryOrVideoId)}?autoplay=1&rel=0" referrerpolicy="strict-origin-when-cross-origin" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`;
-                onPlaybackStarted();
+            try {
+                await loadYtApi();
+            } catch (_) {
+                // Repli sans API : lecture simple, sans ducking ni enchaînement automatique
+                document.getElementById("yt-player-mount").innerHTML = `<iframe width="100%" height="112" src="https://www.youtube.com/embed/${encodeURIComponent(vid)}?autoplay=1&rel=0" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
                 return;
             }
-
-            mount.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:11px;color:var(--text-muted);">⏳ Recherche vidéo : ${escapeHtml(labelTitle || queryOrVideoId)}...</div>`;
-            resolveVideoIdFromQuery(queryOrVideoId).then(vid => {
-                if (vid) {
-                    mount.innerHTML = `<iframe width="100%" height="112" src="https://www.youtube.com/embed/${encodeURIComponent(vid)}?autoplay=1&rel=0" referrerpolicy="strict-origin-when-cross-origin" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`;
-                    onPlaybackStarted();
-                } else {
-                    const ytSearchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(queryOrVideoId)}`;
-                    mount.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:6px;padding:8px;text-align:center;">
-                        <span style="font-size:11px;color:var(--amber);">${escapeHtml(labelTitle || queryOrVideoId)}</span>
-                        <a href="${ytSearchUrl}" target="_blank" rel="noopener" class="btn-amber" style="text-decoration:none;padding:4px 10px;border-radius:6px;font-size:11px;">Ouvrir sur YouTube ↗</a>
-                    </div>`;
+            if (ytPlayer && ytPlayer.loadVideoById) { ytPlayer.loadVideoById(vid); return; }
+            document.getElementById("yt-player-mount").innerHTML = '<div id="yt-player-el"></div>';
+            ytPlayer = new YT.Player("yt-player-el", {
+                width: "100%", height: "112", videoId: vid,
+                playerVars: { autoplay: 1, rel: 0, playsinline: 1 },
+                events: {
+                    onReady: (e) => { e.target.setVolume(Math.round(baseMusicVolume() * state.duckGain * 100)); e.target.playVideo(); },
+                    onStateChange: (e) => {
+                        if (e.data === YT.PlayerState.ENDED) playNextInYtQueue(false);
+                        if (e.data === YT.PlayerState.PLAYING) document.getElementById("player-status-chip").textContent = "▶️ YouTube";
+                    },
+                    onError: () => { showToast("Vidéo indisponible → suivante"); playNextInYtQueue(false); }
                 }
             });
         }
+
+        function destroyYtPlayer() {
+            if (ytPlayer) { try { ytPlayer.destroy(); } catch (_) {} ytPlayer = null; }
+            const mount = document.getElementById("yt-player-mount"); if (mount) mount.innerHTML = "";
+            const wrap = document.getElementById("yt-player-wrap"); if (wrap) wrap.classList.remove("active");
+            state.ytNow = null;
+            setYtStatus("");
+        }
+
+        function playYouTubeSearchOrVideo(queryOrVideoId, labelTitle, tasteWordToTouch = "") {
+            stopRadioOnly();
+            state.ytNow = { query: queryOrVideoId, label: labelTitle || queryOrVideoId, tasteWord: tasteWordToTouch };
+            document.getElementById("player-status-chip").textContent = "⏳ Recherche…";
+            renderYtQueue();
+            const touchCandidate = tasteWordToTouch || labelTitle || "";
+            const started = async () => {
+                state.audioPlaying = true;
+                setYtStatus(`▶️ ${escapeHtml(labelTitle || queryOrVideoId)}`);
+                if (touchCandidate && await markTasteHeardTodayByName(touchCandidate)) {
+                    showToast(`▶️ « ${touchCandidate} » écouté — date actualisée !`);
+                }
+            };
+            if (/^[a-zA-Z0-9_-]{11}$/.test(queryOrVideoId)) { ytLoadVideoId(queryOrVideoId).then(started); return; }
+            setYtStatus(`⏳ Recherche vidéo : ${escapeHtml(labelTitle || queryOrVideoId)}…`);
+            const token = state.ytNow;
+            resolveVideoIdFromQuery(queryOrVideoId).then(vid => {
+                if (state.ytNow !== token) return;   // une autre demande est passée entre-temps
+                if (vid) { ytLoadVideoId(vid).then(started); return; }
+                const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(queryOrVideoId)}`;
+                setYtStatus(`Introuvable : <a class="radar-link" href="${url}" target="_blank" rel="noopener">ouvrir sur YouTube ↗</a>`);
+                if (state.ytQueue.length) setTimeout(() => playNextInYtQueue(false), 1500);
+            });
+        }
+
+        // File d'attente YouTube (sauvegardée dans le navigateur)
+        function saveYtQueue() { try { localStorage.setItem("cerveau_v9_yt_queue", JSON.stringify(state.ytQueue.slice(0, 50))); } catch (_) {} }
+        function enqueueYouTube(query, label, tasteWord = "") {
+            state.ytQueue.push({ query, label: label || query, tasteWord });
+            saveYtQueue(); renderYtQueue();
+            showToast(`➕ File : ${label || query}`);
+            if (!isYtBusy() && !state.radioAudio) playNextInYtQueue(true);
+        }
+        function playNextInYtQueue(manual) {
+            const next = state.ytQueue.shift();
+            saveYtQueue();
+            if (!next) { destroyYtPlayer(); state.audioPlaying = false; document.getElementById("player-status-chip").textContent = "Fin de la file"; renderYtQueue(); return; }
+            const pitch = document.getElementById("ai-dj-pitch");
+            if (pitch) pitch.innerHTML = `${manual ? "⏭" : "🔁"} <strong>${escapeHtml(next.label)}</strong>`;
+            playYouTubeSearchOrVideo(next.query, next.label, next.tasteWord || "");
+        }
+        function removeFromYtQueue(i) { state.ytQueue.splice(i, 1); saveYtQueue(); renderYtQueue(); }
+        function moveInYtQueue(i, d) { const j = i + d; if (j < 0 || j >= state.ytQueue.length) return; [state.ytQueue[i], state.ytQueue[j]] = [state.ytQueue[j], state.ytQueue[i]]; saveYtQueue(); renderYtQueue(); }
+        function enqueueCurrentPrompt() {
+            const q = prompt("Artiste, album ou morceau à ajouter à la file :");
+            if (q && q.trim()) enqueueYouTube(`${q.trim()} full album`, q.trim(), q.trim());
+        }
+        function renderYtQueue() {
+            const box = document.getElementById("yt-queue-list");
+            if (!box) return;
+            const chip = document.getElementById("yt-queue-count"); if (chip) chip.textContent = state.ytQueue.length;
+            box.innerHTML = state.ytQueue.length === 0
+                ? `<div style="font-size:10.5px; color:var(--text-muted);">File vide — « ➕ » ou demande à Gemini « mets ensuite… »</div>`
+                : state.ytQueue.map((q, i) => `
+                    <div class="ytq-row">
+                        <span class="ytq-label" title="${escapeAttr(q.label)}">${i + 1}. ${escapeHtml(q.label)}</span>
+                        <button type="button" data-ytq="up" data-i="${i}" title="Monter">↑</button>
+                        <button type="button" data-ytq="del" data-i="${i}" title="Retirer">×</button>
+                    </div>`).join("");
+        }
+
+        // Ducking : la musique baisse en douceur pendant que Gemini parle, puis remonte
+        function applyMusicVolume() {
+            const v = baseMusicVolume() * state.duckGain;
+            if (state.radioAudio) state.radioAudio.volume = Math.max(0, Math.min(1, v));
+            if (ytPlayer && ytPlayer.setVolume) { try { ytPlayer.setVolume(Math.round(v * 100)); } catch (_) {} }
+        }
+        setInterval(() => {
+            const target = (state.liveRunning && isGeminiSpeaking()) ? DUCK_LEVEL : 1;
+            if (Math.abs(state.duckGain - target) < 0.01) { if (state.duckGain !== target) { state.duckGain = target; applyMusicVolume(); } return; }
+            state.duckGain += (target - state.duckGain) * DUCK_SPEED;
+            applyMusicVolume();
+        }, 100);
 
         async function playLatestAlbumYouTubeFromTastes() {
             const btn = document.getElementById("btn-yt-album");
@@ -6543,7 +6944,6 @@ Réponds UNIQUEMENT en JSON valide sans balises markdown :
         }
 
         function startIntegratedAudio() {
-            stopIntegratedAudio();
             const stations = getAllRadioStations();
             const selectedId = document.getElementById("audio-preset-select").value;
             const station = stations.find(r => r.id === selectedId) || stations[0];
@@ -6553,12 +6953,9 @@ Réponds UNIQUEMENT en JSON valide sans balises markdown :
                 return;
             }
 
-            const wrap = document.getElementById("yt-player-wrap");
-            if (wrap) wrap.classList.remove("active");
-
-            const vol = parseFloat(document.getElementById("audio-volume").value) || 0.65;
+            stopIntegratedAudio();
             const audio = new Audio(station.url);
-            audio.volume = vol;
+            audio.volume = baseMusicVolume() * state.duckGain;
             state.radioAudio = audio;
             document.getElementById("player-status-chip").textContent = "⏳ Connexion...";
 
@@ -6572,24 +6969,25 @@ Réponds UNIQUEMENT en JSON valide sans balises markdown :
             });
         }
 
-        function stopIntegratedAudio() {
+        function stopRadioOnly() {
             if (state.radioAudio) {
                 state.radioAudio.pause();
                 state.radioAudio.src = "";
                 state.radioAudio = null;
             }
-            const wrap = document.getElementById("yt-player-wrap");
-            const mount = document.getElementById("yt-player-mount");
-            if (mount) mount.innerHTML = "";
-            if (wrap) wrap.classList.remove("active");
+        }
+
+        function stopIntegratedAudio() {
+            stopRadioOnly();
+            destroyYtPlayer();
             state.audioPlaying = false;
             const chip = document.getElementById("player-status-chip");
             if (chip) chip.textContent = "Arrêté";
+            renderYtQueue();
         }
 
         function updateAudioVolume() {
-            const vol = parseFloat(document.getElementById("audio-volume").value) || 0.65;
-            if (state.radioAudio) state.radioAudio.volume = vol;
+            applyMusicVolume();
         }
 
         function createIdeaFromCurrentMusic() {
@@ -6698,7 +7096,8 @@ Réponds UNIQUEMENT en JSON valide sans balises markdown :
             state.radarData["Three.js"] = threeItems.length > 0 ? threeItems : threeFallback;
 
             // Flux 3 : GitHub Goûts (croisé dynamiquement avec gouts.json)
-            const tasteTerms = state.tastes.slice(0, 3).map(t => t.word);
+            // 3 goûts tirés au hasard à chaque actualisation (et non toujours les 3 premiers)
+            const tasteTerms = state.tastes.slice().sort(() => Math.random() - 0.5).slice(0, 3).map(t => t.word);
             const queryTaste = tasteTerms.length > 0 ? tasteTerms.map(w => `"${w}"`).join(" OR ") : "shader OR synthesizer";
             let ghTasteItems = [];
             try {
@@ -6826,9 +7225,8 @@ Développer : ${title}` : `Développer : ${title}`;
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     if (Array.isArray(parsed)) {
-                        // Purge automatique des anciennes entrées codées en dur (g1..g4) si présentes
-                        const legacyIds = new Set(["g1", "g2", "g3", "g4"]);
-                        const cleaned = parsed.filter(t => !legacyIds.has(t.id));
+                        // (Ancienne purge des ids g1..g4 supprimée : elle effaçait de vrais goûts venant de gouts.json)
+                        const cleaned = parsed;
                         state.tastes = cleaned;
                         if (cleaned.length !== parsed.length) {
                             localStorage.setItem(STORE.TASTES, JSON.stringify(cleaned));
@@ -6847,6 +7245,48 @@ Développer : ${title}` : `Développer : ${title}`;
             renderReminiscenceAlerts();
             syncGoutsFromEditableDrive();
             if (notify) showToast("Synchronisation de gouts.json depuis Google Drive...");
+        }
+
+        // Clé de comparaison : sans accents, sans casse, ponctuation ignorée (« ALEXUS » = « Alexus », « Paysage d'Hiver » = « paysage d hiver »)
+        function tasteKey(w) {
+            return String(w || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+        }
+
+        // Ajoute un goût ou réactive l'existant (sans créer de doublon)
+        function upsertTaste(word, meta = {}) {
+            const k = tasteKey(word);
+            let t = state.tastes.find(x => tasteKey(x.word) === k);
+            if (t) {
+                t.lastActivity = new Date().toISOString();
+                if (meta.category && (!t.category || t.category === "Non classé")) t.category = meta.category;
+                if (meta.keywords) t.keywords = Array.from(new Set([...(t.keywords || []), ...meta.keywords]));
+                if (meta.customDays) t.customDays = meta.customDays;
+            } else {
+                t = { id: "g-" + Date.now() + "-" + Math.floor(Math.random() * 1e4), word: word.trim(), category: meta.category || "Non classé",
+                      keywords: meta.keywords || [], lastActivity: new Date().toISOString(), customDays: meta.customDays || null };
+                state.tastes.unshift(t);
+            }
+            persistTastes(); renderTastes(); renderReminiscenceAlerts();
+            return t;
+        }
+
+        // Fusionne les doublons : garde l'activité la plus récente, la meilleure catégorie et l'union des mots-clés
+        function mergeDuplicateTastes(silent = false) {
+            const byKey = new Map(); let merged = 0;
+            for (const t of state.tastes) {
+                const k = tasteKey(t.word); if (!k) continue;
+                const cur = byKey.get(k);
+                if (!cur) { byKey.set(k, t); continue; }
+                merged++;
+                if (new Date(t.lastActivity) > new Date(cur.lastActivity)) cur.lastActivity = t.lastActivity;
+                if ((!cur.category || cur.category === "Non classé") && t.category) cur.category = t.category;
+                cur.keywords = Array.from(new Set([...(cur.keywords || []), ...(t.keywords || [])]));
+                if (/[a-z]/.test(t.word) && !/[a-z]/.test(cur.word)) cur.word = t.word;   // préfère « Alexus » à « ALEXUS »
+            }
+            if (merged) { state.tastes = Array.from(byKey.values()); persistTastes(); }
+            if (!silent) showToast(merged ? `🧹 ${merged} doublon(s) fusionné(s)` : "Aucun doublon");
+            renderTastes(); renderReminiscenceAlerts();
+            return merged;
         }
 
         function inferTasteCategory(word) {
@@ -6905,7 +7345,7 @@ Réponds UNIQUEMENT en JSON valide : {"category":"...","keywords":["...","...","
 
             try {
                 const aiMeta = await classifyTasteWithAI(word);
-                const existing = state.tastes.find(t => t.word.toLowerCase() === word.toLowerCase());
+                const existing = state.tastes.find(t => tasteKey(t.word) === tasteKey(word));
                 if (existing) {
                     existing.lastActivity = new Date().toISOString();
                     existing.category = aiMeta.category;
@@ -7120,6 +7560,7 @@ ${listPrompt}`
                             customDays: item.customDays || null
                         }
                     );
+                    mergeDuplicateTastes(true);
                     await persistTastes();
                     tastesPage = 0;
                     renderTastes();
@@ -7145,6 +7586,7 @@ ${listPrompt}`
                     if (!json.ok) throw new Error(json.error || "Erreur lecture Drive");
                     const list = Array.isArray(json.data) ? json.data : (json.data?.tastes || []);
                     state.tastes = list;
+                    mergeDuplicateTastes(true);
                     await persistTastes();
                     tastesPage = 0;
                     renderTastes();
@@ -7172,19 +7614,31 @@ ${listPrompt}`
                 showToast("URL Apps Script non configurée → téléchargement direct de gouts.json à glisser dans ton dossier Drive !");
                 return;
             }
+            const st = document.getElementById("disk-sync-status");
+            const body = JSON.stringify({ action: "save_gouts", payload });
+            st.textContent = "⏳ Envoi vers Google Drive…";
             try {
-                await fetch(scriptUrl, {
-                    method: "POST",
-                    mode: "no-cors",
-                    headers: { "Content-Type": "text/plain;charset=utf-8" },
-                    body: JSON.stringify({ action: "save_gouts", payload })
-                });
-                const st = document.getElementById("disk-sync-status");
+                // Requête « simple » (text/plain) : Apps Script répond en CORS, on peut donc lire la confirmation
+                const res = await fetch(scriptUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body });
+                const json = await res.json();
+                if (!json.ok) throw new Error(json.error || "réponse négative du script");
                 st.className = "disk-status linked";
-                st.textContent = `✓ Envoyé vers gouts.json sur Google Drive (${state.tastes.length} entrées)`;
-                showToast("gouts.json sauvegardé sur ton dossier Google Drive !");
+                st.textContent = `✓ Confirmé par Drive : ${json.updated ? "gouts.json mis à jour" : "gouts.json créé"} (${state.tastes.length} entrées, ${new Date().toLocaleTimeString("fr-FR")})`;
+                showToast("gouts.json sauvegardé et confirmé par Google Drive !");
             } catch (err) {
-                showToast(`Erreur sauvegarde Drive : ${err.message}`);
+                if (err instanceof TypeError) {
+                    // Navigateur sans CORS lisible (file://, WebView) : envoi aveugle, sans confirmation possible
+                    try {
+                        await fetch(scriptUrl, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body });
+                        st.className = "disk-status";
+                        st.textContent = `⚠️ Envoyé sans confirmation possible (${state.tastes.length} entrées) — vérifie avec « ☁️ Charger Drive »`;
+                        showToast("Envoyé vers Drive (confirmation impossible depuis ce navigateur)");
+                    } catch (e2) { st.textContent = `⚠️ Échec envoi Drive : ${e2.message}`; showToast(`Erreur sauvegarde Drive : ${e2.message}`); }
+                } else {
+                    st.className = "disk-status";
+                    st.textContent = `⚠️ Drive a refusé : ${err.message}`;
+                    showToast(`Erreur sauvegarde Drive : ${err.message}`);
+                }
             }
         }
 
@@ -7255,7 +7709,27 @@ ${listPrompt}`
             return getDaysElapsed(t.lastActivity) >= (t.customDays || state.thresholdDays);
         }
 
-        async function persistTastes() {
+        // Sauvegarde différée : plusieurs clics rapides (↻, ×) = une seule écriture
+        let _persistTimer = null, _persistWaiters = [];
+        // ⚙️ Délai de regroupement des sauvegardes de gouts.json (ms). 300–1000 recommandé.
+        const TASTES_SAVE_DEBOUNCE_MS = 500;
+        function persistTastes() {
+            return new Promise(resolve => {
+                _persistWaiters.push(resolve);
+                clearTimeout(_persistTimer);
+                _persistTimer = setTimeout(async () => {
+                    const waiters = _persistWaiters; _persistWaiters = [];
+                    await persistTastesNow();
+                    waiters.forEach(r => r());
+                }, TASTES_SAVE_DEBOUNCE_MS);
+            });
+        }
+
+        // Écriture immédiate si l'app passe en arrière-plan ou se ferme pendant le délai de regroupement
+        window.addEventListener("pagehide", () => { if (_persistTimer) { clearTimeout(_persistTimer); try { localStorage.setItem(STORE.TASTES, JSON.stringify(state.tastes)); } catch (_) {} } });
+        document.addEventListener("visibilitychange", () => { if (document.hidden && _persistTimer) { clearTimeout(_persistTimer); _persistTimer = null; persistTastesNow(); } });
+
+        async function persistTastesNow() {
             const payload = JSON.stringify({ updatedAt: new Date().toISOString(), defaultReminderDays: state.thresholdDays, tastes: state.tastes }, null, 2);
             localStorage.setItem(STORE.TASTES, JSON.stringify(state.tastes));
 
@@ -7313,6 +7787,7 @@ ${listPrompt}`
                         }
                     );
                     tastesPage = 0;
+                    mergeDuplicateTastes(true);
                     await persistTastes();
                     renderTastes();
                     renderReminiscenceAlerts();
@@ -7380,23 +7855,80 @@ ${listPrompt}`
                             </div>
                         </div>
                         <div class="taste-actions">
-                            <button type="button" class="btn-purple" onclick="playTasteAtmosphere('${escapeAttr(t.word)}')" title="Écouter (Album YT ou Radio)">▶</button>
-                            <button type="button" onclick="touchTasteToday('${t.id}')" title="Remettre à aujourd'hui">↻</button>
-                            <button type="button" class="btn-danger" onclick="removeTaste('${t.id}')" title="Supprimer">×</button>
+                            <button type="button" class="btn-purple" data-tact="play" data-tid="${escapeAttr(t.id)}" title="Écouter maintenant (album YouTube ou radio)">▶</button>
+                            <button type="button" data-tact="queue" data-tid="${escapeAttr(t.id)}" title="Ajouter à la file YouTube">➕</button>
+                            <button type="button" data-tact="touch" data-tid="${escapeAttr(t.id)}" title="Remettre à aujourd'hui">↻</button>
+                            <button type="button" class="btn-danger" data-tact="remove" data-tid="${escapeAttr(t.id)}" title="Supprimer">×</button>
                         </div>
                     </div>
                 `;
             }).join("");
         }
 
+        // ---------- Constellation des goûts : une étoile par goût, regroupées par catégorie ----------
+        // Taille = fraîcheur (récent = gros), lignes = goûts partageant un mot-clé (artistes proches). Clic = écouter.
+        // ⚙️ Nombre max de liens dessinés (lisibilité / performance). 150–600.
+        const CONSTELLATION_MAX_LINKS = 350;
+        function toggleTasteConstellation() {
+            const box = document.getElementById("taste-constellation");
+            const show = box.style.display === "none";
+            box.style.display = show ? "block" : "none";
+            if (show) renderTasteConstellation();
+        }
+        function renderTasteConstellation() {
+            const box = document.getElementById("taste-constellation");
+            const W = 640, H = 420, cx = W / 2, cy = H / 2;
+            const palette = ["#c85a28", "#c9a24b", "#38a89d", "#4fbf82", "#d97ab8", "#7a9cf0", "#e0d27a", "#b08cf0", "#f08c5c", "#6cd4ca"];
+            const cats = {};
+            state.tastes.forEach(t => { (cats[t.category || "Non classé"] = cats[t.category || "Non classé"] || []).push(t); });
+            const names = Object.keys(cats).sort((a, b) => cats[b].length - cats[a].length);
+            const pos = new Map(); let dots = "", labels = "";
+            names.forEach((c, ci) => {
+                const ang = (ci / names.length) * Math.PI * 2 - Math.PI / 2;
+                const hx = cx + Math.cos(ang) * (names.length > 1 ? 140 : 0), hy = cy + Math.sin(ang) * (names.length > 1 ? 130 : 0);
+                const col = palette[ci % palette.length];
+                cats[c].forEach((t, i) => {
+                    const r = 10 + Math.sqrt(i) * 7.5, a = i * 2.39996;   // spirale de Fibonacci autour du foyer
+                    const x = hx + Math.cos(a) * r, y = hy + Math.sin(a) * r * 0.85;
+                    const days = getDaysElapsed(t.lastActivity), size = Math.max(1.4, 5 - Math.log10(days + 1) * 1.3);
+                    pos.set(t.id, [x, y]);
+                    dots += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${size.toFixed(1)}" fill="${col}" opacity="${isTasteOverdue(t) ? 0.45 : 0.95}" data-tact="play" data-tid="${escapeAttr(t.id)}" style="cursor:pointer"><title>${escapeHtml(t.word)} — ${escapeHtml(c)} (${days} j)</title></circle>`;
+                });
+                labels += `<text x="${hx.toFixed(0)}" y="${(hy - 14 - Math.sqrt(cats[c].length) * 7.5).toFixed(0)}" text-anchor="middle" fill="${col}" font-family="JetBrains Mono, monospace" font-size="10">${escapeHtml(c)} · ${cats[c].length}</text>`;
+            });
+            const byKw = new Map();
+            state.tastes.forEach(t => (t.keywords || []).forEach(k => { const kk = tasteKey(k); if (kk.length > 3) (byKw.get(kk) || byKw.set(kk, []).get(kk)).push(t.id); }));
+            let links = "", nLinks = 0;
+            for (const ids of byKw.values()) {
+                if (ids.length < 2 || ids.length > 12) continue;   // mot-clé trop générique : ignoré
+                for (let i = 1; i < ids.length && nLinks < CONSTELLATION_MAX_LINKS; i++) {
+                    const a = pos.get(ids[0]), b = pos.get(ids[i]); if (!a || !b) continue;
+                    links += `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="#c9a24b" stroke-opacity="0.13" stroke-width="0.7"/>`;
+                    nLinks++;
+                }
+            }
+            box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; background:radial-gradient(circle at center, #161b24, #080a0d); border:1px solid var(--border-strong); border-radius:10px;">${links}${dots}${labels}</svg>
+                <div style="font-size:10.5px; color:var(--text-muted); margin-top:3px;">${state.tastes.length} étoiles · ${nLinks} liens (mots-clés partagés) · pâle = en sommeil · clic = écouter</div>`;
+        }
+
         let remExpanded = false;
+        // ⚙️ Poids de l'ancienneté dans le tirage des réminiscences. 0 = hasard pur ; 0.5 = léger ; 1 = proportionnel ; 2 = les plus anciens dominent.
+        const REMINISCENCE_AGE_POWER = 0.7;
         function renderReminiscenceAlerts() {
             const box = document.getElementById("reminiscence-alerts");
             const stale = state.tastes.filter(isTasteOverdue);
             if (stale.length === 0) { box.innerHTML = ""; return; }
 
-            // Sélectionne 2 suggestions compactes (ou 8 max si déplié) pour ne jamais encombrer l'accueil
-            const shown = remExpanded ? stale.slice(0, 8) : stale.slice(0, 2);
+            // Tirage pondéré (Efraimidis–Spirakis) : plus un goût dort depuis longtemps, plus il a de chances de sortir.
+            // Graine = date du jour → la sélection ne change pas à chaque rafraîchissement, mais chaque jour.
+            const day = new Date().toISOString().slice(0, 10);
+            const hash = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) + 1) / 4294967297; };
+            const ranked = stale.map(t => {
+                const ratio = getDaysElapsed(t.lastActivity) / (t.customDays || state.thresholdDays);
+                const weight = Math.pow(Math.max(1, ratio), REMINISCENCE_AGE_POWER);
+                return { t, score: Math.pow(hash(day + t.id), 1 / weight) };
+            }).sort((a, b) => b.score - a.score).map(x => x.t);
+            const shown = remExpanded ? ranked.slice(0, 8) : ranked.slice(0, 2);
             const remaining = stale.length - shown.length;
 
             box.innerHTML = `
@@ -7417,8 +7949,9 @@ ${listPrompt}`
                                     <strong>« ${escapeHtml(t.word)} »</strong> <span style="color:var(--text-muted); font-size:0.7rem;">(${getDaysElapsed(t.lastActivity)}j)</span>
                                 </span>
                                 <div style="display:flex; gap:4px; flex-shrink:0;">
-                                    <button type="button" class="btn-purple" style="padding:2px 6px; font-size:0.68rem;" onclick="playTasteAtmosphere('${escapeAttr(t.word)}')">▶ Écouter</button>
-                                    <button type="button" class="btn-emerald" style="padding:2px 6px; font-size:0.68rem;" onclick="touchTasteToday('${t.id}')">↻</button>
+                                    <button type="button" class="btn-purple" style="padding:2px 6px; font-size:0.68rem;" data-tact="play" data-tid="${escapeAttr(t.id)}">▶ Écouter</button>
+                                    <button type="button" style="padding:2px 6px; font-size:0.68rem;" data-tact="queue" data-tid="${escapeAttr(t.id)}" title="Ajouter à la file YouTube">➕</button>
+                                    <button type="button" class="btn-emerald" style="padding:2px 6px; font-size:0.68rem;" data-tact="touch" data-tid="${escapeAttr(t.id)}">↻</button>
                                 </div>
                             </div>
                         `).join("")}
