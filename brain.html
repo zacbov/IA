@@ -3,7 +3,7 @@
     
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="referrer" content="strict-origin-when-cross-origin">
-    <title>CERVEAU — Second Cerveau &amp; Gemini Live (v9.8.4)</title>
+    <title>CERVEAU — Second Cerveau &amp; Gemini Live (v9.9)</title>
     <link rel="preconnect" href="https://fonts.googleapis.com/">
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
@@ -3249,6 +3249,17 @@
                 <input type="text" id="cfg-live-ws-url" value="wss://routeur-ia-proxy.zacharybov.workers.dev/proxy/gemini-live">
             </div>
 
+            <!-- ⚙️ PARAMÈTRE MODIFIABLE : cascade Live, un ID de modèle par ligne, du préféré au filet de sécurité.
+                 Effet : ordre d'essai à la prochaine connexion. Vide = liste par défaut (DEFAULT_LIVE_CASCADE). -->
+            <div class="field-group">
+                <label for="cfg-live-models">Cascade Live (un ID par ligne, du meilleur au secours) — copie les ID vus dans l'infobulle « Live : … » de l'outil Cas cliniques</label>
+                <textarea id="cfg-live-models" rows="5" style="font-family:var(--font-mono); font-size:12px;"></textarea>
+                <div style="display:flex; gap:6px; margin-top:5px;">
+                    <button type="button" onclick="document.getElementById('cfg-live-models').value = DEFAULT_LIVE_CASCADE.join('\n')">↺ Liste par défaut</button>
+                    <button type="button" onclick="localStorage.removeItem(LIVE_WINNER_KEY); showToast('Mémoire du dernier modèle gagnant effacée')">🧹 Oublier le dernier gagnant</button>
+                </div>
+            </div>
+
             <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;" class="field-group">
                 <div>
                     <label for="cfg-worker-secret">X-App-Secret (Authentification Worker)</label>
@@ -3610,14 +3621,46 @@ function jsonResponse(obj) {
         }
         const MS_PER_DAY = 86400000;
 
-        // Ordre de cascade géré par le Worker Cloudflare
-        const WORKER_CASCADE_MODELS = [
+        // =====================================================================
+        // ⚙️ PARAMÈTRES MODIFIABLES — CASCADE GEMINI LIVE
+        // =====================================================================
+        // Ordre d'essai des modèles Live : le premier qui répond « setupComplete » gagne.
+        //   Valeurs : ID EXACTS des modèles (sans "models/"). Modifiable sans toucher au code
+        //   dans ⚙️ Config → « Cascade Live » (enregistré dans le navigateur).
+        //   Astuce : dans l'outil Cas cliniques, survole « Live : … » en haut : l'infobulle
+        //   liste les ID réellement acceptés par ta clé → colle-les ici.
+        //   Effet : le dernier couple modèle + forme qui a marché est réessayé EN PREMIER.
+        const DEFAULT_LIVE_CASCADE = [
             "gemini-4-live",
             "gemini-3.8-live",
             "gemini-3.8-live-extended-thinking",
-            "gemini-2.5-flash-native-audio-preview-12-2025",
-            "gemini-3.1-flash-live"
+            "gemini-3.1-flash-live",
+            "gemini-2.5-flash-native-audio-preview-12-2025"   // filet de sécurité : toujours en DERNIER
         ];
+        const LIVE_CASCADE_KEY = "cerveau_v9_live_cascade";   // clé localStorage de la cascade éditée
+        const LIVE_WINNER_KEY = "cerveau_v9_live_winner";     // dernier { model, form } qui a fonctionné
+        function loadLiveCascade() {
+            try {
+                const arr = JSON.parse(localStorage.getItem(LIVE_CASCADE_KEY) || "null");
+                if (Array.isArray(arr) && arr.length) return arr.map(m => String(m).trim().replace(/^models\//, "")).filter(Boolean);
+            } catch (_) {}
+            return DEFAULT_LIVE_CASCADE.slice();
+        }
+        let WORKER_CASCADE_MODELS = loadLiveCascade();
+        // Délai max (ms) laissé à chaque essai pour confirmer « setupComplete ».
+        //   Recommandé : 6000–12000. Trop court = un modèle lent (thinking) est sauté à tort.
+        const LIVE_PROBE_TIMEOUT_MS = 9000;
+        // Formes de setup essayées pour CHAQUE modèle avant de passer au suivant (comme l'outil Cas cliniques).
+        //   "complet"        = recherche Google + outil YouTube + transcriptions
+        //   "sans-recherche" = outil YouTube + transcriptions (certains modèles refusent googleSearch + fonctions)
+        //   "minimal"        = audio + voix + prompt court seulement
+        const LIVE_SETUP_FORMS = ["complet", "sans-recherche", "minimal"];
+        // Nombre max de goûts injectés dans le prompt Live (les plus récents d'abord).
+        //   80–200 recommandé : 660 goûts gonflent le setup et font refuser les modèles récents.
+        const LIVE_MAX_TASTES = 150;
+        // Taille max (caractères) du prompt système Live. Forme "minimal" : LIVE_MAX_PROMPT_MINIMAL.
+        const LIVE_MAX_PROMPT = 24000;
+        const LIVE_MAX_PROMPT_MINIMAL = 5000;
 
         const STORE = {
             WORKER_URL: "cerveau_v5_worker_url",
@@ -4353,7 +4396,7 @@ function jsonResponse(obj) {
                     : "";
                 const arrow = i < WORKER_CASCADE_MODELS.length - 1 ? `<span class="cascade-arrow">→</span>` : "";
                 return `
-                    <span class="cascade-node ${st}">
+                    <span class="cascade-node ${st}" title="${escapeAttr((state.cascadeReasons || {})[model] || "pas encore essayé")}">
                         <span class="dot"></span>
                         <span>${escapeHtml(model)}${suffix}</span>
                     </span>${arrow}
@@ -4457,7 +4500,7 @@ function jsonResponse(obj) {
             return blocks.join("\n\n");
         }
 
-        function buildLiveSystemInstruction() {
+        function buildLiveSystemInstruction(maxChars = LIVE_MAX_PROMPT) {
             const baseRules = document.getElementById("claude-md-box").value.trim();
             let parts = [
                 "Tu es le Cerveau IA vocal de l'utilisateur connecté via son Worker Cloudflare. Réponds en français naturel, riche, détaillé et développé (fais des phrases complètes et développées plutôt que des réponses télégraphiques), sans syntaxe markdown lourde.",
@@ -4466,7 +4509,8 @@ function jsonResponse(obj) {
             ];
 
             if (document.getElementById("live-ctx-tastes").checked && state.tastes.length > 0) {
-                const tastesLines = state.tastes.map(t => `- ${t.word} (${t.category}, il y a ${getDaysElapsed(t.lastActivity)}j)`).join("\n");
+                const recent = state.tastes.slice().sort((a, b) => new Date(b.lastActivity) - new Date(a.lastActivity)).slice(0, LIVE_MAX_TASTES);
+                const tastesLines = recent.map(t => `- ${t.word} (${t.category}, il y a ${getDaysElapsed(t.lastActivity)}j)`).join("\n");
                 parts.push("GOÛTS DE L'UTILISATEUR (gouts.json) :\n" + tastesLines);
             }
 
@@ -4497,7 +4541,8 @@ function jsonResponse(obj) {
                 parts.push("GARDE-MANGER & STOCK ALIMENTAIRE COMPLET (INCLUANT TOUS LES PRODUITS FRAIS ET CONGELÉS) :\n" + buildPantryLiveContext());
             }
 
-            return parts.join("\n\n");
+            const full = parts.join("\n\n");
+            return full.length > maxChars ? full.slice(0, maxChars) + "\n[…contexte tronqué]" : full;
         }
 
         async function startGeminiLiveSession(withMic, onReadyCallback = null) {
@@ -4519,6 +4564,7 @@ function jsonResponse(obj) {
             renderCascadePipeline();
 
             state.liveRunning = true;
+            state.liveReady = false;
             state.liveWithMic = withMic;
             const mainBtn = document.getElementById("btn-live-connect");
             if (mainBtn) {
@@ -4527,15 +4573,6 @@ function jsonResponse(obj) {
             }
             const pingBtn = document.getElementById("btn-live-ping");
             if (pingBtn) pingBtn.disabled = true;
-
-            if (withMic) {
-                try {
-                    await initMicrophoneCapture();
-                } catch (err) {
-                    appendTranscript("sys", `Micro indisponible (${err.message}). Session ouverte en mode écrit/audio entrant.`);
-                    state.liveWithMic = false;
-                }
-            }
 
             // Construction de l'URL WebSocket et des sous-protocoles d'authentification navigateur
             let finalWsUrl = wsBase;
@@ -4562,73 +4599,34 @@ function jsonResponse(obj) {
                 appendTranscript("sys", "Secret Worker absent → bascule automatique sur endpoint Google WSS.");
             }
 
-            let ws;
-            try {
-                ws = protocols.length > 0 ? new WebSocket(finalWsUrl, protocols) : new WebSocket(finalWsUrl);
-            } catch (err) {
-                appendTranscript("sys", `Erreur ouverture WebSocket : ${err.message}`);
-                stopGeminiLiveSession();
+            // Sonde la cascade : chaque modèle × chaque forme de setup sur un WebSocket neuf,
+            // jusqu'au premier « setupComplete » (même méthode que l'outil Cas cliniques).
+            const probe = await probeLiveCascade(finalWsUrl, protocols);
+            if (!state.liveRunning) { if (probe && probe.ws) try { probe.ws.close(); } catch (_) {} return; }
+            if (!probe) {
+                appendTranscript("sys", "Aucun modèle Live n'a accepté la connexion. Détail des essais : onglet 🔀 Cascade (survol des modèles barrés).");
+                stopGeminiLiveSession(true);
+                renderCascadePipeline();
                 return;
             }
-
+            const ws = probe.ws;
+            const currentModel = probe.model;
+            let setupDone = true;
             state.ws = ws;
-            let setupDone = false;
 
-            const modelIndex = state._cascadeAttemptIdx || 0;
-            const currentModel = WORKER_CASCADE_MODELS[modelIndex] || WORKER_CASCADE_MODELS[0];
-            WORKER_CASCADE_MODELS.forEach((m, idx) => {
-                if (idx < modelIndex) state.cascadeStatuses[m] = "failed";
-                else if (idx === modelIndex) state.cascadeStatuses[m] = "trying";
-                else state.cascadeStatuses[m] = "idle";
-            });
-            renderCascadePipeline();
-
-            ws.onopen = () => {
-                const voiceName = localStorage.getItem(STORE.LIVE_VOICE) || "Aoede";
-                const setupPayload = {
-                    setup: {
-                        model: `models/${currentModel}`,
-                        generationConfig: {
-                            responseModalities: ["AUDIO"],
-                            speechConfig: {
-                                voiceConfig: {
-                                    prebuiltVoiceConfig: { voiceName }
-                                }
-                            }
-                        },
-                        systemInstruction: {
-                            parts: [{ text: buildLiveSystemInstruction() }]
-                        },
-                        tools: [
-                            ...(document.getElementById("live-ctx-web")?.checked ? [{ googleSearch: {} }] : []),
-                            {
-                                functionDeclarations: [{
-                                    name: "play_youtube_music",
-                                    description: "Lance un morceau de musique ou un album précis dans le lecteur YouTube intégré à la page, après avoir identifié son vrai titre via la recherche Google.",
-                                    parameters: {
-                                        type: "OBJECT",
-                                        properties: {
-                                            query: { type: "STRING", description: "Requête YouTube précise contenant le vrai nom de l'artiste et le vrai titre de l'album ou du morceau (ex: 'Paysage d'Hiver - Die Berge full album' ou 'Geneburn - The Blood We Spill'). Ne jamais mettre 'latest album'." },
-                                            artist: { type: "STRING", description: "Nom exact de l'artiste ou du groupe" },
-                                            album: { type: "STRING", description: "Titre exact du dernier album ou de l'album choisi" },
-                                            year: { type: "STRING", description: "Année de sortie de l'album (ex: '2024', '2025', '2026')" },
-                                            title: { type: "STRING", description: "Titre du morceau ou de l'album" }
-                                        },
-                                        required: ["artist", "query"]
-                                    }
-                                }]
-                            }
-                        ],
-                        inputAudioTranscription: {},
-                        outputAudioTranscription: {}
-                    }
-                };
-                ws.send(JSON.stringify(setupPayload));
-            };
+            if (withMic) {
+                try {
+                    await initMicrophoneCapture();
+                } catch (err) {
+                    appendTranscript("sys", `Micro indisponible (${err.message}). Session ouverte en mode écrit/audio entrant.`);
+                    state.liveWithMic = false;
+                }
+            }
 
             ws.onmessage = async (event) => {
                 let raw = "";
                 if (typeof event.data === "string") raw = event.data;
+                else if (event.data instanceof ArrayBuffer) raw = new TextDecoder().decode(event.data);
                 else if (event.data instanceof Blob) raw = await event.data.text();
 
                 let msg;
@@ -4688,28 +4686,7 @@ function jsonResponse(obj) {
                     return;
                 }
 
-                if (msg.setupComplete !== undefined) {
-                    setupDone = true;
-                    state._cascadeAttemptIdx = 0;
-                    if (!state.activeLiveModel) {
-                        state.activeLiveModel = currentModel;
-                        state.cascadeStatuses[currentModel] = "active";
-                    }
-                    renderCascadePipeline();
-
-                    const badge = document.getElementById("live-header-badge");
-                    badge.className = "status-pill live";
-                    badge.textContent = `🎙️ Live : ${state.activeLiveModel}`;
-
-                    appendTranscript("sys", `Session Live établie (${state.activeLiveModel}).`);
-
-                    if (typeof onReadyCallback === "function") {
-                        onReadyCallback();
-                    } else {
-                        sendRawClientText("La connexion vocale vient de s'ouvrir. Salue-moi simplement et naturellement à voix haute (par exemple « Bonjour Zac, comment ça va ? ») en une phrase courte, sans faire de liste ni réciter ton prompt.");
-                    }
-                    return;
-                }
+                if (msg.setupComplete !== undefined) return;   // déjà traité par probeLiveCascade
 
                 const sc = msg.serverContent;
                 if (!sc) return;
@@ -4792,21 +4769,137 @@ function jsonResponse(obj) {
             };
 
             ws.onclose = (ev) => {
-                if (state.liveRunning) {
+                if (state.liveRunning && state.ws === ws) {
                     const reason = ev.reason || "";
-                    const nextIdx = (state._cascadeAttemptIdx || 0) + 1;
-                    // Si le modèle n'est pas encore établi et qu'il reste un modèle de repli dans la cascade (ex: gemini-2.5-flash-native-audio-preview-12-2025)
-                    if (!setupDone && nextIdx < WORKER_CASCADE_MODELS.length && !/unauthorized|forbidden|401|403|secret/i.test(reason)) {
-                        appendTranscript("sys", `Modèle ${currentModel} indisponible (${reason || "code " + ev.code}) → repli sur ${WORKER_CASCADE_MODELS[nextIdx]}...`);
-                        state._cascadeAttemptIdx = nextIdx;
-                        startGeminiLiveSession(withMic, onReadyCallback);
-                        return;
-                    }
-                    state._cascadeAttemptIdx = 0;
                     appendTranscript("sys", `Tunnel WSS fermé (code ${ev.code}${reason ? " : " + reason : ""}).`);
                     stopGeminiLiveSession();
                 }
             };
+
+            // Session prête : badges, puis salutation ou action demandée
+            state.liveReady = true;
+            state.activeLiveModel = probe.reported || currentModel;
+            renderCascadePipeline();
+            const badge = document.getElementById("live-header-badge");
+            badge.className = "status-pill live";
+            badge.textContent = `🎙️ Live : ${state.activeLiveModel}`;
+            appendTranscript("sys", `Session Live établie : ${state.activeLiveModel} (forme « ${probe.form} »)${probe.reported && probe.reported !== currentModel ? ` — le Worker a substitué ${currentModel} → ${probe.reported}` : ""}.`);
+            if (typeof onReadyCallback === "function") {
+                onReadyCallback();
+            } else {
+                sendRawClientText("La connexion vocale vient de s'ouvrir. Salue-moi simplement et naturellement à voix haute (par exemple « Bonjour Zac, comment ça va ? ») en une phrase courte, sans faire de liste ni réciter ton prompt.");
+            }
+        }
+
+        // Outil YouTube déclaré à Gemini Live
+        const LIVE_YT_TOOL = {
+            name: "play_youtube_music",
+            description: "Lance un morceau de musique ou un album précis dans le lecteur YouTube intégré à la page, après avoir identifié son vrai titre via la recherche Google.",
+            parameters: {
+                type: "OBJECT",
+                properties: {
+                    query: { type: "STRING", description: "Requête YouTube précise contenant le vrai nom de l'artiste et le vrai titre de l'album ou du morceau (ex: 'Paysage d'Hiver - Die Berge full album'). Ne jamais mettre 'latest album'." },
+                    artist: { type: "STRING", description: "Nom exact de l'artiste ou du groupe" },
+                    album: { type: "STRING", description: "Titre exact du dernier album ou de l'album choisi" },
+                    year: { type: "STRING", description: "Année de sortie de l'album" },
+                    title: { type: "STRING", description: "Titre du morceau ou de l'album" }
+                },
+                required: ["artist", "query"]
+            }
+        };
+
+        function buildLiveSetup(model, form) {
+            const voiceName = localStorage.getItem(STORE.LIVE_VOICE) || "Aoede";
+            const setup = {
+                model: `models/${model}`,
+                generationConfig: {
+                    responseModalities: ["AUDIO"],
+                    speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } }
+                },
+                systemInstruction: { parts: [{ text: buildLiveSystemInstruction(form === "minimal" ? LIVE_MAX_PROMPT_MINIMAL : LIVE_MAX_PROMPT) }] }
+            };
+            if (form !== "minimal") {
+                setup.inputAudioTranscription = {};
+                setup.outputAudioTranscription = {};
+                const tools = [];
+                if (form === "complet" && document.getElementById("live-ctx-web")?.checked) tools.push({ googleSearch: {} });
+                tools.push({ functionDeclarations: [LIVE_YT_TOOL] });
+                setup.tools = tools;
+            }
+            return { setup };
+        }
+
+        // Un essai = un WebSocket neuf. Résout { ws, reported } si setupComplete, sinon { err, refus }.
+        function probeLiveOnce(url, protocols, model, form) {
+            return new Promise((resolve) => {
+                let opened = false, done = false, reported = null, ws;
+                const finish = (r) => { if (done) return; done = true; clearTimeout(timer); resolve(r); };
+                try { ws = protocols.length ? new WebSocket(url, protocols) : new WebSocket(url); }
+                catch (e) { return resolve({ err: e.message, refus: true }); }
+                ws.binaryType = "arraybuffer";
+                const timer = setTimeout(() => { try { ws.close(); } catch (_) {} finish({ err: `pas de setupComplete en ${LIVE_PROBE_TIMEOUT_MS / 1000} s` }); }, LIVE_PROBE_TIMEOUT_MS);
+                ws.onopen = () => { opened = true; ws.send(JSON.stringify(buildLiveSetup(model, form))); };
+                ws.onmessage = (e) => {
+                    const t = typeof e.data === "string" ? e.data : new TextDecoder().decode(e.data);
+                    let m = null; try { m = JSON.parse(t); } catch (_) {}
+                    if (m && (m.selectedModel || m.cascadeModel || m.workerCascade?.activeModel)) {
+                        reported = String(m.selectedModel || m.cascadeModel || m.workerCascade.activeModel).replace(/^models\//, "");
+                    }
+                    if (m && m.setupComplete !== undefined) {
+                        ws.onmessage = ws.onclose = ws.onerror = null;
+                        return finish({ ws, reported });
+                    }
+                    if (m && m.error) { try { ws.close(); } catch (_) {} finish({ err: m.error.message || JSON.stringify(m.error).slice(0, 160) }); }
+                    // autre message (télémétrie Worker…) : on continue d'attendre
+                };
+                ws.onerror = () => {};
+                ws.onclose = (e) => finish(opened
+                    ? { err: `fermé ${e.code}${e.reason ? " : " + e.reason : ""}` }
+                    : { err: "connexion refusée (secret Worker ? URL WSS ?)", refus: true });
+            });
+        }
+
+        async function probeLiveCascade(url, protocols) {
+            state.cascadeReasons = {};
+            const webOn = !!document.getElementById("live-ctx-web")?.checked;
+            const forms = LIVE_SETUP_FORMS.filter(f => webOn || f !== "sans-recherche");
+            let tries = [];
+            WORKER_CASCADE_MODELS.forEach(m => forms.forEach(f => tries.push({ model: m, form: f })));
+            try {
+                const w = JSON.parse(localStorage.getItem(LIVE_WINNER_KEY) || "null");
+                if (w && WORKER_CASCADE_MODELS.includes(w.model)) {
+                    tries = [w, ...tries.filter(t => !(t.model === w.model && t.form === w.form))];
+                }
+            } catch (_) {}
+            const dead = new Set();   // modèles introuvables : inutile de tester leurs autres formes
+            for (const t of tries) {
+                if (!state.liveRunning) return null;
+                if (dead.has(t.model)) continue;
+                state.cascadeStatuses[t.model] = "trying";
+                renderCascadePipeline();
+                const t0 = Date.now();
+                const r = await probeLiveOnce(url, protocols, t.model, t.form);
+                if (r.ws) {
+                    WORKER_CASCADE_MODELS.forEach(m => { if (state.cascadeStatuses[m] === "trying") state.cascadeStatuses[m] = "idle"; });
+                    state.cascadeStatuses[t.model] = "active";
+                    state.cascadeReasons[t.model] = `OK (${t.form}) en ${Date.now() - t0} ms`;
+                    localStorage.setItem(LIVE_WINNER_KEY, JSON.stringify({ model: t.model, form: t.form }));
+                    return { ws: r.ws, model: t.model, form: t.form, reported: r.reported };
+                }
+                state.cascadeReasons[t.model] = ((state.cascadeReasons[t.model] || "") + ` [${t.form}] ${r.err}`).trim();
+                appendTranscript("sys", `✗ ${t.model} (${t.form}) : ${r.err}`);
+                const lastForm = forms[forms.length - 1] === t.form;
+                state.cascadeStatuses[t.model] = lastForm ? "failed" : "trying";
+                renderCascadePipeline();
+                if (r.refus) return null;   // auth ou URL : inutile d'essayer les autres modèles
+                // un modèle inexistant échoue pareil sous toutes les formes : on passe directement au suivant
+                if (/not found|is not supported|unknown model|404/i.test(r.err)) {
+                    state.cascadeStatuses[t.model] = "failed";
+                    dead.add(t.model);
+                }
+            }
+            localStorage.removeItem(LIVE_WINNER_KEY);
+            return null;
         }
 
         async function initMicrophoneCapture() {
@@ -4828,7 +4921,7 @@ function jsonResponse(obj) {
             state.micProcessor = processor;
 
             processor.onaudioprocess = (e) => {
-                if (!state.ws || state.ws.readyState !== WebSocket.OPEN) return;
+                if (!state.ws || state.ws.readyState !== WebSocket.OPEN || !state.liveReady) return;   // jamais d'audio avant setupComplete
                 const float32 = e.inputBuffer.getChannelData(0);
                 const int16 = new Int16Array(float32.length);
                 for (let i = 0; i < float32.length; i++) {
@@ -4942,6 +5035,7 @@ function jsonResponse(obj) {
 
         function stopGeminiLiveSession(silent = false) {
             state.liveRunning = false;
+            state.liveReady = false;
             state.liveWithMic = false;
             if (state.continuousReading) {
                 state.continuousReading = false;
@@ -7723,6 +7817,7 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
         function openConfigModal(focusSectionId = null) {
             document.getElementById("cfg-worker-url").value = getWorkerUrl();
             document.getElementById("cfg-live-ws-url").value = getLiveWsUrl();
+            document.getElementById("cfg-live-models").value = WORKER_CASCADE_MODELS.join("\n");
             document.getElementById("cfg-worker-secret").value = getWorkerSecret();
             document.getElementById("cfg-ws-auth-mode").value = localStorage.getItem(STORE.WS_AUTH_MODE) || "query";
             document.getElementById("cfg-live-voice").value = localStorage.getItem(STORE.LIVE_VOICE) || "Aoede";
@@ -7748,6 +7843,11 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
         function saveConfigModal() {
             localStorage.setItem(STORE.WORKER_URL, document.getElementById("cfg-worker-url").value.trim() || DEFAULT_WORKER_URL);
             localStorage.setItem(STORE.LIVE_WS_URL, document.getElementById("cfg-live-ws-url").value.trim() || DEFAULT_WORKER_WSS);
+            const liveModels = document.getElementById("cfg-live-models").value.split(/[\n,]+/).map(m => m.trim().replace(/^models\//, "")).filter(Boolean);
+            if (liveModels.length) localStorage.setItem(LIVE_CASCADE_KEY, JSON.stringify(liveModels)); else localStorage.removeItem(LIVE_CASCADE_KEY);
+            WORKER_CASCADE_MODELS = loadLiveCascade();
+            resetCascadeStatuses();
+            renderCascadePipeline();
             localStorage.setItem(STORE.WORKER_SECRET, document.getElementById("cfg-worker-secret").value.trim());
             localStorage.setItem(STORE.WS_AUTH_MODE, document.getElementById("cfg-ws-auth-mode").value);
             localStorage.setItem(STORE.LIVE_VOICE, document.getElementById("cfg-live-voice").value);
