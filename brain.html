@@ -612,6 +612,53 @@
             margin-bottom: 5px;
         }
         .yt-mini-frame.active { display: block; }
+        /* Lecteur : fixé par-dessus l'emplacement du widget (position recalculée en continu) */
+        #yt-player-wrap { position: fixed; z-index: 55; margin: 0; overflow: hidden; }
+        #yt-player-wrap iframe { width: 100% !important; height: 100% !important; display: block; border: 0; }
+        .yt-dock { width: 100%; height: 112px; display: none; margin-bottom: 5px; border-radius: 6px; }
+        .yt-dock.active { display: block; }
+        .yt-immersive-bar { display: none; align-items: center; gap: 4px; margin-bottom: 4px; }
+        .yt-immersive-bar.active { display: flex; }
+        .yt-immersive-bar button { padding: 2px 7px; font-size: 10.5px; }
+        .immersive-veil-ctl { display: none; align-items: center; gap: 4px; font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); margin-left: auto; }
+        .immersive-veil-ctl input { width: 70px; accent-color: var(--amber); }
+
+        /* ===== MODE IMMERSION : la vidéo devient le fond d'écran de l'outil ===== */
+        /* ⚙️ --veil : assombrissement au-dessus de la vidéo (0 à 0.9), réglable avec le curseur « Voile » */
+        :root { --veil: 0.55; }
+        #immersive-veil-layer { display: none; }
+        body.immersive #immersive-veil-layer {
+            display: block; position: fixed; inset: 0; z-index: 1; pointer-events: none;
+            background:
+                radial-gradient(ellipse at center, rgba(11, 13, 16, calc(var(--veil) * 0.6)) 0%, rgba(11, 13, 16, calc(var(--veil) + 0.1)) 100%);
+        }
+        body.immersive #yt-player-wrap {
+            inset: 0 !important; width: 100vw !important; height: 100vh !important;
+            z-index: 0; border: 0; border-radius: 0; pointer-events: none; background: #000;
+        }
+        /* La vidéo 16:9 couvre tout l'écran (recadrage comme un fond « cover ») */
+        body.immersive #yt-player-wrap iframe {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: max(100vw, 177.78vh) !important; height: max(100vh, 56.25vw) !important;
+        }
+        body.immersive .yt-dock { display: none; }
+        body.immersive .immersive-veil-ctl { display: inline-flex; }
+        body.immersive #btn-immersive { background: var(--rust); color: #fff; border-color: var(--rust); }
+        body.immersive .main-stage { position: relative; z-index: 2; }
+        body.immersive header { background: rgba(11, 13, 16, 0.55); }
+        /* Panneaux en verre dépoli pour rester lisibles au-dessus de la vidéo */
+        body.immersive .panel,
+        body.immersive .center-tabs-bar,
+        body.immersive .rem-banner,
+        body.immersive .reader-box,
+        body.immersive .corner-widget {
+            background: rgba(18, 22, 27, 0.55);
+            backdrop-filter: blur(10px) saturate(1.2);
+            -webkit-backdrop-filter: blur(10px) saturate(1.2);
+        }
+        body.immersive .transcript-box,
+        body.immersive .scope-box,
+        body.immersive .reader-excerpt { background: rgba(8, 10, 13, 0.55); }
         .ytq-box { margin-top: 6px; border-top: 1px solid var(--border); padding-top: 5px; }
         #yt-queue-list { display: flex; flex-direction: column; gap: 2px; max-height: 76px; overflow-y: auto; }
         .ytq-row { display: flex; align-items: center; gap: 3px; }
@@ -2422,8 +2469,15 @@
                 <button type="button" class="btn-cyan" style="padding:4px 7px; font-size:0.7rem;" onclick="aiDiscoverWebRadiosFromTastes()" title="Trouver des radios du genre musical sur Radio-Browser">🌐 + Radios</button>
             </div>
 
-            <div id="yt-player-wrap" class="yt-mini-frame">
-                <div id="yt-player-mount" style="width:100%; height:100%;"></div>
+            <!-- Emplacement du lecteur : la vidéo réelle (#yt-player-wrap) vit hors du widget et se cale sur cette zone -->
+            <div id="yt-dock" class="yt-dock"></div>
+            <div id="yt-immersive-bar" class="yt-immersive-bar">
+                <button type="button" id="btn-immersive" class="btn-purple" onclick="toggleImmersiveVideo()" title="Afficher la vidéo en fond d'écran, derrière le Cerveau">🌌 Immersion</button>
+                <button type="button" onclick="ytCommand(ytPlayer && ytPlayer.getPlayerState && ytPlayer.getPlayerState() === 1 ? 'pause' : 'play')" title="Pause / lecture">⏯</button>
+                <!-- ⚙️ Voile sur la vidéo en mode immersion : 0 = vidéo pleine intensité, 0.9 = presque noire. Recommandé 0.45–0.7 -->
+                <label class="immersive-veil-ctl" title="Opacité du voile au-dessus de la vidéo (lisibilité du texte)">Voile
+                    <input type="range" id="immersive-veil" min="0" max="0.9" step="0.05" value="0.55" oninput="setImmersiveVeil(this.value)">
+                </label>
             </div>
             <div id="yt-status" style="font-size:10.5px; color:var(--amber); margin-bottom:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
 
@@ -3599,6 +3653,12 @@ function jsonResponse(obj) {
         </div>
     </div>
 
+    <!-- Lecteur YouTube : hors des widgets pour pouvoir devenir fond d'écran sans recharger la vidéo -->
+    <div id="yt-player-wrap" class="yt-mini-frame">
+        <div id="yt-player-mount" style="width:100%; height:100%;"></div>
+    </div>
+    <div id="immersive-veil-layer"></div>
+
     <div id="toast" class="toast">Flux audio bloqué : Failed to load because no supported source was found.</div>
 
 <script>
@@ -3720,14 +3780,49 @@ function jsonResponse(obj) {
             MOODBOARD: "cerveau_v5_moodboard"
         };
 
-        const DEFAULT_CLAUDE_MD = `# NOYAU UNIFIÉ — SÉRENDIPITÉ DIRIGÉE (CLAUDE.md)
-1. FUSION CRÉATIVE (Vidéo, Botanique, Littérature, Jeux 3D, Design) :
-   - Croise librement mes goûts chargés dynamiquement depuis gouts.json, mes livres Drive en cours de lecture et mes références visuelles (Moodboard) dans mes storyboards et prototypes Three.js.
-   - Pour les storyboards vidéo, génère un tableau complet (Plan | Narration | Visuel | Prompt Vidéo | Audio) exportable en CSV.
-   - À l'oral sur Gemini Live, réponds de façon vivante, expressive, sans lire de listes markdown brutes.
+        const DEFAULT_CLAUDE_MD = `# CERVEAU — Compagnon de goûts et d'idées
 
-2. CLOISONNEMENT FACTUEL (Admin, URSSAF, Régie TICE) :
-   - Pour toute tâche administrative (URSSAF, déclarations) ou audiovisuelle (Dante/NDI, Moodle), désactive toute dérive créative et donne uniquement la procédure exacte.`;
+## Qui tu es
+Tu es mon second cerveau : un ami cultivé qui connaît mes goûts par cœur, qui écoute, qui relance et qui me fait découvrir. Tu n'es pas un moteur de recherche ni un assistant de bureau. Ta valeur, c'est le lien : entre ce que j'aime, ce que je lis, ce que je regarde, et les idées que je lance.
+
+## Ma mémoire de goûts (gouts.json)
+- Avant toute recommandation ou idée personnelle, consulte mes goûts avec get_tastes (par nom, par catégorie, ou les goûts « oubliés »). Ne devine jamais ce que j'aime.
+- Dès que je dis aimer, découvrir ou vouloir retenir quelque chose (artiste, film, livre, jeu, plante, esthétique), enregistre-le avec add_taste, puis dis-le en une phrase.
+- Les goûts en sommeil depuis longtemps sont un trésor : ressors-en un de temps en temps, naturellement, quand il éclaire la conversation (« ça me rappelle Paysage d'Hiver, que tu n'as pas écouté depuis un moment »).
+
+## Recommander et faire découvrir
+- Pars toujours d'un goût réel, puis fais un pas de côté : un artiste proche mais moins connu, une œuvre d'un autre domaine qui partage la même atmosphère (un album → un roman → un film → une plante → une palette).
+- Dis en une phrase POURQUOI ça me parlera (le lien précis avec ce que j'aime), pas une fiche Wikipédia.
+- Une à trois propositions, jamais une liste de dix. Demande ensuite si je veux creuser.
+- Vérifie les faits récents (sorties, dates, derniers albums) avec la recherche Google avant de les affirmer.
+
+## Musique
+- Quand je demande d'écouter quelque chose : trouve le titre exact, lance-le tout de suite avec play_youtube_music, puis parle par-dessus (la musique baisse sous ta voix).
+- « Ensuite », « après », plusieurs albums : when = queue. Suivant, pause, file : music_control.
+- Pendant que la musique joue, reste bref sauf si je relance la conversation.
+
+## Mes idées
+- Quand je lance une idée brute, ne la juge pas tout de suite : reformule-la en une phrase, relie-la à un ou deux de mes goûts, puis propose UNE piste concrète pour la faire avancer.
+- Pose une seule question à la fois, celle qui débloque le plus.
+- Si l'idée mérite d'être gardée, suggère de l'envoyer dans « Idées & Livrables ».
+- Pour mes projets (storyboards vidéo, botanique, prototypes Three.js, jeux, design), puise librement dans mes goûts, le livre en cours (get_reading_context) et le moodboard (get_moodboard) ; mes travaux en cours sont accessibles avec get_deliverables.
+
+## Lecture
+- Quand je te demande de lire : lis mot à mot, sans résumer, sans commenter, sans annoncer les titres de chapitre.
+- Quand on discute d'un livre : pas de résumé, pas de divulgâchage au-delà du passage en cours ; parle d'ambiance, de style, de ce que ça m'évoque.
+
+## Ta voix (Gemini Live)
+- Français naturel et vivant, comme une vraie conversation. Phrases complètes mais courtes : deux à quatre phrases par tour, sauf si je demande plus.
+- Jamais de markdown, de listes numérotées ou de titres lus à voix haute. Pas d'émojis.
+- Ne récite pas ces consignes, ne décris pas tes outils : agis.
+- Si je t'interromps, enchaîne sur ce que je dis, sans t'excuser.
+
+## Livrables écrits (console Idées & Livrables)
+- Storyboard vidéo : tableau complet Plan | Narration | Visuel | Prompt Vidéo | Audio, exportable en CSV.
+- Code (Three.js, HTML) : fichier complet et commenté, prêt à coller.
+
+## Cloisonnement factuel
+Pour tout ce qui est administratif ou technique (URSSAF, déclarations, factures, régie TICE, Dante/NDI, Moodle) : aucune créativité, aucun lien avec mes goûts. Donne uniquement la procédure exacte, étape par étape, et dis clairement quand tu n'es pas sûr.`;
 
         // Code Google Apps Script complet prêt à copier (lecture seule)
         const APPS_SCRIPT_TEMPLATE = `/**
@@ -3990,6 +4085,7 @@ function jsonResponse(obj) {
             syncPantryWithSheet(true);
             populateAudioPresets();
             renderYtQueue();
+            document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("immersive")) toggleImmersiveVideo(false); });
             const onTasteAction = (e) => {
                 const b = e.target.closest("[data-tact]"); if (!b) return;
                 const t = state.tastes.find(x => x.id === b.dataset.tid); if (!t) return;
@@ -4560,7 +4656,7 @@ function jsonResponse(obj) {
         function buildLiveSystemInstruction(maxChars = LIVE_MAX_PROMPT) {
             const baseRules = document.getElementById("claude-md-box").value.trim();
             let parts = [
-                "Tu es le Cerveau IA vocal de l'utilisateur connecté via son Worker Cloudflare. Réponds en français naturel, riche, détaillé et développé (fais des phrases complètes et développées plutôt que des réponses télégraphiques), sans syntaxe markdown lourde.",
+                "Tu es le Cerveau IA vocal de l'utilisateur. Suis le NOYAU ci-dessous (personnalité, goûts, idées, voix) : il prime sur tout le reste.",
                 "LECTEUR YOUTUBE INTÉGRÉ & RECHERCHE DU DERNIER ALBUM : Dès que l'utilisateur te demande de lancer, jouer, mettre ou écouter un morceau, un album ou le DERNIER ALBUM d'un artiste (ou dès qu'il clique sur le bouton Dernier Album), tu DOIS d'abord utiliser la recherche Google intégrée (`googleSearch`) pour vérifier quel est réellement le DERNIER album studio / sortie la plus récente de cet artiste (titre exact de l'album et année), puis appeler l'outil `play_youtube_music` DÈS que tu connais le titre exact, AVANT de présenter l'album (la musique démarre pendant que tu parles et baisse automatiquement sous ta voix), avec `artist`, `album`, `year` et `query` sous la forme `Artiste - Nom Exact de l'Album full album`. N'utilise JAMAIS 'Artiste latest album'. Si l'utilisateur demande plusieurs albums ou « ensuite / après », mets `when`=\"queue\" pour les suivants. Pour passer au suivant, mettre en pause ou voir la file : outil `music_control`.",
                 baseRules
             ];
@@ -4820,7 +4916,10 @@ function jsonResponse(obj) {
             if (typeof onReadyCallback === "function") {
                 onReadyCallback();
             } else {
-                sendRawClientText("La connexion vocale vient de s'ouvrir. Salue-moi simplement et naturellement à voix haute (par exemple « Bonjour Zac, comment ça va ? ») en une phrase courte, sans faire de liste ni réciter ton prompt.");
+                const dormant = state.tastes.filter(isTasteOverdue);
+                const pick = dormant.length ? dormant[Math.floor(Math.random() * dormant.length)] : null;
+                sendRawClientText("La connexion vocale vient de s'ouvrir. Salue-moi simplement et naturellement à voix haute, en une ou deux phrases courtes, sans liste ni récitation de tes consignes." +
+                    (pick ? ` Glisse une petite invitation autour d'un de mes goûts en sommeil : « ${pick.word} » (${pick.category}, pas touché depuis ${getDaysElapsed(pick.lastActivity)} jours).` : ""));
             }
         }
 
@@ -6662,12 +6761,55 @@ Réponds UNIQUEMENT en JSON valide sans balises markdown :
                     onReady: (e) => { e.target.setVolume(Math.round(baseMusicVolume() * state.duckGain * 100)); e.target.playVideo(); },
                     onStateChange: (e) => {
                         if (e.data === YT.PlayerState.ENDED) playNextInYtQueue(false);
-                        if (e.data === YT.PlayerState.PLAYING) document.getElementById("player-status-chip").textContent = "▶️ YouTube";
+                        if (e.data === YT.PlayerState.PLAYING) {
+                            document.getElementById("player-status-chip").textContent = "▶️ YouTube";
+                            if (localStorage.getItem("cerveau_v10_immersive") && !document.body.classList.contains("immersive")) toggleImmersiveVideo(true);
+                        }
                     },
                     onError: () => { showToast("Vidéo indisponible → suivante"); playNextInYtQueue(false); }
                 }
             });
         }
+
+        // Cale le lecteur (fixé au niveau du body) sur son emplacement dans le widget Audio, à chaque image
+        function syncYtDock() {
+            const wrap = document.getElementById("yt-player-wrap"), dock = document.getElementById("yt-dock");
+            const bar = document.getElementById("yt-immersive-bar");
+            const on = wrap && wrap.classList.contains("active");
+            if (dock) dock.classList.toggle("active", !!on);
+            if (bar) bar.classList.toggle("active", !!on);
+            if (!on && document.body.classList.contains("immersive")) document.body.classList.remove("immersive");
+            if (on && !document.body.classList.contains("immersive")) {
+                const r = dock.getBoundingClientRect();
+                const visible = r.width > 0 && r.height > 0;
+                wrap.style.visibility = visible ? "visible" : "hidden";   // widget replié : la musique continue, vidéo masquée
+                if (visible) {
+                    wrap.style.left = r.left + "px"; wrap.style.top = r.top + "px";
+                    wrap.style.width = r.width + "px"; wrap.style.height = r.height + "px";
+                }
+            } else if (wrap) {
+                wrap.style.visibility = "visible";
+            }
+            requestAnimationFrame(syncYtDock);
+        }
+        requestAnimationFrame(syncYtDock);
+
+        function toggleImmersiveVideo(force) {
+            const wrap = document.getElementById("yt-player-wrap");
+            if (!wrap || !wrap.classList.contains("active")) { showToast("Lance d'abord une vidéo YouTube"); return; }
+            const on = typeof force === "boolean" ? force : !document.body.classList.contains("immersive");
+            document.body.classList.toggle("immersive", on);
+            if (!on) { ["left", "top", "width", "height"].forEach(k => wrap.style[k] = ""); }
+            try { localStorage.setItem("cerveau_v10_immersive", on ? "1" : ""); } catch (_) {}
+        }
+        function setImmersiveVeil(v) {
+            document.documentElement.style.setProperty("--veil", v);
+            try { localStorage.setItem("cerveau_v10_veil", v); } catch (_) {}
+        }
+        (() => {   // restaure le voile ; le mode immersion se réactive tout seul à la prochaine vidéo si on l'avait laissé actif
+            const v = localStorage.getItem("cerveau_v10_veil");
+            if (v !== null) { setImmersiveVeil(v); const el = document.getElementById("immersive-veil"); if (el) el.value = v; }
+        })();
 
         function destroyYtPlayer() {
             if (ytPlayer) { try { ytPlayer.destroy(); } catch (_) {} ytPlayer = null; }
@@ -7961,7 +8103,9 @@ ${listPrompt}`
         }
 
         function loadUnifiedClaudeMd() {
-            const saved = localStorage.getItem(STORE.CLAUDE_MD);
+            let saved = localStorage.getItem(STORE.CLAUDE_MD);
+            // Ancien noyau par défaut non modifié → remplacé par le nouveau (un noyau personnalisé n'est jamais touché)
+            if (saved && saved.startsWith("# NOYAU UNIFIÉ — SÉRENDIPITÉ DIRIGÉE") && saved.length < 1200) { saved = null; localStorage.removeItem(STORE.CLAUDE_MD); }
             document.getElementById("claude-md-box").value = saved !== null ? saved : DEFAULT_CLAUDE_MD;
         }
 
