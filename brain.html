@@ -161,7 +161,8 @@
         }
         input:focus, select:focus, textarea:focus { border-color: var(--amber); }
         textarea.idea-box, #live-text-input { font-family: var(--font-sans); font-size: 14.5px; }
-        [hidden] { display: none !important; }   /* « hidden » respecté même sur les éléments stylés en flex */
+        [hidden] { display: none !important; }
+        .pw-form { display: contents; }   /* chaque champ secret dans son propre petit formulaire (recommandation Chrome) */   /* « hidden » respecté même sur les éléments stylés en flex */
         :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
         .book-title, .radar-title, .taste-word, .tr-ai, .tr-user { font-family: var(--font-sans); }
         .panel-title, .corner-title { letter-spacing: 0.14em; }
@@ -1195,7 +1196,6 @@
                     <div style="display:flex; gap:6px; flex-wrap:wrap;">
                         <button type="button" onclick="renderRatings(true)">🔄 Actualiser</button>
                         <button type="button" class="btn-emerald" onclick="openDataSheet()">📊 Ouvrir le classeur</button>
-                        <button type="button" class="btn-brass" onclick="buildSynthese(this)" title="Crée ou recrée l'onglet Synthèse du classeur (formules à jour automatiquement)">📈 Synthèse</button>
                     </div>
                 </div>
                 <div class="form-row">
@@ -1531,7 +1531,7 @@
          MODALE CONFIG WORKER WSS, APPS SCRIPT & API
          ===================================================================== -->
     <div id="config-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Configuration" onclick="if(event.target===this) closeConfigModal()">
-        <form class="modal-box" id="config-form" autocomplete="off" onsubmit="event.preventDefault(); saveConfigModal();">
+        <div class="modal-box" id="config-form">
             <div class="panel-head">
                 <h3 class="panel-title" style="font-size:0.94rem;">⚙️ Config Worker WSS, Apps Script &amp; API</h3>
                 <button type="button" onclick="closeConfigModal()" style="padding:3px 8px;" aria-label="Fermer">✕</button>
@@ -1561,7 +1561,7 @@
             <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;" class="field-group">
                 <div>
                     <label for="cfg-worker-secret">X-App-Secret (Authentification Worker)</label>
-                    <input type="password" id="cfg-worker-secret" placeholder="Secret partagé Worker" autocomplete="off">
+                    <form class="pw-form" autocomplete="off" onsubmit="event.preventDefault(); saveConfigModal();"><input type="password" id="cfg-worker-secret" placeholder="Secret partagé Worker" autocomplete="off"></form>
                 </div>
                 <div>
                     <label for="cfg-ws-auth-mode">Transmission Secret WebSocket</label>
@@ -1659,7 +1659,7 @@
                     </div>
                     <div>
                         <label for="cfg-workplace-code">Code d'accès Workplace</label>
-                        <input type="password" id="cfg-workplace-code" placeholder="ACCESS_CODE" autocomplete="off">
+                        <form class="pw-form" autocomplete="off" onsubmit="event.preventDefault(); saveConfigModal();"><input type="password" id="cfg-workplace-code" placeholder="ACCESS_CODE" autocomplete="off"></form>
                     </div>
                 </div>
             </div>
@@ -1686,15 +1686,15 @@
                 <h4 style="font-size:0.83rem; color:#ffffff; margin-bottom:8px;">🔑 Repli optionnel : Clé API Google Directe</h4>
                 <div class="field-group">
                     <label for="cfg-gemini-key">Clé API Google Gemini (AIza...)</label>
-                    <input type="password" id="cfg-gemini-key" placeholder="Optionnel : AIzaSy..." autocomplete="off">
+                    <form class="pw-form" autocomplete="off" onsubmit="event.preventDefault(); saveConfigModal();"><input type="password" id="cfg-gemini-key" placeholder="Optionnel : AIzaSy..." autocomplete="off"></form>
                 </div>
             </div>
 
             <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
                 <button type="button" onclick="closeConfigModal()">Annuler</button>
-                <button type="submit" class="btn-amber">Enregistrer</button>
+                <button type="button" class="btn-amber" onclick="saveConfigModal()">Enregistrer</button>
             </div>
-        </form>
+        </div>
     </div>
 
     <!-- =====================================================================
@@ -1766,6 +1766,7 @@
             WORKPLACE_URL: "cerveau.workplace.url",
             WORKPLACE_CODE: "cerveau.workplace.code",
             AI_NEXT: "cerveau.audio.aiNext",
+            YT_IDS: "cerveau.audio.ytIds",
             PHOTO_KIND: "cerveau.dailyPhoto.kind"
         };
         (function migrateStorageKeys() {   // anciennes clés v5/v6/v9/v10 → nouvelles, une seule fois
@@ -2024,7 +2025,6 @@ function doPost(e) {
       if (body.action === "rating_delete") return jsonResponse(deleteRow(musicTab(), body.id));
       if (body.action === "track_played") return jsonResponse(trackPlayed(body.item || {}));
       if (body.action === "data_link") return jsonResponse(linkSpreadsheet(body.id || ""));
-      if (body.action === "build_synthese") return jsonResponse(buildSynthese());
       if (body.action === "todo_upsert") return jsonResponse(upsertTodo(body.item || {}));
       if (body.action === "todo_delete") return jsonResponse(deleteRow("Tâches", body.id));
       if (body.action === "cal_add") return jsonResponse(addEvent(body.item || {}));
@@ -2261,77 +2261,6 @@ function trackPlayed(it) {
   }
   return { ok: true, found: false };
 }
-// ---------- Onglet « Synthèse » : tableau de bord en formules (se met à jour tout seul) ----------
-// Peut aussi être lancé à la main : choisir « buildSynthese » dans la barre d'outils puis ▶ Exécuter.
-function buildSynthese() {
-  const ss = dataSpreadsheet(), tab = musicTab(), src = ss.getSheetByName(tab);
-  const head = src.getRange(1, 1, 1, src.getLastColumn()).getValues()[0];
-  const L = function (name) {   // lettre de colonne d'après le nom de l'en-tête
-    const i = head.indexOf(name); if (i < 0) throw new Error("Colonne « " + name + " » introuvable dans l'onglet " + tab);
-    let n = i + 1, s = ""; while (n) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s;
-  };
-  const M = "'" + tab + "'!", last = L(head[head.length - 1]);
-  const A = L("Artiste"), C = L("Chanson"), D = L("Style général"), F = L("Étoiles"), G = L("Statut"), H = L("Lectures");
-  const all = "{" + M + "A2:" + last + "}";   // plage ouverte vers le bas, entre accolades pour que QUERY accepte Col1, Col2…
-  const q = function (col) { return "Col" + (head.indexOf(col) + 1); };   // colonnes de QUERY par position
-
-  let sh = ss.getSheetByName("Synthèse");
-  if (sh) { sh.getCharts().forEach(function (c) { sh.removeChart(c); }); sh.clear(); }
-  else sh = ss.insertSheet("Synthèse", src.getIndex());
-  sh.setHiddenGridlines(true);
-  const ACCENT = "#C85A28", INK = "#1d1b18", SOFT = "#f6efe2";
-
-  sh.getRange("B2").setValue("Cerveau — Bibliothèque musicale").setFontSize(18).setFontWeight("bold").setFontColor(INK).setFontFamily("Lora");
-  sh.getRange("B3").setValue("Mise à jour automatique • plages ouvertes : chaque titre ajouté est compté").setFontColor("#8a8172").setFontStyle("italic");
-
-  const kpis = [
-    ["TOTAL CHANSONS", "=COUNTA(" + M + C + "2:" + C + ")"],
-    ["FAVORIS (5 ★)", "=COUNTIF(" + M + F + "2:" + F + ", 5)"],
-    ["À GARDER (4 ★)", "=COUNTIF(" + M + F + "2:" + F + ", 4)"],
-    ["TOTAL ÉCOUTES", "=SUM(" + M + H + "2:" + H + ")"],
-    ["À ÉCOUTER", "=COUNTIF(" + M + G + "2:" + G + ", \\"À écouter\\")"]
-  ];
-  kpis.forEach(function (k, i) {
-    const col = 2 + i * 2;
-    sh.getRange(5, col).setValue(k[0]).setFontSize(9).setFontWeight("bold").setFontColor(ACCENT).setFontFamily("Roboto Mono");
-    sh.getRange(6, col).setFormula(k[1]).setFontSize(22).setFontWeight("bold").setFontColor(INK).setNumberFormat("#,##0");
-    sh.getRange(5, col, 2, 1).setBackground(SOFT);
-  });
-
-  // Répartition par style (triée par nombre de titres)
-  sh.getRange("B8").setValue("Répartition par style général").setFontWeight("bold").setFontSize(12);
-  sh.getRange("B9:F9").setValues([["Style général", "Chansons", "Lectures", "% du total", "Favoris (5 ★)"]]);
-  sh.getRange("B10").setFormula("=QUERY(" + all + ", \\"select " + q("Style général") + ", count(" + q("Chanson") + "), sum(" + q("Lectures") + ") where " + q("Style général") + " <> '' group by " + q("Style général") + " order by count(" + q("Chanson") + ") desc label count(" + q("Chanson") + ") '', sum(" + q("Lectures") + ") ''\\", 0)");
-  sh.getRange("E10").setFormula("=ARRAYFORMULA(IF(B10:B29=\\"\\",, C10:C29 / COUNTA(" + M + C + "2:" + C + ")))");
-  sh.getRange("F10").setFormula("=ARRAYFORMULA(IF(B10:B29=\\"\\",, COUNTIFS(" + M + D + "2:" + D + ", B10:B29, " + M + F + "2:" + F + ", 5)))");
-  sh.getRange("E10:E29").setNumberFormat("0.0%");
-
-  // Top artistes et titres les plus écoutés
-  sh.getRange("H8").setValue("Top 15 artistes (nombre de titres)").setFontWeight("bold").setFontSize(12);
-  sh.getRange("H9:K9").setValues([["Artiste", "Chansons", "Style", "Lectures"]]);
-  sh.getRange("H10").setFormula("=QUERY(" + all + ", \\"select " + q("Artiste") + ", count(" + q("Chanson") + "), max(" + q("Style général") + "), sum(" + q("Lectures") + ") where " + q("Artiste") + " <> '' group by " + q("Artiste") + " order by count(" + q("Chanson") + ") desc limit 15 label count(" + q("Chanson") + ") '', max(" + q("Style général") + ") '', sum(" + q("Lectures") + ") ''\\", 0)");
-  sh.getRange("M8").setValue("Les plus écoutés").setFontWeight("bold").setFontSize(12);
-  sh.getRange("M9:P9").setValues([["Artiste", "Chanson", "Lectures", "Étoiles"]]);
-  sh.getRange("M10").setFormula("=QUERY(" + all + ", \\"select " + q("Artiste") + ", " + q("Chanson") + ", " + q("Lectures") + ", " + q("Étoiles") + " where " + q("Lectures") + " > 0 order by " + q("Lectures") + " desc limit 15\\", 0)");
-
-  // Barème
-  sh.getRange("B31").setValue("Barème étoiles & statuts").setFontWeight("bold").setFontSize(12);
-  sh.getRange("B32:C36").setValues([["Étoiles", "Statut"], ["★★★★★", "Favori"], ["★★★★", "À garder"], ["★★★ et moins", "Écouté"], ["—", "À écouter (à découvrir)"]]);
-
-  [sh.getRange("B9:F9"), sh.getRange("H9:K9"), sh.getRange("M9:P9"), sh.getRange("B32:C32")].forEach(function (r) {
-    r.setBackground(ACCENT).setFontColor("#ffffff").setFontWeight("bold").setFontFamily("Roboto Mono").setFontSize(9);
-  });
-  sh.setColumnWidth(1, 20); sh.setColumnWidths(2, 16, 110); sh.setColumnWidth(2, 210); sh.setColumnWidth(8, 180); sh.setColumnWidth(13, 160); sh.setColumnWidth(14, 220);
-
-  // Camembert des styles
-  const chart = sh.newChart().setChartType(Charts.ChartType.PIE).addRange(sh.getRange("B10:C24"))
-    .setPosition(31, 5, 0, 0).setOption("title", "Titres par style").setOption("pieHole", 0.45)
-    .setOption("width", 520).setOption("height", 320).build();
-  sh.insertChart(chart);
-  SpreadsheetApp.flush();
-  return { ok: true, url: ss.getUrl() + "#gid=" + sh.getSheetId() };
-}
-
 function upsertTodo(it) {
   const now = today();
   if (!it.ID) { it["Créée le"] = now; it["Statut"] = it["Statut"] || "À faire"; }
@@ -2495,6 +2424,7 @@ function jsonResponse(obj) {
             const BOOT = [
                 [200,  () => { if (getGdriveApiKey() || getAppsScriptUrl()) syncGoutsFromEditableDrive(); }],   // gouts.json : la base de tout
                 [1500, () => { if (getGdriveApiKey() || getAppsScriptUrl()) syncBooksFromDrive(); }],
+                [2500, () => ensureLibrary()],                                                                   // bibliothèque musicale (classeur)
                 [3000, () => { if (getPantrySyncUrl()) syncPantryWithSheet(true); }],
                 [5000, () => refreshMorningRadar(true, false)]                                                   // cache 6 h
             ];
@@ -2784,10 +2714,15 @@ Réponds en JSON : {"artist":"Nom complet","artwork":"Titre exact de l'œuvre (l
                         meta = { tasteWord: (rec.inspired_by || []).join(", ") || rec.sample.map(t => t.word).slice(0, 3).join(", "), tasteCategory: "Art", why: rec.why, artist: rec.artist };
                     }
                 } else {
-                    const pool = state.tastes.filter(t => detectTasteDomain(t) === kind);
-                    if (!pool.length) throw new Error(`Aucun goût de type « ${PHOTO_KINDS[kind]} » dans gouts.json`);
+                    let pool = state.tastes.filter(t => detectTasteDomain(t) === kind);
+                    if (kind === "music") {   // musique : artistes de ta bibliothèque notée en priorité
+                        await ensureLibrary();
+                        const lib = pickLibraryArtists(4).map(a => ({ word: a.artist, category: a.style || "Musique" }));
+                        if (lib.length) pool = lib;
+                    }
+                    if (!pool.length) throw new Error(`Aucun goût de type « ${PHOTO_KINDS[kind]} » trouvé`);
                     const fetcher = kind === "music" ? fetchAlbumCoverVisual : kind === "cinema" ? fetchMoviePosterVisual : fetchBookOrComicFirstCover;
-                    for (const t of pickWeightedTastes(pool, 4)) {   // jusqu'à 4 goûts essayés : on garde le premier résultat cohérent
+                    for (const t of (kind === "music" ? pool : pickWeightedTastes(pool, 4))) {   // jusqu'à 4 goûts essayés : on garde le premier résultat cohérent
                         visual = await fetcher(t.word);
                         if (visual) { meta = { tasteWord: t.word, tasteCategory: t.category }; break; }
                     }
@@ -2972,6 +2907,12 @@ Réponds en JSON : {"artist":"Nom complet","artwork":"Titre exact de l'œuvre (l
                 baseRules
             ];
 
+            const libRows = dataStore.ratings || [];
+            if (libRows.length) {
+                const top = pickLibraryArtists(20).map(a => `${a.artist} (${a.style}, ${a.favoris} favori${a.favoris > 1 ? "s" : ""})`).join(", ");
+                parts.push(`BIBLIOTHÈQUE MUSICALE (classeur, ${libRows.length} titres notés : source principale pour TOUT ce qui touche à la musique). ` +
+                    `Quelques artistes appréciés : ${top}. Pour le détail (titres, étoiles, lectures, styles, albums à écouter), utilise l'outil music_ratings ; gouts.json (get_tastes) sert pour le reste (films, livres, plantes…).`);
+            }
             if (document.getElementById("live-ctx-tastes").checked && state.tastes.length > 0) {
                 const recent = state.tastes.slice().sort((a, b) => new Date(b.lastActivity) - new Date(a.lastActivity)).slice(0, Math.min(25, LIVE_MAX_TASTES));
                 const cats = {}; state.tastes.forEach(t => { const c = t.category || "Non classé"; cats[c] = (cats[c] || 0) + 1; });
@@ -5373,7 +5314,18 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
             resetLyrics();
         }
 
-        function playYouTubeSearchOrVideo(queryOrVideoId, labelTitle, tasteWordToTouch = "") {
+        // ⚙️ Mémoire des vidéos déjà trouvées (recherche → identifiant), pour ne pas rechercher deux fois le même titre
+        const YT_CACHE_MAX = 3000;
+        function ytCacheGet(q) { try { return (JSON.parse(localStorage.getItem(STORE.YT_IDS) || "{}"))[tasteKey(q)] || null; } catch (_) { return null; } }
+        function ytCacheSet(q, id) {
+            try {
+                const m = JSON.parse(localStorage.getItem(STORE.YT_IDS) || "{}"); m[tasteKey(q)] = id;
+                const keys = Object.keys(m); if (keys.length > YT_CACHE_MAX) keys.slice(0, keys.length - YT_CACHE_MAX).forEach(k => delete m[k]);
+                localStorage.setItem(STORE.YT_IDS, JSON.stringify(m));
+            } catch (_) {}
+        }
+
+        function playYouTubeSearchOrVideo(queryOrVideoId, labelTitle, tasteWordToTouch = "", opts = {}) {
             stopRadioOnly();
             state.ytNow = { query: queryOrVideoId, label: labelTitle || queryOrVideoId, tasteWord: tasteWordToTouch };
             state.ytHistory = [...(state.ytHistory || []), labelTitle || queryOrVideoId].slice(-20);
@@ -5384,6 +5336,11 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
             const touchCandidate = tasteWordToTouch || labelTitle || "";
             const started = async () => {
                 state.audioPlaying = true;
+                // Gemini sait ce qui joue (sans y répondre) : il peut en parler si tu lui demandes
+                if (state.liveReady) {
+                    const r = opts.libraryRow;
+                    sendRawClientText(`(Contexte, ne réponds pas : lecture de « ${labelTitle || queryOrVideoId} »${r ? ` — ${r["Étoiles"] || "?"}★, ${+r["Lectures"] || 0} lecture(s), ${r["Style général"] || ""}${r["Album"] ? ", album " + r["Album"] : ""}` : ""}.)`);
+                }
                 kickVisualizers();
                 setYtStatus(`▶️ ${escapeHtml(labelTitle || queryOrVideoId)}`);
                 if (touchCandidate && await markTasteHeardTodayByName(touchCandidate)) {
@@ -5391,11 +5348,13 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
                 }
             };
             if (/^[a-zA-Z0-9_-]{11}$/.test(queryOrVideoId)) { ytLoadVideoId(queryOrVideoId).then(started); return; }
+            const known = ytCacheGet(queryOrVideoId);
+            if (known) { ytLoadVideoId(known).then(started); return; }
             setYtStatus(`⏳ Recherche vidéo : ${escapeHtml(labelTitle || queryOrVideoId)}…`);
             const token = state.ytNow;
             resolveVideoIdFromQuery(queryOrVideoId).then(vid => {
                 if (state.ytNow !== token) return;   // une autre demande est passée entre-temps
-                if (vid) { ytLoadVideoId(vid).then(started); return; }
+                if (vid) { ytCacheSet(queryOrVideoId, vid); ytLoadVideoId(vid).then(started); return; }
                 const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(queryOrVideoId)}`;
                 setYtStatus(`Introuvable : <a class="radar-link" href="${url}" target="_blank" rel="noopener">ouvrir sur YouTube ↗</a>`);
                 if (state.ytQueue.length) setTimeout(() => playNextInYtQueue(false), 1500);
@@ -5420,7 +5379,9 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
         // L'IA choisit le morceau / l'album suivant d'après ce qui vient de jouer et les goûts (oubliés favorisés)
         async function aiChooseNextTrack() {
             const recent = (state.ytHistory || []).slice(-8);
-            const sample = pickWeightedTastes(state.tastes.filter(t => detectTasteDomain(t) === "music"), 12);
+            await ensureLibrary();
+            const libArtists = pickLibraryArtists(12);
+            const sample = libArtists.length ? libArtists.map(a => ({ word: `${a.artist} (${a.style})` })) : pickWeightedTastes(state.tastes.filter(t => detectTasteDomain(t) === "music"), 12);
             let favs = [];
             try { if (getAppsScriptUrl()) favs = (await loadDataset("ratings")).filter(r => +r["Étoiles"] >= 4 && r["Chanson"]).sort(() => Math.random() - 0.5).slice(0, 12); } catch (_) {}
             const r = await askGeminiJson(`Je fais tourner un lecteur de musique YouTube. Ce qui vient de jouer (du plus ancien au plus récent) :
@@ -5486,12 +5447,15 @@ JSON : {"artist":"…","title":"titre exact du morceau","query":"Artiste - Titre
             if (btn) { btn.disabled = true; btn.textContent = "⏳ Live..."; }
 
             try {
-                const musicCandidates = state.tastes.filter(t =>
-                    /musique|synth|metal|ambient|rock|électro|jazz|band|groupe|album|son/i.test((t.category || "") + " " + (t.keywords || []).join(" "))
-                );
-                const pool = musicCandidates.length > 0 ? musicCandidates : state.tastes;
-                if (pool.length === 0) { showToast("Charge d'abord gouts.json depuis Drive !"); return; }
-                const chosen = pool[Math.floor(Math.random() * pool.length)];
+                // Artiste tiré de ta bibliothèque notée (favoris et lectures pondérés), sinon de gouts.json
+                await ensureLibrary();
+                const lib = pickLibraryArtists(1)[0];
+                let chosen = lib ? { word: lib.artist, category: lib.style || "Musique" } : null;
+                if (!chosen) {
+                    const pool = state.tastes.filter(t => detectTasteDomain(t) === "music");
+                    if (!pool.length) { showToast("Relie ton classeur musique ou charge gouts.json"); return; }
+                    chosen = pickWeightedTastes(pool, 1)[0];
+                }
 
                 // Active Google Search dans le contexte Live pour que l'API Live trouve le vrai dernier album
                 const webChk = document.getElementById("live-ctx-web");
@@ -5578,10 +5542,38 @@ JSON : {"artist":"…","title":"titre exact du morceau","query":"Artiste - Titre
         const DJ_STAR_WEIGHT = { 5: 6, 4: 3, 3: 1, 2: 0.3, 1: 0.1 };
         // ⚙️ Un titre joué récemment n'est pas retiré avant ce nombre de morceaux
         const DJ_NO_REPEAT = 40;
+        // Artistes de la bibliothèque (classeur), agrégés : nb de titres, favoris, note moyenne, lectures, style
+        function libraryArtists() {
+            const rows = dataStore.ratings || [];
+            const by = new Map();
+            for (const r of rows) {
+                if (!r["Artiste"]) continue;
+                const k = tasteKey(r["Artiste"]);
+                const a = by.get(k) || { artist: r["Artiste"], style: r["Style général"] || "", titres: 0, favoris: 0, etoiles: 0, notes: 0, lectures: 0 };
+                a.titres++; if (+r["Étoiles"] === 5) a.favoris++;
+                if (+r["Étoiles"]) { a.etoiles += +r["Étoiles"]; a.notes++; }
+                a.lectures += +r["Lectures"] || 0;
+                by.set(k, a);
+            }
+            return [...by.values()].map(a => ({ ...a, moyenne: a.notes ? a.etoiles / a.notes : 0 }));
+        }
+        // Tirage pondéré d'artistes : favoris, note moyenne et lectures comptent
+        function pickLibraryArtists(n = 1, filter = () => true) {
+            return libraryArtists().filter(filter).map(a => {
+                const w = (1 + a.favoris) * Math.max(0.2, a.moyenne - 2) * (1 + Math.log2(1 + a.lectures));
+                return { a, k: Math.pow(Math.random(), 1 / w) };
+            }).sort((x, y) => y.k - x.k).slice(0, n).map(x => x.a);
+        }
+        // Charge le classeur en arrière-plan quand il est relié (sert au DJ, à la suite IA, à Gemini…)
+        async function ensureLibrary() {
+            if (!getAppsScriptUrl()) return [];
+            try { return await loadDataset("ratings"); } catch (_) { return []; }
+        }
+
         async function djPickFromLibrary() {
             if (!getAppsScriptUrl()) return null;
-            let rows;
-            try { rows = await loadDataset("ratings"); } catch (_) { return null; }
+            const rows = await ensureLibrary();
+            if (!rows.length) return null;
             const recent = new Set((state.djRecent || []).slice(-DJ_NO_REPEAT));
             const pool = rows.filter(r => r["Chanson"] && r["Artiste"] && r["Statut"] !== "À écouter" && !recent.has(r.ID));
             if (!pool.length) return null;
@@ -5596,67 +5588,29 @@ JSON : {"artist":"…","title":"titre exact du morceau","query":"Artiste - Titre
             return best;
         }
 
+        // 🎲 DJ Goûts : toujours un MORCEAU (jamais une radio — les radios restent sur le bouton ▶ / 🌐 + Radios)
         async function aiPickRadioFromTastes() {
-            // Priorité : un titre sûr de ta bibliothèque notée ; sinon l'ancien comportement (radio selon tes goûts)
-            const pick = await djPickFromLibrary();
-            if (pick) {
-                const label = `${pick["Artiste"]} — ${pick["Chanson"]}`;
-                document.getElementById("ai-dj-pitch").innerHTML =
-                    `🎲 ${"★".repeat(+pick["Étoiles"] || 0)} · ${+pick["Lectures"] || 0} lecture(s)${pick["Style général"] ? " · " + escapeHtml(pick["Style général"]) : ""}<br><strong>${escapeHtml(label)}</strong>`;
-                playYouTubeSearchOrVideo(`${pick["Artiste"]} - ${pick["Chanson"]}`, label, pick["Artiste"]);
-                return;
-            }
-            const pool = state.tastes.length > 0 ? state.tastes : DEFAULT_RADIO_STATIONS.map(s => ({ word: s.name, category: "Musique", keywords: s.tags }));
-            const music = pool.filter(t => detectTasteDomain(t) === "music" && t.word !== lastDjTasteWord);
-            // Réminiscence : plus un goût musical dort depuis longtemps, plus il a de chances d'être choisi
-            const chosen = pickWeightedTastes(music.length ? music : pool, 1)[0];
-            lastDjTasteWord = chosen.word;
-
-            // Les radios sont classées par genre : mots-clés du goût d'abord (ex. « black metal »), puis catégorie, puis nom
-            const terms = [...(chosen.keywords || []), chosen.category, chosen.word]
-                .join(" ")
-                .toLowerCase()
-                .split(/[^a-z0-9àâäéèêëïîôöùûüç-]+/)
-                .filter(w => w.length > 2);
-
-            const availableStations = getAllRadioStations().filter(s => s.id !== lastDjStationId);
-            let bestStation = null;
-            let bestScore = 0;
-
-            for (const st of availableStations) {
-                const hay = (st.name + " " + (st.tags || []).join(" ")).toLowerCase();
-                let score = 0;
-                for (const term of terms) {
-                    if (hay.includes(term)) score += 3;
+            const btn = document.getElementById("btn-ai-dj");
+            if (btn) btn.disabled = true;
+            try {
+                const pick = await djPickFromLibrary();
+                if (pick) {
+                    const label = `${pick["Artiste"]} — ${pick["Chanson"]}`;
+                    document.getElementById("ai-dj-pitch").innerHTML =
+                        `🎲 ${"★".repeat(+pick["Étoiles"] || 0)} · ${+pick["Lectures"] || 0} lecture(s)${pick["Style général"] ? " · " + escapeHtml(pick["Style général"]) : ""}<br><strong>${escapeHtml(label)}</strong>`;
+                    playYouTubeSearchOrVideo(`${pick["Artiste"]} - ${pick["Chanson"]}`, label, pick["Artiste"], { libraryRow: pick });
+                    return;
                 }
-                if (score > bestScore) {
-                    bestScore = score;
-                    bestStation = st;
-                }
+                // Classeur indisponible : un titre d'un artiste de gouts.json (toujours sur YouTube, pas de radio)
+                const music = state.tastes.filter(t => detectTasteDomain(t) === "music" && t.word !== lastDjTasteWord);
+                if (!music.length) { showToast("Relie ton classeur musique (⚙️ Config) ou charge gouts.json"); return; }
+                const chosen = pickWeightedTastes(music, 1)[0];
+                lastDjTasteWord = chosen.word;
+                document.getElementById("ai-dj-pitch").innerHTML = `🎲 Goût : <strong>« ${escapeHtml(chosen.word)} »</strong> (classeur indisponible)`;
+                playYouTubeSearchOrVideo(chosen.word, chosen.word, chosen.word);
+            } finally {
+                if (btn) btn.disabled = false;
             }
-
-            // Force la découverte sur Radio-Browser 1 fois sur 2 ou si aucune correspondance directe (évite la boucle FIP)
-            if (!bestStation || bestScore === 0 || Math.random() < 0.5) {
-                const genreTag = terms.find(w => w.length > 3 && w !== "fip") || chosen.word.toLowerCase();
-                document.getElementById("ai-dj-pitch").innerHTML =
-                    `🎲 Shuffle autour de <strong>« ${escapeHtml(chosen.word)} »</strong>...`;
-                const found = await fetchRadioBrowserByGenre(genreTag, true);
-                if (found && found.url !== lastDjStationId) {
-                    bestStation = found;
-                    setEphemeralRadio(found);
-                }
-            }
-
-            if (!bestStation) {
-                bestStation = availableStations[Math.floor(Math.random() * availableStations.length)] || getAllRadioStations()[0];
-            }
-
-            lastDjStationId = bestStation.id;
-            document.getElementById("audio-preset-select").value = bestStation.id;
-            const days = getDaysElapsed(chosen.lastActivity || new Date().toISOString());
-            document.getElementById("ai-dj-pitch").innerHTML =
-                `🎲 Goût : <strong>« ${escapeHtml(chosen.word)} »</strong> (${days}j) → <em>${escapeHtml(bestStation.name)}</em>.`;
-            startIntegratedAudio();
         }
 
         async function fetchRadioBrowserByGenre(tagQuery, pickRandom = false) {
@@ -7463,7 +7417,7 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
                     await saveRating({ ID: row.ID, "Étoiles": n, "Statut": STATUS_BY_STARS[n] });
                     renderRatings(false, true);
                 }
-                else if (act === "play") playYouTubeSearchOrVideo(query, label, row["Artiste"]);
+                else if (act === "play") playYouTubeSearchOrVideo(query, label, row["Artiste"], { libraryRow: row });
                 else if (act === "queue") enqueueYouTube(query, label, row["Artiste"]);
                 else if (act === "del" && confirm(`Supprimer « ${label} » du classeur ?`)) {
                     await appsScriptPost("rating_delete", { id: row.ID });
@@ -7496,19 +7450,6 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
             try { const r = await appsScriptGet("data_info"); if (r.ok) window.open(r.url, "_blank", "noopener"); else throw new Error(r.error); }
             catch (err) { showToast(err.message); }
         }
-        // Crée / recrée l'onglet « Synthèse » du classeur (chiffres clés, styles, top artistes, plus écoutés, camembert)
-        async function buildSynthese(btn) {
-            if (!requireAppsScript()) return;
-            if (btn) { btn.disabled = true; btn.textContent = "⏳ Synthèse…"; }
-            try {
-                const r = await appsScriptPost("build_synthese", {});
-                if (!r.ok) throw new Error(r.error || "refusé");
-                showToast("📈 Onglet Synthèse créé dans ton classeur");
-                window.open(r.url, "_blank", "noopener");
-            } catch (err) { showToast(`Synthèse impossible : ${err.message} — as-tu redéployé le dernier code Apps Script ?`); }
-            finally { if (btn) { btn.disabled = false; btn.textContent = "📈 Synthèse"; } }
-        }
-
         // Relie ton classeur existant (URL collée dans ⚙️ Config) au script
         async function linkMusicSheet() {
             const v = document.getElementById("cfg-music-sheet").value.trim();
