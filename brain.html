@@ -1735,7 +1735,7 @@
 
 <script>
         // ⚙️ Version du fichier : affichée au survol du logo Æ et dans la console (pour vérifier que la bonne version est chargée)
-        const APP_VERSION = "v12.4 — 15/12/2026 19:45";
+        const APP_VERSION = "v12.5 — 15/12/2026 20:15";
         console.info("CERVEAU", APP_VERSION);
         // =====================================================================
         // CLÉS DE STOCKAGE (localStorage) — une seule table, migration automatique des anciennes clés
@@ -5370,9 +5370,14 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
             if (known) { ytLoadVideoId(known).then(started); return; }
             setYtStatus(`⏳ Recherche vidéo : ${escapeHtml(labelTitle || queryOrVideoId)}…`);
             const token = state.ytNow;
-            resolveVideoIdFromQuery(queryOrVideoId).then(vid => {
+            (opts.libraryRow ? resolveLibraryVideo(opts.libraryRow) : resolveVideoIdFromQuery(queryOrVideoId)).then(vid => {
                 if (state.ytNow !== token) return;   // une autre demande est passée entre-temps
-                if (vid) { ytCacheSet(queryOrVideoId, vid); ytLoadVideoId(vid).then(started); return; }
+                if (vid) {
+                    if (!(opts.libraryRow && state._approxVideo)) ytCacheSet(queryOrVideoId, vid);   // une vidéo « approchante » n'est pas mémorisée
+                    ytLoadVideoId(vid).then(started);
+                    if (opts.libraryRow && state._approxVideo) setTimeout(() => setYtStatus(`≈ ${escapeHtml(lastYtSearchError)}`), 1500);
+                    return;
+                }
                 const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(queryOrVideoId)}`;
                 setYtStatus(`⚠️ ${escapeHtml(lastYtSearchError || "aucune vidéo correspondante")} — <a class="radar-link" href="${url}" target="_blank" rel="noopener">ouvrir sur YouTube ↗</a>`);
                 if (state.ytQueue.length) setTimeout(() => playNextInYtQueue(false), 1500);
@@ -5381,8 +5386,8 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
 
         // File d'attente YouTube (sauvegardée dans le navigateur)
         function saveYtQueue() { try { localStorage.setItem(STORE.YT_QUEUE, JSON.stringify(state.ytQueue.slice(0, 50))); } catch (_) {} }
-        function enqueueYouTube(query, label, tasteWord = "") {
-            state.ytQueue.push({ query, label: label || query, tasteWord });
+        function enqueueYouTube(query, label, tasteWord = "", libraryRow = null) {
+            state.ytQueue.push({ query, label: label || query, tasteWord, libraryRow });
             saveYtQueue(); renderYtQueue();
             showToast(`➕ File : ${label || query}`);
             if (!isYtBusy() && !state.radioAudio) playNextInYtQueue(true);
@@ -5423,7 +5428,7 @@ JSON : {"artist":"…","title":"titre exact du morceau","query":"Artiste - Titre
             if (!next) { destroyYtPlayer(); state.audioPlaying = false; document.getElementById("player-status-chip").textContent = "Fin de la file"; renderYtQueue(); return; }
             const pitch = document.getElementById("ai-dj-pitch");
             if (pitch) pitch.innerHTML = `${manual ? "⏭" : "🔁"} <strong>${escapeHtml(next.label)}</strong>`;
-            playYouTubeSearchOrVideo(next.query, next.label, next.tasteWord || "");
+            playYouTubeSearchOrVideo(next.query, next.label, next.tasteWord || "", next.libraryRow ? { libraryRow: next.libraryRow } : {});
         }
         function removeFromYtQueue(i) { state.ytQueue.splice(i, 1); saveYtQueue(); renderYtQueue(); }
         function moveInYtQueue(i, d) { const j = i + d; if (j < 0 || j >= state.ytQueue.length) return; [state.ytQueue[i], state.ytQueue[j]] = [state.ytQueue[j], state.ytQueue[i]]; saveYtQueue(); renderYtQueue(); }
@@ -5586,6 +5591,81 @@ JSON : {"artist":"…","title":"titre exact du morceau","query":"Artiste - Titre
         async function ensureLibrary() {
             if (!getAppsScriptUrl()) return [];
             try { return await loadDataset("ratings"); } catch (_) { return []; }
+        }
+
+        // ---------- Trouver la vidéo d'un titre du classeur ----------
+        // 1) recherches « Artiste - Titre », « Artiste Titre », « Titre Artiste » → la vidéo où l'on retrouve l'artiste
+        //    et au moins la moitié des mots du titre ;
+        // 2) sinon Gemini (avec recherche Google) corrige l'artiste et le titre puis on recherche à nouveau ;
+        // 3) sinon la meilleure vidéo du bon artiste plutôt que rien.
+        function cleanLibraryTitle(row) {
+            const artist = String(row["Artiste"] || "").trim();
+            let title = String(row["Chanson"] || row["Album"] || "")
+                .replace(/[\(\[][^\)\]]*(official|officiel|audio|video|vidéo|lyrics?|hd|4k|visuali[sz]er|clip)[^\)\]]*[\)\]]/gi, "")
+                .replace(/\s+(produced|prod\.?)\s+by\s+.*$/i, "")
+                .replace(/\s+/g, " ").trim();
+            if (tasteKey(title).startsWith(tasteKey(artist)) && tasteKey(artist)) title = title.slice(artist.length).replace(/^[\s\-–—:]+/, "");
+            return { artist: artist.replace(/^[\s\-–—]+|[\s\-–—]+$/g, ""), title: title.replace(/^[\s\-–—]+|[\s\-–—]+$/g, ""), album: !row["Chanson"] };
+        }
+        function libScore(artist, title, it) {
+            const hay = new Set(ytTokens(`${it.title} ${it.channel || ""}`));
+            const at = ytTokens(artist), tt = ytTokens(title);
+            const artistOk = !at.length || at.filter(w => hay.has(w)).length / at.length >= 0.67;
+            const frac = tt.length ? tt.filter(w => hay.has(w)).length / tt.length : 0;
+            return { artistOk, frac };
+        }
+        async function searchCollect(queries) {
+            const seen = new Map();
+            for (const q of queries) {
+                for (const it of await searchYouTubeViaWorker(q)) if (!seen.has(it.videoId)) seen.set(it.videoId, it);
+            }
+            return [...seen.values()];
+        }
+        function bestLibraryMatch(artist, title, items, album) {
+            let best = null;
+            for (const it of items) {
+                const sc = libScore(artist, title, it);
+                const long = (it.seconds || 0) > 900;
+                let value = sc.frac + (sc.artistOk ? 0.5 : 0) + (album ? (long ? 0.3 : 0) : (long ? -0.4 : 0));
+                if (/\b(reaction|karaoke|tutorial|lesson|nightcore|slowed|8d)\b/i.test(it.title)) value -= 0.5;
+                if (!best || value > best.value) best = { ...it, ...sc, value };
+            }
+            return best;
+        }
+        async function resolveLibraryVideo(row) {
+            state._approxVideo = false;
+            let { artist, title, album } = cleanLibraryTitle(row);
+            const suffix = album ? " full album" : "";
+            let items = await searchCollect([...new Set([`${artist} - ${title}${suffix}`, `${artist} ${title}${suffix}`])]);
+            let best = bestLibraryMatch(artist, title, items, album);
+            console.info("🎵 Recherche", `${artist} — ${title}`, items.map(i => i.title), best);
+            if (best && best.artistOk && best.frac >= 0.5) return best.videoId;
+            if (best && best.frac >= 0.85) return best.videoId;
+            // Gemini corrige le titre (orthographe, titre officiel, remix…) avec la recherche Google
+            if (getWorkerSecret()) {
+                try {
+                    setYtStatus(`🤖 L'IA cherche le titre exact de « ${escapeHtml(artist)} — ${escapeHtml(title)} »…`);
+                    const fix = await askGeminiJson(`Trouve sur YouTube la vidéo officielle (ou la piste audio « Topic ») de ce titre de ma bibliothèque musicale :
+artiste « ${row["Artiste"]} », ${row["Album"] ? `album « ${row["Album"]} », ` : ""}${album ? "album entier" : `titre « ${row["Chanson"]} »`}.
+Corrige l'orthographe si besoin et donne le nom officiel. Réponds uniquement avec ce JSON : {"artist":"…","title":"…","query":"requête YouTube la plus précise"}`, { search: true });
+                    // la correction doit concerner le même artiste (orthographe), pas un autre
+                    const sameArtist = fix && (!fix.artist || ytTokens(fix.artist).some(w => ytTokens(artist).includes(w)) || !ytTokens(artist).length);
+                    if (fix && sameArtist && (fix.query || fix.title)) {
+                        const a2 = fix.artist || artist, t2 = fix.title || title;
+                        const more = await searchCollect([...new Set([fix.query, `${a2} - ${t2}${suffix}`].filter(Boolean))]);
+                        const b2 = bestLibraryMatch(a2, t2, more, album);
+                        console.info("🤖 Correction IA", fix, more.map(i => i.title), b2);
+                        if (b2 && (b2.artistOk && b2.frac >= 0.4 || b2.frac >= 0.8)) return b2.videoId;
+                        items = items.concat(more);
+                        best = bestLibraryMatch(a2, t2, items, album) || best;
+                    }
+                } catch (err) { console.warn("Correction IA impossible", err); }
+            }
+            // Dernier recours : une vidéo du bon artiste plutôt que rien
+            const byArtist = items.filter(it => libScore(artist, title, it).artistOk);
+            if (byArtist.length) { state._approxVideo = true; lastYtSearchError = "titre exact introuvable, vidéo du même artiste"; return bestLibraryMatch(artist, title, byArtist, album).videoId; }
+            lastYtSearchError = items.length ? `aucune des ${items.length} vidéos trouvées ne correspond à « ${artist} »` : (lastYtSearchError || "aucun résultat");
+            return null;
         }
 
         function libraryQuery(row) {
@@ -6768,7 +6848,8 @@ ${itemsBatch.map((t, i) => `${i + 1}. "${t.word}"`).join("\n")}`, { temperature:
                     body: JSON.stringify({
                         model: opts.model || TEXT_MODEL,
                         contents: [{ role: "user", parts }],
-                        generationConfig: { temperature: opts.temperature ?? 0.5, responseMimeType: "application/json" }
+                        ...(opts.search ? { tools: [{ googleSearch: {} }] } : {}),
+                        generationConfig: opts.search ? { temperature: opts.temperature ?? 0.3 } : { temperature: opts.temperature ?? 0.5, responseMimeType: "application/json" }
                     })
                 });
                 if (res.status === 429 && attempt < 2) { await new Promise(r => setTimeout(r, (attempt + 1) * 4000)); continue; }
@@ -7454,7 +7535,7 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
                     renderRatings(false, true);
                 }
                 else if (act === "play") playYouTubeSearchOrVideo(query, label, row["Artiste"], { libraryRow: row });
-                else if (act === "queue") enqueueYouTube(query, label, row["Artiste"]);
+                else if (act === "queue") enqueueYouTube(query, label, row["Artiste"], row);
                 else if (act === "del" && confirm(`Supprimer « ${label} » du classeur ?`)) {
                     await appsScriptPost("rating_delete", { id: row.ID });
                     dataStore.ratings = dataStore.ratings.filter(r => r !== row); renderRatings(false, true);
