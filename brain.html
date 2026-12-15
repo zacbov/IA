@@ -1735,7 +1735,7 @@
 
 <script>
         // ⚙️ Version du fichier : affichée au survol du logo Æ et dans la console (pour vérifier que la bonne version est chargée)
-        const APP_VERSION = "v12.5 — 15/12/2026 20:15";
+        const APP_VERSION = "v12.6 — 15/12/2026 20:35";
         console.info("CERVEAU", APP_VERSION);
         // =====================================================================
         // CLÉS DE STOCKAGE (localStorage) — une seule table, migration automatique des anciennes clés
@@ -1775,9 +1775,10 @@
             WORKPLACE_URL: "cerveau.workplace.url",
             WORKPLACE_CODE: "cerveau.workplace.code",
             AI_NEXT: "cerveau.audio.aiNext",
-            YT_IDS: "cerveau.audio.ytIds",
+            YT_IDS: "cerveau.audio.ytIds.v2",   // v2 : l'ancienne mémoire (polluée par la vidéo « à la une ») est abandonnée
             PHOTO_KIND: "cerveau.dailyPhoto.kind"
         };
+        try { localStorage.removeItem("cerveau.audio.ytIds"); } catch (_) {}
         (function migrateStorageKeys() {   // anciennes clés v5/v6/v9/v10 → nouvelles, une seule fois
             const OLD = {
                 "cerveau_v5_worker_url": STORE.WORKER_URL,
@@ -5335,6 +5336,9 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
         // ⚙️ Mémoire des vidéos déjà trouvées (recherche → identifiant), pour ne pas rechercher deux fois le même titre
         const YT_CACHE_MAX = 3000;
         function ytCacheGet(q) { try { return (JSON.parse(localStorage.getItem(STORE.YT_IDS) || "{}"))[tasteKey(q)] || null; } catch (_) { return null; } }
+        function ytCacheDel(q) {
+            try { const m = JSON.parse(localStorage.getItem(STORE.YT_IDS) || "{}"); delete m[tasteKey(q)]; localStorage.setItem(STORE.YT_IDS, JSON.stringify(m)); } catch (_) {}
+        }
         function ytCacheSet(q, id) {
             try {
                 const m = JSON.parse(localStorage.getItem(STORE.YT_IDS) || "{}"); m[tasteKey(q)] = id;
@@ -5352,8 +5356,25 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
             document.getElementById("player-status-chip").textContent = "⏳ Recherche…";
             renderYtQueue();
             const touchCandidate = tasteWordToTouch || labelTitle || "";
+            const token0 = state.ytNow;
+            // Contrôle : 2,5 s après le lancement, on lit le vrai titre de la vidéo. Si l'artiste n'y est pas,
+            // la vidéo est oubliée (mémoire), puis une seule nouvelle recherche sans mémoire est lancée.
+            const verify = () => setTimeout(() => {
+                if (state.ytNow !== token0 || !ytPlayer?.getVideoData) return;
+                const vd = ytPlayer.getVideoData() || {};
+                if (!vd.title) return;
+                const want = opts.libraryRow ? cleanLibraryTitle(opts.libraryRow) : { artist: String(queryOrVideoId).split(/\s+[-–—]\s+/)[0], title: String(queryOrVideoId).split(/\s+[-–—]\s+/).slice(1).join(" ") };
+                const sc = libScore(want.artist, want.title || want.artist, { title: vd.title, channel: vd.author });
+                console.info("🎵 Vérification", { demandé: `${want.artist} — ${want.title}`, joué: `${vd.title} (${vd.author})`, ...sc });
+                if (sc.artistOk || sc.frac >= 0.6) return;
+                ytCacheDel(queryOrVideoId);
+                if (opts._retried) { setYtStatus(`⚠️ La vidéo trouvée (« ${escapeHtml(vd.title)} ») ne correspond pas — vérifie le Worker (🩺)`); return; }
+                setYtStatus(`⚠️ Mauvaise vidéo (« ${escapeHtml(vd.title)} ») : nouvelle recherche…`);
+                playYouTubeSearchOrVideo(queryOrVideoId, labelTitle, tasteWordToTouch, { ...opts, _retried: true, _noCache: true });
+            }, 2500);
             const started = async () => {
                 state.audioPlaying = true;
+                verify();
                 // Gemini sait ce qui joue (sans y répondre) : il peut en parler si tu lui demandes
                 if (state.liveReady) {
                     const r = opts.libraryRow;
@@ -5366,7 +5387,7 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
                 }
             };
             if (/^[a-zA-Z0-9_-]{11}$/.test(queryOrVideoId)) { ytLoadVideoId(queryOrVideoId).then(started); return; }
-            const known = ytCacheGet(queryOrVideoId);
+            const known = opts._noCache ? null : ytCacheGet(queryOrVideoId);
             if (known) { ytLoadVideoId(known).then(started); return; }
             setYtStatus(`⏳ Recherche vidéo : ${escapeHtml(labelTitle || queryOrVideoId)}…`);
             const token = state.ytNow;
@@ -7584,9 +7605,14 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
                 if (r.status === 401) throw new Error("secret refusé"); if (!r.ok) throw new Error("HTTP " + r.status); return "accepté";
             });
             await step("Recherche YouTube (Worker v4.4)", async () => {
-                const items = await searchYouTubeViaWorker("Wardruna - Helvegen");
-                if (!items.length) throw new Error(lastYtSearchError || "aucun résultat");
-                return `${items.length} résultats, 1er : « ${items[0].title} »`;
+                const a = await searchYouTubeViaWorker("Wardruna - Helvegen");
+                if (!a.length) throw new Error(lastYtSearchError || "aucun résultat");
+                const b = await searchYouTubeViaWorker("Summoning - Farewell");
+                const okA = a.slice(0, 5).some(it => /wardruna/i.test(`${it.title} ${it.channel}`));
+                const okB = b.slice(0, 5).some(it => /summoning/i.test(`${it.title} ${it.channel}`));
+                if (!okA || !okB || (b[0] && a[0].videoId === b[0].videoId))
+                    throw new Error(`résultats sans rapport avec la recherche (1er pour Wardruna : « ${a[0].title} », pour Summoning : « ${b[0]?.title || "—"} ») → recolle le dernier worker.js puis Deploy`);
+                return `résultats cohérents (« ${a.find(it => /wardruna/i.test(it.title + it.channel)).title} »)`;
             });
             await step("Apps Script", async () => {
                 if (!getAppsScriptUrl()) throw new Error("URL manquante");
