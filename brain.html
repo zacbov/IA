@@ -162,7 +162,8 @@
         input:focus, select:focus, textarea:focus { border-color: var(--amber); }
         textarea.idea-box, #live-text-input { font-family: var(--font-sans); font-size: 14.5px; }
         [hidden] { display: none !important; }
-        .pw-form { display: contents; }   /* chaque champ secret dans son propre petit formulaire (recommandation Chrome) */   /* « hidden » respecté même sur les éléments stylés en flex */
+        .pw-form { display: contents; }
+        .diag-box { margin-top: 6px; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.7; }   /* chaque champ secret dans son propre petit formulaire (recommandation Chrome) */   /* « hidden » respecté même sur les éléments stylés en flex */
         :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
         .book-title, .radar-title, .taste-word, .tr-ai, .tr-user { font-family: var(--font-sans); }
         .panel-title, .corner-title { letter-spacing: 0.14em; }
@@ -843,7 +844,7 @@
     <header>
         <div class="top-bar">
             <div class="brand-cluster">
-                <div class="brand-logo">Æ</div>
+                <div class="brand-logo" id="brand-logo" title="Version…">Æ</div>
                 <div>
                     <div class="brand-title">CERVEAU</div>
                 </div>
@@ -1651,6 +1652,11 @@
                     </div>
                     <div id="cfg-music-sheet-status" class="hint-text" style="margin-top:4px;"></div>
                 </div>
+                <!-- 🩺 Vérifie en un clic : version chargée, Worker, recherche YouTube, Apps Script et classeur relié -->
+                <div class="field-group">
+                    <button type="button" class="btn-cyan" onclick="runDiagnostics()">🩺 Vérifier les connexions</button>
+                    <div id="cfg-diag" class="diag-box"></div>
+                </div>
                 <!-- ⚙️ Atelier GitHub Workplace : URL du Worker « workplace » et son ACCESS_CODE -->
                 <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;" class="field-group">
                     <div>
@@ -1728,6 +1734,9 @@
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script>
+        // ⚙️ Version du fichier : affichée au survol du logo Æ et dans la console (pour vérifier que la bonne version est chargée)
+        const APP_VERSION = "v12.4 — 15/12/2026 19:45";
+        console.info("CERVEAU", APP_VERSION);
         // =====================================================================
         // CLÉS DE STOCKAGE (localStorage) — une seule table, migration automatique des anciennes clés
         // =====================================================================
@@ -2371,6 +2380,7 @@ function jsonResponse(obj) {
         // =====================================================================
         document.addEventListener("DOMContentLoaded", () => {
             
+            document.getElementById("brand-logo").title = "CERVEAU " + APP_VERSION;
             const hs = document.getElementById("live-headset"); if (hs) hs.checked = !!localStorage.getItem(STORE.HEADSET);
 
             loadTastes();
@@ -5003,16 +5013,23 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
 
         // Route du Worker : GET /proxy/youtube-search?q=… → { ok, items: [{ videoId, title, channel, seconds }] }
         // (lit la page de résultats YouTube côté serveur : pas de clé, pas de quota). Code du Worker : voir message de livraison.
+        let lastYtSearchError = "";
         async function searchYouTubeViaWorker(q) {
             const secret = getWorkerSecret();
-            if (!secret) return [];
-            const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 6000);
+            if (!secret) { lastYtSearchError = "secret Worker manquant (⚙️ Config)"; return []; }
+            const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 9000);
             try {
                 const res = await fetch(`${getWorkerUrl()}/proxy/youtube-search?q=${encodeURIComponent(q)}`, { headers: { "X-App-Secret": secret }, signal: ctrl.signal });
-                if (!res.ok) return [];
-                const data = await res.json();
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.ok) {
+                    lastYtSearchError = res.status === 404 || /introuvable|not found|inconnu/i.test(data.error || "") ? "route /proxy/youtube-search absente : redéploie le Worker v4.4"
+                        : res.status === 401 ? "secret Worker refusé" : `Worker ${res.status} : ${data.error || "erreur"}`;
+                    return [];
+                }
+                lastYtSearchError = "";
                 return (data.items || []).filter(it => /^[a-zA-Z0-9_-]{11}$/.test(it.videoId || ""));
-            } catch (_) { return []; } finally { clearTimeout(timer); }
+            } catch (err) { lastYtSearchError = err.name === "AbortError" ? "Worker trop lent (9 s)" : `Worker injoignable (${err.message})`; return []; }
+            finally { clearTimeout(timer); }
         }
 
         // ---------- Choix de la bonne vidéo ----------
@@ -5061,7 +5078,8 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
         }
         async function resolveSingleYouTubeQuery(q) {
             let fallback = null;
-            for (const source of [searchYouTubeViaWorker, searchPipedItems, searchInvidiousItems]) {
+            // Seul le Worker est interrogé : Piped et Invidious refusent les appels depuis une page web (CORS)
+            for (const source of [searchYouTubeViaWorker]) {
                 let items = [];
                 try { items = await source(q); } catch (_) {}
                 const best = pickBestVideo(q, items);
@@ -5356,7 +5374,7 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
                 if (state.ytNow !== token) return;   // une autre demande est passée entre-temps
                 if (vid) { ytCacheSet(queryOrVideoId, vid); ytLoadVideoId(vid).then(started); return; }
                 const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(queryOrVideoId)}`;
-                setYtStatus(`Introuvable : <a class="radar-link" href="${url}" target="_blank" rel="noopener">ouvrir sur YouTube ↗</a>`);
+                setYtStatus(`⚠️ ${escapeHtml(lastYtSearchError || "aucune vidéo correspondante")} — <a class="radar-link" href="${url}" target="_blank" rel="noopener">ouvrir sur YouTube ↗</a>`);
                 if (state.ytQueue.length) setTimeout(() => playNextInYtQueue(false), 1500);
             });
         }
@@ -5570,6 +5588,15 @@ JSON : {"artist":"…","title":"titre exact du morceau","query":"Artiste - Titre
             try { return await loadDataset("ratings"); } catch (_) { return []; }
         }
 
+        function libraryQuery(row) {
+            const artist = String(row["Artiste"] || "").trim();
+            let title = String(row["Chanson"] || row["Album"] || "")
+                .replace(/[\(\[][^\)\]]*(official|officiel|audio|video|vidéo|lyrics?|hd|4k|visuali[sz]er|clip)[^\)\]]*[\)\]]/gi, "")
+                .replace(/\s+/g, " ").trim();
+            if (tasteKey(title).startsWith(tasteKey(artist))) title = title.slice(artist.length).replace(/^[\s\-–—:]+/, "");
+            return row["Chanson"] ? `${artist} - ${title}` : `${artist} - ${title} full album`;
+        }
+
         async function djPickFromLibrary() {
             if (!getAppsScriptUrl()) return null;
             const rows = await ensureLibrary();
@@ -5598,7 +5625,7 @@ JSON : {"artist":"…","title":"titre exact du morceau","query":"Artiste - Titre
                     const label = `${pick["Artiste"]} — ${pick["Chanson"]}`;
                     document.getElementById("ai-dj-pitch").innerHTML =
                         `🎲 ${"★".repeat(+pick["Étoiles"] || 0)} · ${+pick["Lectures"] || 0} lecture(s)${pick["Style général"] ? " · " + escapeHtml(pick["Style général"]) : ""}<br><strong>${escapeHtml(label)}</strong>`;
-                    playYouTubeSearchOrVideo(`${pick["Artiste"]} - ${pick["Chanson"]}`, label, pick["Artiste"], { libraryRow: pick });
+                    playYouTubeSearchOrVideo(libraryQuery(pick), label, pick["Artiste"], { libraryRow: pick });
                     return;
                 }
                 // Classeur indisponible : un titre d'un artiste de gouts.json (toujours sur YouTube, pas de radio)
@@ -7122,6 +7149,15 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
             document.getElementById("cfg-apps-script-url").value = getAppsScriptUrl();
             document.getElementById("cfg-apps-token").textContent = getAppsScriptToken().slice(0, 8) + "…";
             document.getElementById("cfg-workplace-url").value = getWorkplaceUrl();
+            if (getAppsScriptUrl()) appsScriptGet("data_info").then(r => {
+                const st = document.getElementById("cfg-music-sheet-status");
+                if (!r.ok) { st.textContent = `⚠️ ${r.error || "Apps Script en erreur"}`; return; }
+                if (!r.musicTab) { st.textContent = "⚠️ Code Apps Script ancien : recolle-le (📋) puis Déployer → Nouvelle version"; return; }
+                st.textContent = /Cerveau — Données/.test(r.name)
+                    ? `⚠️ Classeur par défaut « ${r.name} » (vide) — colle l'URL de TON classeur puis 🔗 Relier`
+                    : `✓ Relié : « ${r.name} » (onglet ${r.musicTab})`;
+                if (!document.getElementById("cfg-music-sheet").value) document.getElementById("cfg-music-sheet").value = r.url;
+            }).catch(() => {});
             document.getElementById("cfg-workplace-code").value = localStorage.getItem(STORE.WORKPLACE_CODE) || "";
             document.getElementById("cfg-pantry-sync-url").value = getPantrySyncUrl();
             document.getElementById("cfg-gemini-key").value = localStorage.getItem(STORE.GEMINI_KEY) || "";
@@ -7408,7 +7444,7 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
             const tr = e.target.closest("tr[data-id]"); if (!tr) return;
             const row = (dataStore.ratings || []).find(r => String(r.ID) === tr.dataset.id); if (!row) return;
             const star = e.target.closest("[data-star]"), act = e.target.closest("[data-act]")?.dataset.act;
-            const query = `${row["Artiste"]} - ${row["Chanson"] || row["Album"]}${row["Chanson"] ? "" : " full album"}`;
+            const query = libraryQuery(row);
             const label = `${row["Artiste"]} — ${row["Chanson"] || row["Album"]}`;
             try {
                 if (star) {
@@ -7450,6 +7486,41 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
             try { const r = await appsScriptGet("data_info"); if (r.ok) window.open(r.url, "_blank", "noopener"); else throw new Error(r.error); }
             catch (err) { showToast(err.message); }
         }
+        // 🩺 Diagnostic : chaque maillon testé séparément, résultat lisible
+        async function runDiagnostics() {
+            const box = document.getElementById("cfg-diag");
+            const lines = [];
+            const show = () => { box.innerHTML = lines.map(([ok, t]) => `<div>${ok === null ? "⏳" : ok ? "✅" : "❌"} ${t}</div>`).join(""); };
+            const step = async (label, fn) => {
+                lines.push([null, escapeHtml(label)]); show();
+                try { const msg = await fn(); lines[lines.length - 1] = [true, `${escapeHtml(label)} — ${escapeHtml(msg || "OK")}`]; }
+                catch (err) { lines[lines.length - 1] = [false, `${escapeHtml(label)} — ${escapeHtml(err.message)}`]; }
+                show();
+            };
+            lines.push([true, `Cerveau chargé : ${escapeHtml(APP_VERSION)} (si ce n'est pas la dernière version, vide le cache : Ctrl+F5)`]); show();
+            await step("Worker (secret)", async () => {
+                const r = await fetch(getWorkerUrl() + "/proxy/ping", { headers: { "X-App-Secret": getWorkerSecret() } });
+                if (r.status === 401) throw new Error("secret refusé"); if (!r.ok) throw new Error("HTTP " + r.status); return "accepté";
+            });
+            await step("Recherche YouTube (Worker v4.4)", async () => {
+                const items = await searchYouTubeViaWorker("Wardruna - Helvegen");
+                if (!items.length) throw new Error(lastYtSearchError || "aucun résultat");
+                return `${items.length} résultats, 1er : « ${items[0].title} »`;
+            });
+            await step("Apps Script", async () => {
+                if (!getAppsScriptUrl()) throw new Error("URL manquante");
+                const r = await appsScriptGet("data_info");
+                if (!r.ok) throw new Error(r.error || "erreur");
+                if (!r.musicTab) throw new Error("ancien code Apps Script : recolle le code 📋 puis Nouvelle version");
+                return `classeur relié : « ${r.name} », onglet ${r.musicTab}${/Cerveau — Données/.test(r.name) ? " ⚠️ classeur par défaut, pas le tien : colle son URL ci-dessus puis 🔗 Relier" : ""}`;
+            });
+            await step("Bibliothèque musicale", async () => {
+                const rows = await loadDataset("ratings", true);
+                if (!rows.length) throw new Error("onglet vide : ton classeur n'est pas relié");
+                return `${rows.length} titres lus`;
+            });
+        }
+
         // Relie ton classeur existant (URL collée dans ⚙️ Config) au script
         async function linkMusicSheet() {
             const v = document.getElementById("cfg-music-sheet").value.trim();
