@@ -1735,7 +1735,7 @@
 
 <script>
         // ⚙️ Version du fichier : affichée au survol du logo Æ et dans la console (pour vérifier que la bonne version est chargée)
-        const APP_VERSION = "v12.6 — 15/12/2026 20:35";
+        const APP_VERSION = "v12.7 — 15/12/2026 20:50";
         console.info("CERVEAU", APP_VERSION);
         // =====================================================================
         // CLÉS DE STOCKAGE (localStorage) — une seule table, migration automatique des anciennes clés
@@ -2032,7 +2032,7 @@ function doPost(e) {
       if (body.action === "save_gouts") return jsonResponse(saveGoutsJson(EDITABLE_FOLDER_ID, body.payload));
       if (body.action === "save_photo") return jsonResponse(savePhoto(EDITABLE_FOLDER_ID, body.name, body.mime, body.base64));
       if (body.action === "rating_upsert") return jsonResponse(upsertRating(body.item || {}));
-      if (body.action === "rating_delete") return jsonResponse(deleteRow(musicTab(), body.id));
+      if (body.action === "rating_delete") return jsonResponse(deleteRow(musicTab(), body.id, body.row));
       if (body.action === "track_played") return jsonResponse(trackPlayed(body.item || {}));
       if (body.action === "data_link") return jsonResponse(linkSpreadsheet(body.id || ""));
       if (body.action === "todo_upsert") return jsonResponse(upsertTodo(body.item || {}));
@@ -2189,33 +2189,48 @@ function linkSpreadsheet(idOrUrl) {
   return { ok: true, name: ss.getName(), url: ss.getUrl(), musicTab: musicTab() };
 }
 
-// Lit un onglet en objets { colonne: valeur } ; les colonnes ajoutées à la main sont conservées
+// En-têtes nettoyés : « ID » et « ID  » (espace en trop) désignent la même colonne
+function headerOf(sh) {
+  return sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0].map(function (h) { return String(h).replace(/\\s+/g, " ").trim(); });
+}
+// Lit un onglet en objets { colonne: valeur } + _row (numéro de ligne dans la feuille) ; colonnes ajoutées à la main conservées
 function readRows(name) {
   const sh = dataSpreadsheet().getSheetByName(name);
   const values = sh.getDataRange().getValues();
-  const head = values.shift() || [];
-  return values.filter(function (r) { return r.join("") !== ""; }).map(function (r) {
-    const o = {};
-    head.forEach(function (h, i) { if (h !== "") o[h] = r[i] instanceof Date ? Utilities.formatDate(r[i], Session.getScriptTimeZone(), DATE_FMT) : r[i]; });
-    return o;
+  values.shift();
+  const head = headerOf(sh);
+  const out = [];
+  values.forEach(function (r, i) {
+    if (r.join("") === "") return;
+    const o = { _row: i + 2 };
+    head.forEach(function (h, j) { if (h !== "") o[h] = r[j] instanceof Date ? Utilities.formatDate(r[j], Session.getScriptTimeZone(), DATE_FMT) : r[j]; });
+    out.push(o);
   });
+  return out;
 }
 function findRow(sh, idCol, id) {
   const ids = sh.getRange(2, idCol, Math.max(1, sh.getLastRow() - 1), 1).getValues();
   for (let i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(id)) return i + 2;
   return -1;
 }
-// Écrit un objet dans la ligne de même ID (ou une nouvelle ligne) ; seules les colonnes fournies changent
+// Écrit un objet dans la ligne de même ID, ou la ligne _row (vérifiée par l'artiste), sinon une nouvelle ligne ;
+// seules les colonnes fournies changent
 function writeObject(name, obj, idKey, newId) {
   const sh = dataSpreadsheet().getSheetByName(name);
-  const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+  const head = headerOf(sh);
   const idCol = head.indexOf(idKey) + 1;
-  let row = obj[idKey] ? findRow(sh, idCol, obj[idKey]) : -1;
-  if (row < 0) { obj[idKey] = obj[idKey] || (newId ? newId(sh, idCol) : Utilities.getUuid().slice(0, 8)); row = sh.getLastRow() + 1; }
+  let row = obj[idKey] && idCol > 0 ? findRow(sh, idCol, obj[idKey]) : -1;
+  if (row < 0 && obj._row >= 2 && obj._row <= sh.getLastRow()) {
+    const ca = head.indexOf("Artiste");
+    const same = ca < 0 || !obj["Artiste"] || norm(sh.getRange(obj._row, ca + 1).getValue()) === norm(obj["Artiste"]);
+    if (same) row = obj._row;
+  }
+  delete obj._row;
+  if (row < 0) { if (idCol > 0) obj[idKey] = obj[idKey] || (newId ? newId(sh, idCol) : Utilities.getUuid().slice(0, 8)); row = sh.getLastRow() + 1; }
   const current = row <= sh.getLastRow() ? sh.getRange(row, 1, 1, head.length).getValues()[0] : head.map(function () { return ""; });
   const next = head.map(function (h, i) { return obj[h] !== undefined ? obj[h] : current[i]; });
   sh.getRange(row, 1, 1, head.length).setValues([next]);
-  return obj[idKey];
+  return obj[idKey] || row;
 }
 // Nouvel identifiant dans la suite des tiens : it_0001 … it_2364 → it_2365
 function nextMusicId(sh, idCol) {
@@ -2232,14 +2247,14 @@ function norm(x) { return String(x || "").toLowerCase().normalize("NFD").replace
 function upsertRating(it) {
   const tab = musicTab(), rows = readRows(tab);
   if (it["Étoiles"] && !it["Statut"]) it["Statut"] = STATUS_BY_STARS[+it["Étoiles"]] || "Écouté";
-  if (!it.ID) {
+  if (!it.ID && !it._row) {
     const a = norm(it["Artiste"]), c = norm(it["Chanson"]), al = norm(it["Album"]);
     const hit = rows.find(function (r) {
       if (norm(r["Artiste"]) !== a) return false;
       if (c) return norm(r["Chanson"]) === c && (!al || !norm(r["Album"]) || norm(r["Album"]) === al);
       return !norm(r["Chanson"]) && norm(r["Album"]) === al;   // album entier
     });
-    if (hit) it.ID = hit.ID;
+    if (hit) { if (hit.ID) it.ID = hit.ID; else it._row = hit._row; }
     else {
       it["Ajouté le"] = today();
       const same = rows.find(function (r) { return norm(r["Artiste"]) === norm(it["Artiste"]) && r["Style général"]; });
@@ -2256,7 +2271,7 @@ function upsertRating(it) {
 // Un morceau du classeur vient d'être écouté dans le Cerveau : Lectures + 1
 function trackPlayed(it) {
   const tab = musicTab(), sh = dataSpreadsheet().getSheetByName(tab);
-  const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+  const head = headerOf(sh);
   const ca = head.indexOf("Artiste"), cc = head.indexOf("Chanson"), cl = head.indexOf("Lectures"), cm = head.indexOf("Modifié le");
   if (ca < 0 || cc < 0 || cl < 0) return { ok: false, error: "colonnes Artiste / Chanson / Lectures introuvables" };
   const data = sh.getRange(2, 1, Math.max(1, sh.getLastRow() - 1), head.length).getValues();
@@ -2266,7 +2281,7 @@ function trackPlayed(it) {
       const n = (+data[i][cl] || 0) + 1;
       sh.getRange(i + 2, cl + 1).setValue(n);
       if (cm >= 0) sh.getRange(i + 2, cm + 1).setValue(today());
-      return { ok: true, found: true, lectures: n, id: data[i][head.indexOf("ID")] };
+      return { ok: true, found: true, lectures: n, id: head.indexOf("ID") >= 0 ? data[i][head.indexOf("ID")] : "", row: i + 2 };
     }
   }
   return { ok: true, found: false };
@@ -2277,10 +2292,11 @@ function upsertTodo(it) {
   if (it["Statut"] === "Fait" && !it["Terminée le"]) it["Terminée le"] = now;
   return { ok: true, id: writeObject("Tâches", it, "ID") };
 }
-function deleteRow(name, id) {
+function deleteRow(name, id, rowNum) {
   const sh = dataSpreadsheet().getSheetByName(name);
-  const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
-  const row = findRow(sh, head.indexOf("ID") + 1, id);
+  const head = headerOf(sh);
+  let row = id && head.indexOf("ID") >= 0 ? findRow(sh, head.indexOf("ID") + 1, id) : -1;
+  if (row < 0 && rowNum >= 2 && rowNum <= sh.getLastRow()) row = rowNum;
   if (row > 0) sh.deleteRow(row);
   return { ok: row > 0 };
 }
@@ -6856,7 +6872,8 @@ ${itemsBatch.map((t, i) => `${i + 1}. "${t.word}"`).join("\n")}`, { temperature:
 
         // ---------- Appel IA texte → JSON (Gemini via le Worker, sortie JSON native) ----------
         // ⚙️ Modèle texte utilisé pour les petites tâches (analyse, choix d'artiste, morceau suivant…)
-        const TEXT_MODEL = "gemini-2.5-flash";
+        // « auto » = le Worker prend le premier modèle Gemini texte disponible sur ta clé (évite les 404 des modèles retirés)
+        const TEXT_MODEL = "auto";
         async function askGeminiJson(prompt, opts = {}) {
             const secret = getWorkerSecret();
             if (!secret) throw new Error("Secret Worker manquant");
@@ -7525,9 +7542,10 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
             list.sort(SORTS[sort] || SORTS.recent);
             document.getElementById("ratings-count").textContent = `${list.length} / ${rows.length}`;
             const page = list.slice(0, ratingsShown);
+            state.ratingsView = page;   // la ligne cliquée = page[data-i] (indépendant de la colonne ID)
             box.innerHTML = list.length ? `<div class="table-scroll"><table class="data-table">
                 <thead><tr><th>Artiste</th><th>Album</th><th>Chanson</th><th>Style</th><th>Note</th><th>Statut</th><th title="Lectures">▶︎</th><th>Durée</th><th>Année</th><th></th></tr></thead>
-                <tbody>${page.map(r => `<tr data-id="${escapeAttr(r.ID)}">
+                <tbody>${page.map((r, i) => `<tr data-i="${i}">
                     <td class="strong">${escapeHtml(r["Artiste"])}</td>
                     <td>${escapeHtml(r["Album"])}</td>
                     <td>${escapeHtml(r["Chanson"])}</td>
@@ -7542,9 +7560,14 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
                 ${list.length > page.length ? `<button type="button" class="more-btn" onclick="ratingsShown += ${RATINGS_PAGE}; renderRatings(false, true)">Afficher ${Math.min(RATINGS_PAGE, list.length - page.length)} de plus (${list.length - page.length} restants)</button>` : ""}`
                 : `<div class="hint-text">Aucun titre pour ce filtre.</div>`;
         }
+        // Référence d'une ligne pour la modifier : ID si présent, sinon numéro de ligne du classeur (+ artiste/chanson pour vérifier)
+        function rowRef(row) {
+            return row.ID ? { ID: row.ID } : { _row: row._row, "Artiste": row["Artiste"], "Chanson": row["Chanson"] || "" };
+        }
+
         async function onRatingsClick(e) {
-            const tr = e.target.closest("tr[data-id]"); if (!tr) return;
-            const row = (dataStore.ratings || []).find(r => String(r.ID) === tr.dataset.id); if (!row) return;
+            const tr = e.target.closest("tr[data-i]"); if (!tr) return;
+            const row = (state.ratingsView || [])[+tr.dataset.i]; if (!row) return;
             const star = e.target.closest("[data-star]"), act = e.target.closest("[data-act]")?.dataset.act;
             const query = libraryQuery(row);
             const label = `${row["Artiste"]} — ${row["Chanson"] || row["Album"]}`;
@@ -7552,22 +7575,23 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
                 if (star) {
                     const n = +star.dataset.star;
                     row["Étoiles"] = n; row["Statut"] = STATUS_BY_STARS[n];
-                    await saveRating({ ID: row.ID, "Étoiles": n, "Statut": STATUS_BY_STARS[n] });
+                    await saveRating({ ...rowRef(row), "Étoiles": n, "Statut": STATUS_BY_STARS[n] });
                     renderRatings(false, true);
                 }
                 else if (act === "play") playYouTubeSearchOrVideo(query, label, row["Artiste"], { libraryRow: row });
                 else if (act === "queue") enqueueYouTube(query, label, row["Artiste"], row);
                 else if (act === "del" && confirm(`Supprimer « ${label} » du classeur ?`)) {
-                    await appsScriptPost("rating_delete", { id: row.ID });
+                    await appsScriptPost("rating_delete", { id: row.ID || "", row: row._row || 0 });
                     dataStore.ratings = dataStore.ratings.filter(r => r !== row); renderRatings(false, true);
                 }
             } catch (err) { showToast(err.message); }
         }
         async function onRatingsChange(e) {
             const sel = e.target.closest(".rating-status"); if (!sel) return;
-            const tr = sel.closest("tr[data-id]");
-            const row = (dataStore.ratings || []).find(r => String(r.ID) === tr.dataset.id); if (row) row["Statut"] = sel.value;
-            try { await saveRating({ ID: tr.dataset.id, "Statut": sel.value }); } catch (err) { showToast(err.message); }
+            const tr = sel.closest("tr[data-i]");
+            const row = (state.ratingsView || [])[+tr.dataset.i]; if (!row) return;
+            row["Statut"] = sel.value;
+            try { await saveRating({ ...rowRef(row), "Statut": sel.value }); } catch (err) { showToast(err.message); }
         }
         async function addRatingFromForm() {
             const v = (id) => document.getElementById(id).value.trim();
