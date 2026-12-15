@@ -161,6 +161,7 @@
         }
         input:focus, select:focus, textarea:focus { border-color: var(--amber); }
         textarea.idea-box, #live-text-input { font-family: var(--font-sans); font-size: 14.5px; }
+        [hidden] { display: none !important; }   /* « hidden » respecté même sur les éléments stylés en flex */
         :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
         .book-title, .radar-title, .taste-word, .tr-ai, .tr-user { font-family: var(--font-sans); }
         .panel-title, .corner-title { letter-spacing: 0.14em; }
@@ -710,6 +711,10 @@
         .data-table td.strong { color: #fff; font-weight: 600; }
         .data-table select { padding: 2px 4px; font-size: 11.5px; }
         .row-actions { white-space: nowrap; text-align: right; }
+        .table-scroll { overflow-x: auto; }
+        .data-table td.num { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+        .style-chip { font-family: var(--font-mono); font-size: 10px; padding: 1px 6px; border-radius: 10px; border: 1px solid var(--border-strong); color: var(--cyan); white-space: nowrap; }
+        .more-btn { width: 100%; justify-content: center; margin-top: 8px; }
         .row-actions button { padding: 1px 6px; font-size: 11px; }
         .two-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
         .agenda-day { margin-bottom: 10px; }
@@ -875,7 +880,7 @@
                         <input type="checkbox" id="live-headset" onchange="onHeadsetToggle(this)"> 🎧 Casque
                     </label>
                     <!-- Coupe / rouvre vraiment le micro : micro coupé = musique en pleine qualité sur téléphone -->
-                    <button type="button" id="btn-live-mic" class="btn-xs" onclick="toggleLiveMic()" hidden>🎙️ Micro ouvert</button>
+                    <button type="button" id="btn-live-mic" class="btn-xs" onclick="toggleLiveMic()" style="display:none;">🎙️ Micro ouvert</button>
                 </div>
                 <div style="display:flex; gap:6px; align-items:center;">
                     <span id="drive-header-badge" class="status-pill">📚 Drive : …</span>
@@ -924,7 +929,7 @@
                 🥫 Garde-Manger
             </button>
             <button type="button" id="ctab-notes" class="center-tab-btn" onclick="switchCenterTab('notes')">
-                ⭐ Notes
+                ⭐ Musique
             </button>
             <button type="button" id="ctab-agenda" class="center-tab-btn" onclick="switchCenterTab('agenda')">
                 📅 Agenda &amp; Tâches
@@ -1186,7 +1191,7 @@
         <div id="cview-notes" class="center-view">
             <section class="panel">
                 <div class="panel-head">
-                    <h2 class="panel-title">⭐ Notes musicales &amp; albums à écouter</h2>
+                    <h2 class="panel-title">⭐ Bibliothèque musicale — notes, lectures &amp; albums à écouter</h2>
                     <div style="display:flex; gap:6px; flex-wrap:wrap;">
                         <button type="button" onclick="renderRatings(true)">🔄 Actualiser</button>
                         <button type="button" class="btn-emerald" onclick="openDataSheet()">📊 Ouvrir le classeur</button>
@@ -1196,14 +1201,17 @@
                     <input type="text" id="rf-artist" placeholder="Artiste" aria-label="Artiste">
                     <input type="text" id="rf-album" placeholder="Album" aria-label="Album">
                     <input type="text" id="rf-track" placeholder="Chanson (vide = album)" aria-label="Chanson">
-                    <select id="rf-stars" aria-label="Étoiles"><option value="">—</option><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select>
-                    <select id="rf-status" aria-label="Statut"><option>Écouté</option><option>À écouter</option><option>Favori</option></select>
+                    <select id="rf-style" aria-label="Style général" style="max-width:190px;"><option value="">Style (auto)</option></select>
+                    <input type="number" id="rf-year" placeholder="Année" aria-label="Année" style="width:76px; flex:0 0 auto;" min="1900" max="2100">
+                    <select id="rf-stars" aria-label="Étoiles"><option value="">★</option><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select>
+                    <select id="rf-status" aria-label="Statut"><option value="">Statut (auto)</option><option>Favori</option><option>À garder</option><option>Écouté</option><option>À écouter</option></select>
                     <button type="button" class="btn-amber" onclick="addRatingFromForm()">＋ Ajouter</button>
                 </div>
                 <div class="form-row">
-                    <input type="text" id="ratings-search" placeholder="🔍 Filtrer (artiste, album, chanson)" oninput="renderRatings()" style="flex:2;">
-                    <select id="ratings-status" onchange="renderRatings()"><option value="">Tous les statuts</option><option>Écouté</option><option>À écouter</option><option>Favori</option></select>
-                    <select id="ratings-sort" onchange="renderRatings()"><option value="recent">Récents</option><option value="stars">Mieux notés</option><option value="artist">Artiste A→Z</option></select>
+                    <input type="text" id="ratings-search" placeholder="🔍 Filtrer (artiste, album, chanson, genre)" oninput="clearTimeout(window._rsT); window._rsT = setTimeout(renderRatings, 200)" style="flex:2;">
+                    <select id="ratings-style" onchange="renderRatings()" aria-label="Style" style="max-width:220px;"><option value="">Tous les styles</option></select>
+                    <select id="ratings-status" onchange="renderRatings()" aria-label="Statut"><option value="">Tous les statuts</option><option>Favori</option><option>À garder</option><option>Écouté</option><option>À écouter</option></select>
+                    <select id="ratings-sort" onchange="renderRatings()" aria-label="Tri"><option value="recent">Récents</option><option value="stars">Mieux notés</option><option value="plays">Plus écoutés</option><option value="artist">Artiste A→Z</option><option value="year">Année</option></select>
                     <span class="mono-chip" id="ratings-count">0</span>
                 </div>
                 <div id="ratings-list"></div>
@@ -1633,6 +1641,15 @@
                         <button type="button" style="padding:2px 7px; font-size:10.5px;" onclick="if(confirm('Nouveau jeton : il faudra recoller et redéployer le code Apps Script. Continuer ?')){ localStorage.removeItem(STORE.APPS_SCRIPT_TOKEN); document.getElementById('cfg-apps-token').textContent = getAppsScriptToken().slice(0,8) + '…'; }">↻ Regénérer</button>
                     </div>
                 </div>
+                <!-- ⚙️ Classeur musique : colle l'URL de ton Google Sheets (onglet « Musique ») puis « Relier » -->
+                <div class="field-group">
+                    <label for="cfg-music-sheet">Classeur musique (URL Google Sheets)</label>
+                    <div style="display:flex; gap:6px;">
+                        <input type="text" id="cfg-music-sheet" placeholder="https://docs.google.com/spreadsheets/d/…/edit" style="flex:1;">
+                        <button type="button" class="btn-emerald" onclick="linkMusicSheet()">🔗 Relier</button>
+                    </div>
+                    <div id="cfg-music-sheet-status" class="hint-text" style="margin-top:4px;"></div>
+                </div>
                 <!-- ⚙️ Atelier GitHub Workplace : URL du Worker « workplace » et son ACCESS_CODE -->
                 <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;" class="field-group">
                     <div>
@@ -1954,8 +1971,11 @@ Pour tout ce qui est administratif ou technique (URSSAF, déclarations, factures
             return `/**
  * PASSERELLE GOOGLE -> CERVEAU (v12)
  * - Drive : livres (EPUB, PDF, TXT), photos du moodboard, gouts.json (structure conservée)
- * - Google Sheets « Cerveau — Données » (créé automatiquement dans le dossier éditable) :
- *     onglet « Notes »  : Artiste | Album | Chanson | Étoiles | Statut | Commentaire | Ajouté le | Modifié le | ID
+ * - Google Sheets : ton classeur musique (relié depuis ⚙️ Config du Cerveau), sinon « Cerveau — Données »
+ *   créé automatiquement dans le dossier éditable :
+ *     onglet « Musique » : Artiste | Album | Chanson | Style général | Genre iTunes | Étoiles | Statut |
+ *                          Lectures | Durée | Année | Commentaire | Ajouté le | Modifié le | ID
+ *       (colonnes repérées par leur NOM : l'ordre peut changer, les colonnes ajoutées à la main sont conservées)
  *     onglet « Tâches » : ID | Tâche | Statut | Échéance | Priorité | Créée le | Terminée le
  *   (téléchargeable en .xlsx à tout moment : Fichier > Télécharger > Microsoft Excel)
  * - Google Agenda : agenda principal (lecture des prochains jours, ajout d'événements)
@@ -1979,10 +1999,10 @@ function doGet(e) {
       case "read": return jsonResponse(readBookChunk(FOLDER_ID, p.id || "", p.title || "", parseInt(p.chunk || "0", 10) || 0));
       case "photos": return jsonResponse({ ok: true, photos: listPhotosInFolder(EDITABLE_FOLDER_ID) });
       case "get_gouts": return jsonResponse(readGoutsJson(EDITABLE_FOLDER_ID));
-      case "ratings_list": return jsonResponse({ ok: true, rows: readRows("Notes") });
+      case "ratings_list": return jsonResponse({ ok: true, rows: readRows(musicTab()) });
       case "todo_list": return jsonResponse({ ok: true, rows: readRows("Tâches") });
       case "cal_list": return jsonResponse(listEvents(parseInt(p.days || "14", 10) || 14));
-      case "data_info": return jsonResponse({ ok: true, url: dataSpreadsheet().getUrl() });
+      case "data_info": { const ss = dataSpreadsheet(); return jsonResponse({ ok: true, url: ss.getUrl(), name: ss.getName(), musicTab: musicTab(), tabs: ss.getSheets().map(function (x) { return x.getName(); }) }); }
       default: return jsonResponse({ ok: false, error: "Action inconnue" });
     }
   } catch (err) {
@@ -2000,7 +2020,9 @@ function doPost(e) {
       if (body.action === "save_gouts") return jsonResponse(saveGoutsJson(EDITABLE_FOLDER_ID, body.payload));
       if (body.action === "save_photo") return jsonResponse(savePhoto(EDITABLE_FOLDER_ID, body.name, body.mime, body.base64));
       if (body.action === "rating_upsert") return jsonResponse(upsertRating(body.item || {}));
-      if (body.action === "rating_delete") return jsonResponse(deleteRow("Notes", body.id));
+      if (body.action === "rating_delete") return jsonResponse(deleteRow(musicTab(), body.id));
+      if (body.action === "track_played") return jsonResponse(trackPlayed(body.item || {}));
+      if (body.action === "data_link") return jsonResponse(linkSpreadsheet(body.id || ""));
       if (body.action === "todo_upsert") return jsonResponse(upsertTodo(body.item || {}));
       if (body.action === "todo_delete") return jsonResponse(deleteRow("Tâches", body.id));
       if (body.action === "cal_add") return jsonResponse(addEvent(body.item || {}));
@@ -2110,11 +2132,16 @@ function listPhotosInFolder(folderId) {
   return photos;
 }
 
-// ---------- Classeur « Cerveau — Données » ----------
-const SHEETS = {
-  "Notes": ["Artiste", "Album", "Chanson", "Étoiles", "Statut", "Commentaire", "Ajouté le", "Modifié le", "ID"],
-  "Tâches": ["ID", "Tâche", "Statut", "Échéance", "Priorité", "Créée le", "Terminée le"]
-};
+// ---------- Classeur de données (musique + tâches) ----------
+const DATE_FMT = "dd/MM/yyyy";   // ⚙️ format des colonnes de date (celui de ton classeur)
+const MUSIC_TABS = ["Musique", "Notes"];   // ⚙️ onglet musique : le premier trouvé est utilisé
+const MUSIC_HEAD = ["Artiste", "Album", "Chanson", "Style général", "Genre iTunes", "Étoiles", "Statut", "Lectures", "Durée", "Année", "Commentaire", "Ajouté le", "Modifié le", "ID"];
+const TODO_HEAD = ["ID", "Tâche", "Statut", "Échéance", "Priorité", "Créée le", "Terminée le"];
+// ⚙️ Barème : étoiles → statut (identique à l'onglet Synthèse)
+const STATUS_BY_STARS = { 5: "Favori", 4: "À garder", 3: "Écouté", 2: "Écouté", 1: "Écouté" };
+
+function today() { return Utilities.formatDate(new Date(), Session.getScriptTimeZone(), DATE_FMT); }
+
 function dataSpreadsheet() {
   const props = PropertiesService.getScriptProperties();
   let id = props.getProperty("DATA_SHEET_ID"), ss = null;
@@ -2124,18 +2151,32 @@ function dataSpreadsheet() {
     DriveApp.getFileById(ss.getId()).moveTo(DriveApp.getFolderById(EDITABLE_FOLDER_ID));
     props.setProperty("DATA_SHEET_ID", ss.getId());
   }
-  Object.keys(SHEETS).forEach(function (name) {
-    let sh = ss.getSheetByName(name);
-    if (!sh) {
-      sh = ss.insertSheet(name);
-      sh.getRange(1, 1, 1, SHEETS[name].length).setValues([SHEETS[name]]).setFontWeight("bold");
-      sh.setFrozenRows(1);
-    }
-  });
+  // Onglets manquants seulement : un classeur existant n'est jamais restructuré
+  if (!MUSIC_TABS.some(function (n) { return ss.getSheetByName(n); })) addTab(ss, MUSIC_TABS[0], MUSIC_HEAD);
+  if (!ss.getSheetByName("Tâches")) addTab(ss, "Tâches", TODO_HEAD);
   const def = ss.getSheetByName("Feuille 1") || ss.getSheetByName("Sheet1");
-  if (def && ss.getSheets().length > 1) ss.deleteSheet(def);
+  if (def && def.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(def);
   return ss;
 }
+function addTab(ss, name, head) {
+  const sh = ss.insertSheet(name);
+  sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight("bold");
+  sh.setFrozenRows(1);
+}
+function musicTab() {
+  const ss = dataSpreadsheet();
+  return MUSIC_TABS.find(function (n) { return ss.getSheetByName(n); });
+}
+// Relie un classeur existant (URL ou identifiant collé dans le Cerveau)
+function linkSpreadsheet(idOrUrl) {
+  const m = String(idOrUrl).match(/[-\\w]{25,}/);
+  if (!m) return { ok: false, error: "Identifiant de classeur introuvable" };
+  const ss = SpreadsheetApp.openById(m[0]);   // vérifie l'accès
+  PropertiesService.getScriptProperties().setProperty("DATA_SHEET_ID", m[0]);
+  dataSpreadsheet();
+  return { ok: true, name: ss.getName(), url: ss.getUrl(), musicTab: musicTab() };
+}
+
 // Lit un onglet en objets { colonne: valeur } ; les colonnes ajoutées à la main sont conservées
 function readRows(name) {
   const sh = dataSpreadsheet().getSheetByName(name);
@@ -2143,7 +2184,7 @@ function readRows(name) {
   const head = values.shift() || [];
   return values.filter(function (r) { return r.join("") !== ""; }).map(function (r) {
     const o = {};
-    head.forEach(function (h, i) { o[h] = r[i] instanceof Date ? Utilities.formatDate(r[i], Session.getScriptTimeZone(), "yyyy-MM-dd") : r[i]; });
+    head.forEach(function (h, i) { if (h !== "") o[h] = r[i] instanceof Date ? Utilities.formatDate(r[i], Session.getScriptTimeZone(), DATE_FMT) : r[i]; });
     return o;
   });
 }
@@ -2152,33 +2193,74 @@ function findRow(sh, idCol, id) {
   for (let i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(id)) return i + 2;
   return -1;
 }
-function writeObject(name, obj, idKey) {
+// Écrit un objet dans la ligne de même ID (ou une nouvelle ligne) ; seules les colonnes fournies changent
+function writeObject(name, obj, idKey, newId) {
   const sh = dataSpreadsheet().getSheetByName(name);
   const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
   const idCol = head.indexOf(idKey) + 1;
   let row = obj[idKey] ? findRow(sh, idCol, obj[idKey]) : -1;
-  if (row < 0) { obj[idKey] = obj[idKey] || Utilities.getUuid().slice(0, 8); row = sh.getLastRow() + 1; }
+  if (row < 0) { obj[idKey] = obj[idKey] || (newId ? newId(sh, idCol) : Utilities.getUuid().slice(0, 8)); row = sh.getLastRow() + 1; }
   const current = row <= sh.getLastRow() ? sh.getRange(row, 1, 1, head.length).getValues()[0] : head.map(function () { return ""; });
   const next = head.map(function (h, i) { return obj[h] !== undefined ? obj[h] : current[i]; });
   sh.getRange(row, 1, 1, head.length).setValues([next]);
   return obj[idKey];
 }
+// Nouvel identifiant dans la suite des tiens : it_0001 … it_2364 → it_2365
+function nextMusicId(sh, idCol) {
+  const ids = sh.getRange(2, idCol, Math.max(1, sh.getLastRow() - 1), 1).getValues();
+  let max = 0;
+  ids.forEach(function (r) { const m = String(r[0]).match(/^it_(\\d+)$/); if (m) max = Math.max(max, +m[1]); });
+  return "it_" + String(max + 1).padStart(4, "0");
+}
+function norm(x) { return String(x || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim(); }
+
+// Note / ajout d'un morceau ou d'un album.
+//   Même artiste + chanson (+ album s'il est connu) → mise à jour de la ligne existante.
+//   Nouvelle ligne : style et genre repris des autres titres du même artiste (cohérence par artiste).
 function upsertRating(it) {
-  const now = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm");
-  const sh = dataSpreadsheet().getSheetByName("Notes");
-  // Même artiste + album + chanson : on met à jour la ligne existante au lieu d'en créer une
+  const tab = musicTab(), rows = readRows(tab);
+  if (it["Étoiles"] && !it["Statut"]) it["Statut"] = STATUS_BY_STARS[+it["Étoiles"]] || "Écouté";
   if (!it.ID) {
-    const rows = readRows("Notes");
-    const k = function (x) { return String(x || "").toLowerCase().trim(); };
-    const hit = rows.find(function (r) { return k(r["Artiste"]) === k(it["Artiste"]) && k(r["Album"]) === k(it["Album"]) && k(r["Chanson"]) === k(it["Chanson"]); });
+    const a = norm(it["Artiste"]), c = norm(it["Chanson"]), al = norm(it["Album"]);
+    const hit = rows.find(function (r) {
+      if (norm(r["Artiste"]) !== a) return false;
+      if (c) return norm(r["Chanson"]) === c && (!al || !norm(r["Album"]) || norm(r["Album"]) === al);
+      return !norm(r["Chanson"]) && norm(r["Album"]) === al;   // album entier
+    });
     if (hit) it.ID = hit.ID;
-    else it["Ajouté le"] = now;
+    else {
+      it["Ajouté le"] = today();
+      const same = rows.find(function (r) { return norm(r["Artiste"]) === norm(it["Artiste"]) && r["Style général"]; });
+      if (same) {
+        if (!it["Style général"]) it["Style général"] = same["Style général"];
+        if (!it["Genre iTunes"]) it["Genre iTunes"] = same["Genre iTunes"];
+      }
+      if (it["Lectures"] === undefined) it["Lectures"] = 0;
+    }
   }
-  it["Modifié le"] = now;
-  return { ok: true, id: writeObject("Notes", it, "ID") };
+  it["Modifié le"] = today();
+  return { ok: true, id: writeObject(tab, it, "ID", nextMusicId) };
+}
+// Un morceau du classeur vient d'être écouté dans le Cerveau : Lectures + 1
+function trackPlayed(it) {
+  const tab = musicTab(), sh = dataSpreadsheet().getSheetByName(tab);
+  const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+  const ca = head.indexOf("Artiste"), cc = head.indexOf("Chanson"), cl = head.indexOf("Lectures"), cm = head.indexOf("Modifié le");
+  if (ca < 0 || cc < 0 || cl < 0) return { ok: false, error: "colonnes Artiste / Chanson / Lectures introuvables" };
+  const data = sh.getRange(2, 1, Math.max(1, sh.getLastRow() - 1), head.length).getValues();
+  const a = norm(it.artist), c = norm(it.track);
+  for (let i = 0; i < data.length; i++) {
+    if (norm(data[i][ca]) === a && c && (norm(data[i][cc]) === c || norm(data[i][cc]).indexOf(c) === 0 || c.indexOf(norm(data[i][cc])) === 0) && norm(data[i][cc]).length > 2) {
+      const n = (+data[i][cl] || 0) + 1;
+      sh.getRange(i + 2, cl + 1).setValue(n);
+      if (cm >= 0) sh.getRange(i + 2, cm + 1).setValue(today());
+      return { ok: true, found: true, lectures: n, id: data[i][head.indexOf("ID")] };
+    }
+  }
+  return { ok: true, found: false };
 }
 function upsertTodo(it) {
-  const now = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm");
+  const now = today();
   if (!it.ID) { it["Créée le"] = now; it["Statut"] = it["Statut"] || "À faire"; }
   if (it["Statut"] === "Fait" && !it["Terminée le"]) it["Terminée le"] = now;
   return { ok: true, id: writeObject("Tâches", it, "ID") };
@@ -3167,12 +3249,15 @@ Réponds en JSON : {"artist":"Nom complet","artwork":"Titre exact de l'œuvre (l
 
         // ---------- Outils « organisation » (regroupés par action pour garder un setup léger) ----------
         const LIVE_ORGA_TOOLS = [
-            { name: "music_ratings", description: "Classeur de notes musicales (Google Sheets). noter = donner des étoiles à un morceau ou un album ; lister = lire les notes ; a_ecouter = ajouter un album à écouter plus tard ; liste_a_ecouter = albums en attente.",
+            { name: "music_ratings", description: "Bibliothèque musicale de l'utilisateur (classeur Google Sheets, plus de 2 000 titres notés : artiste, album, chanson, style, étoiles, statut Favori / À garder / Écouté / À écouter, nombre de lectures, année). noter = donner des étoiles ; lister = chercher et trier ; a_ecouter = ajouter un album à écouter ; liste_a_ecouter = albums en attente ; resume = statistiques par style.",
               parameters: { type: "OBJECT", properties: {
-                  action: { type: "STRING", enum: ["noter", "lister", "a_ecouter", "liste_a_ecouter"] },
+                  action: { type: "STRING", enum: ["noter", "lister", "a_ecouter", "liste_a_ecouter", "resume"] },
                   artist: { type: "STRING" }, album: { type: "STRING" }, track: { type: "STRING", description: "Titre du morceau (vide pour un album entier)" },
                   stars: { type: "NUMBER", description: "1 à 5" }, comment: { type: "STRING" },
-                  min_stars: { type: "NUMBER", description: "Pour lister : note minimale" } }, required: ["action"] } },
+                  style: { type: "STRING", description: "Style général, ex. Black Metal, Dubstep / Bass / DnB, Folk / Neo-Folk" },
+                  min_stars: { type: "NUMBER", description: "Pour lister : note minimale" },
+                  sort: { type: "STRING", enum: ["etoiles", "lectures", "recent", "hasard"], description: "Pour lister" },
+                  limit: { type: "NUMBER", description: "Pour lister : nombre max (défaut 25)" } }, required: ["action"] } },
             { name: "agenda", description: "Google Agenda de l'utilisateur. lister = événements des prochains jours ; ajouter = créer un événement (demander confirmation de la date et de l'heure si elles sont floues).",
               parameters: { type: "OBJECT", properties: {
                   action: { type: "STRING", enum: ["lister", "ajouter"] },
@@ -3195,16 +3280,34 @@ Réponds en JSON : {"artist":"Nom complet","artwork":"Titre exact de l'œuvre (l
             if (name === "music_ratings") {
                 if (!getAppsScriptUrl()) return { erreur: "Apps Script non configuré" };
                 if (act === "noter" || act === "a_ecouter") {
-                    const item = { "Artiste": a.artist || "", "Album": a.album || "", "Chanson": act === "a_ecouter" ? "" : (a.track || ""), "Statut": act === "a_ecouter" ? "À écouter" : ((+a.stars || 0) >= 5 ? "Favori" : "Écouté") };
-                    if (act === "noter") item["Étoiles"] = Math.max(1, Math.min(5, Math.round(+a.stars || 0)));
+                    const item = { "Artiste": a.artist || "" };
+                    if (a.album) item["Album"] = a.album;
+                    if (act === "noter") {
+                        const n = Math.max(1, Math.min(5, Math.round(+a.stars || 0)));
+                        Object.assign(item, { "Chanson": a.track || "", "Étoiles": n, "Statut": STATUS_BY_STARS[n] });
+                    } else item["Statut"] = "À écouter";
+                    if (a.style) item["Style général"] = a.style;
                     if (a.comment) item["Commentaire"] = a.comment;
                     await saveRating(item);
-                    return act === "noter" ? `Noté ${item["Étoiles"]}/5 : ${item["Artiste"]} — ${item["Chanson"] || item["Album"]}` : `Ajouté aux albums à écouter : ${item["Artiste"]} — ${item["Album"]}`;
+                    return act === "noter" ? `Noté ${item["Étoiles"]}/5 (${item["Statut"]}) : ${item["Artiste"]} — ${item["Chanson"] || item["Album"]}` : `Ajouté aux albums à écouter : ${item["Artiste"]} — ${item["Album"] || ""}`;
                 }
-                const rows = await loadDataset("ratings", true);
-                const list = act === "liste_a_ecouter" ? rows.filter(r => r["Statut"] === "À écouter")
-                    : rows.filter(r => (+r["Étoiles"] || 0) >= (+a.min_stars || 0) && (!a.artist || tasteKey(r["Artiste"]).includes(tasteKey(a.artist))));
-                return { total: list.length, notes: list.slice(0, 40).map(r => ({ artiste: r["Artiste"], album: r["Album"], chanson: r["Chanson"], etoiles: r["Étoiles"], statut: r["Statut"] })) };
+                const rows = await loadDataset("ratings");
+                if (act === "resume") {
+                    const by = {};
+                    rows.forEach(r => { const k = r["Style général"] || "Sans style"; const o = by[k] = by[k] || { titres: 0, favoris: 0, lectures: 0 }; o.titres++; if (+r["Étoiles"] === 5) o.favoris++; o.lectures += +r["Lectures"] || 0; });
+                    return { total: rows.length, a_ecouter: rows.filter(r => r["Statut"] === "À écouter").length, par_style: by };
+                }
+                let list = act === "liste_a_ecouter" ? rows.filter(r => r["Statut"] === "À écouter")
+                    : rows.filter(r => (+r["Étoiles"] || 0) >= (+a.min_stars || 0)
+                        && (!a.artist || tasteKey(r["Artiste"]).includes(tasteKey(a.artist)))
+                        && (!a.style || tasteKey(r["Style général"]).includes(tasteKey(a.style)))
+                        && (!a.album || tasteKey(r["Album"]).includes(tasteKey(a.album))));
+                const so = a.sort || "etoiles";
+                if (so === "hasard") list = list.map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+                else if (so === "lectures") list.sort((x, y) => (+y["Lectures"] || 0) - (+x["Lectures"] || 0));
+                else if (so === "recent") list.sort((x, y) => Math.max(dmyToNum(y["Modifié le"]), dmyToNum(y["Ajouté le"])) - Math.max(dmyToNum(x["Modifié le"]), dmyToNum(x["Ajouté le"])));
+                else list.sort((x, y) => (+y["Étoiles"] || 0) - (+x["Étoiles"] || 0));
+                return { total: list.length, titres: list.slice(0, Math.min(60, +a.limit || 25)).map(r => ({ artiste: r["Artiste"], album: r["Album"], chanson: r["Chanson"], style: r["Style général"], etoiles: r["Étoiles"], statut: r["Statut"], lectures: r["Lectures"], annee: r["Année"] || undefined })) };
             }
             if (name === "agenda") {
                 if (!getAppsScriptUrl()) return { erreur: "Apps Script non configuré" };
@@ -3586,7 +3689,7 @@ Réponds en JSON : {"artist":"Nom complet","artwork":"Titre exact de l'œuvre (l
         }
         function updateMicButton() {
             const b = document.getElementById("btn-live-mic"); if (!b) return;
-            b.hidden = !state.liveRunning;
+            b.style.display = state.liveRunning ? "" : "none";   // (l'attribut hidden est écrasé par le style des boutons)
             const on = !!state.micStream;
             b.textContent = on ? "🎙️ Micro ouvert" : "🔇 Micro coupé";
             b.classList.toggle("btn-emerald", on);
@@ -5224,9 +5327,12 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
         async function aiChooseNextTrack() {
             const recent = (state.ytHistory || []).slice(-8);
             const sample = pickWeightedTastes(state.tastes.filter(t => detectTasteDomain(t) === "music"), 12);
+            let favs = [];
+            try { if (getAppsScriptUrl()) favs = (await loadDataset("ratings")).filter(r => +r["Étoiles"] >= 4 && r["Chanson"]).sort(() => Math.random() - 0.5).slice(0, 12); } catch (_) {}
             const r = await askGeminiJson(`Je fais tourner un lecteur de musique YouTube. Ce qui vient de jouer (du plus ancien au plus récent) :
 ${recent.map(x => "- " + x).join("\n") || "- (rien)"}
 Quelques artistes que j'aime : ${sample.map(t => t.word).join(", ")}.
+${favs.length ? "Quelques titres que j'ai notés 4 ou 5 étoiles : " + favs.map(f => `${f["Artiste"]} — ${f["Chanson"]} (${f["Style général"] || "?"}, ${f["Étoiles"]}★)`).join(" ; ") + "." : ""}
 Choisis LA suite idéale : prolonge l'ambiance du dernier titre tout en me faisant découvrir quelque chose (artiste proche mais différent, ou un de mes goûts oubliés). Jamais un titre déjà joué ci-dessus. Préfère un morceau précis (pas un album entier) dont la vidéo existe sur YouTube.
 JSON : {"artist":"…","title":"titre exact du morceau","query":"Artiste - Titre exact","why":"une phrase en français"}`, { temperature: 0.9 });
             if (!r || !r.artist) throw new Error("réponse vide");
@@ -7077,7 +7183,17 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
         // 9. NOTES MUSICALES ★, AGENDA & TÂCHES — Google Sheets « Cerveau — Données » + Google Agenda (via Apps Script)
         // =====================================================================
         // ⚙️ Statuts proposés pour une note musicale (colonne « Statut » du classeur)
-        const RATING_STATUSES = ["Écouté", "À écouter", "Favori"];
+        // Colonnes de ton classeur (onglet « Musique ») : lues par leur nom, l'ordre peut changer
+        const RATING_STATUSES = ["Favori", "À garder", "Écouté", "À écouter"];
+        // ⚙️ Barème étoiles → statut (identique à l'onglet Synthèse du classeur)
+        const STATUS_BY_STARS = { 5: "Favori", 4: "À garder", 3: "Écouté", 2: "Écouté", 1: "Écouté" };
+        // ⚙️ Styles généraux proposés (liste déroulante du classeur) ; les styles trouvés dans le classeur s'y ajoutent
+        const MUSIC_STYLES = ["Black Metal", "Dubstep / Bass / DnB", "Metal", "Rock / Indie / Pop", "Électronique", "Rap / Hip-Hop", "Industriel", "BO / Classique / Instrumental", "Jazz / Blues / Funk", "Folk / Neo-Folk", "Trip-Hop / Ambient / Darkwave"];
+        // ⚙️ Lignes affichées par page dans l'onglet Musique (le classeur compte plus de 2 000 titres)
+        const RATINGS_PAGE = 100;
+        // ⚙️ Secondes d'écoute avant de compter une « Lecture » dans le classeur
+        const PLAY_COUNT_AFTER_S = 30;
+        let ratingsShown = RATINGS_PAGE;
         // ⚙️ Nombre de jours d'agenda affichés (et lus par Gemini par défaut)
         const AGENDA_DAYS = 14;
 
@@ -7090,7 +7206,8 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
         }
         async function loadDataset(kind, force = false) {
             const ACTION = { ratings: "ratings_list", todos: "todo_list", events: "cal_list" };
-            if (!force && dataStore[kind] && Date.now() - (dataStore.loadedAt[kind] || 0) < 60000) return dataStore[kind];
+            const ttl = kind === "ratings" ? 5 * 60000 : 60000;   // le classeur musique est gros : relu toutes les 5 min au plus
+            if (!force && dataStore[kind] && Date.now() - (dataStore.loadedAt[kind] || 0) < ttl) return dataStore[kind];
             const r = await appsScriptGet(ACTION[kind], kind === "events" ? { days: AGENDA_DAYS } : {});
             if (!r.ok) throw new Error(r.error || "lecture impossible");
             dataStore[kind] = kind === "events" ? r.events : r.rows;
@@ -7121,14 +7238,19 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
             if (state.ytNow) { const [a, ...t] = String(state.ytNow.label).split(" — "); return { artist: a, track: t.join(" — ") }; }
             return null;
         }
+        function fmtDuration(sec) { sec = Math.round(sec || 0); return sec ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}` : ""; }
+        function dmyToNum(d) { const m = String(d || "").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? +m[3] * 10000 + +m[2] * 100 + +m[1] : 0; }
+
         async function rateCurrentTrack(stars) {
             const song = currentSong();
             if (!song) { showToast("Aucun morceau en cours"); return; }
-            const isAlbum = (ytPlayer?.getDuration?.() || 0) > LYRICS_MAX_TRACK_S;
+            const dur = ytPlayer?.getDuration?.() || 0, isAlbum = dur > LYRICS_MAX_TRACK_S;
             try {
-                await saveRating({ "Artiste": song.artist, "Album": isAlbum ? song.track : "", "Chanson": isAlbum ? "" : song.track, "Étoiles": stars, "Statut": stars >= 5 ? "Favori" : "Écouté" });
+                const item = { "Artiste": song.artist, "Étoiles": stars, "Statut": STATUS_BY_STARS[stars] };
+                if (isAlbum) item["Album"] = song.track; else { item["Chanson"] = song.track; if (dur) item["Durée"] = fmtDuration(dur); }
+                await saveRating(item);
                 document.getElementById("now-rating").innerHTML = starsHtml(stars, 'data-rate-now="1"');
-                showToast(`${"★".repeat(stars)} — ${song.artist} · ${song.track}`);
+                showToast(`${"★".repeat(stars)} ${STATUS_BY_STARS[stars]} — ${song.artist} · ${song.track}`);
                 const t = state.tastes.find(x => tasteKey(x.word) === tasteKey(song.artist));
                 if (stars >= 4 && !t) upsertTaste(song.artist, { category: "Musique" });   // un coup de cœur entre dans gouts.json
             } catch (err) { showToast(`Note non enregistrée : ${err.message}`); }
@@ -7136,32 +7258,72 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
         async function addCurrentToListen() {
             const song = currentSong();
             if (!song) { showToast("Aucun morceau en cours"); return; }
-            try { await saveRating({ "Artiste": song.artist, "Album": song.track, "Chanson": "", "Statut": "À écouter" }); showToast(`📌 « ${song.track} » ajouté aux albums à écouter`); }
+            try { await saveRating({ "Artiste": song.artist, "Album": song.track, "Statut": "À écouter" }); showToast(`📌 « ${song.track} » ajouté aux albums à écouter`); }
             catch (err) { showToast(err.message); }
         }
+        // Morceau du classeur écouté plus de PLAY_COUNT_AFTER_S secondes → « Lectures » + 1 (une fois par vidéo)
+        let _countedVideo = null;
+        setInterval(() => {
+            if (!getAppsScriptUrl() || !ytPlayer?.getVideoData || ytPlayer.getPlayerState?.() !== 1) return;
+            const vid = ytPlayer.getVideoData()?.video_id;
+            if (!vid || vid === _countedVideo || (ytPlayer.getCurrentTime?.() || 0) < PLAY_COUNT_AFTER_S) return;
+            if ((ytPlayer.getDuration?.() || 0) > LYRICS_MAX_TRACK_S) { _countedVideo = vid; return; }   // album complet : pas compté
+            _countedVideo = vid;
+            const song = currentSong(); if (!song) return;
+            appsScriptPost("track_played", { item: { artist: song.artist, track: song.track } }).then(r => {
+                if (r && r.found) { dataStore.loadedAt.ratings = 0; const nr = (dataStore.ratings || []).find(x => x.ID === r.id); if (nr) { nr["Lectures"] = r.lectures; } }
+            }).catch(() => {});
+        }, 5000);
 
-        async function renderRatings(force = false) {
+        function fillStyleSelects(rows) {
+            const styles = [...new Set([...MUSIC_STYLES, ...rows.map(r => r["Style général"]).filter(Boolean)])].sort((a, b) => a.localeCompare(b, "fr"));
+            for (const id of ["ratings-style", "rf-style"]) {
+                const sel = document.getElementById(id); if (!sel || sel.dataset.filled === String(styles.length)) continue;
+                const cur = sel.value;
+                sel.innerHTML = (id === "ratings-style" ? `<option value="">Tous les styles</option>` : `<option value="">Style (auto)</option>`) + styles.map(x => `<option>${escapeHtml(x)}</option>`).join("");
+                sel.value = cur; sel.dataset.filled = String(styles.length);
+            }
+        }
+
+        async function renderRatings(force = false, keepPage = false) {
             const box = document.getElementById("ratings-list");
-            if (!getAppsScriptUrl()) { box.innerHTML = `<div class="hint-text">Renseigne l'URL Apps Script dans ⚙️ Config, puis redéploie le code fourni : le classeur « Cerveau — Données » sera créé tout seul dans ton dossier Drive.</div>`; return; }
+            if (!keepPage) ratingsShown = RATINGS_PAGE;
+            if (!getAppsScriptUrl()) { box.innerHTML = `<div class="hint-text">Renseigne l'URL Apps Script dans ⚙️ Config, redéploie le code fourni, puis relie ton classeur musique (⚙️ Config → Classeur musique).</div>`; return; }
             if (!dataStore.ratings || force) box.innerHTML = `<div class="hint-text">⏳ Lecture du classeur…</div>`;
             let rows;
             try { rows = await loadDataset("ratings", force); } catch (err) { box.innerHTML = `<div class="hint-text">⚠️ ${escapeHtml(err.message)} — as-tu redéployé le nouveau code Apps Script ?</div>`; return; }
+            fillStyleSelects(rows);
             const q = tasteKey(document.getElementById("ratings-search").value || "");
-            const st = document.getElementById("ratings-status").value;
+            const st = document.getElementById("ratings-status").value, style = document.getElementById("ratings-style").value;
             const sort = document.getElementById("ratings-sort").value;
-            let list = rows.filter(r => (!st || r["Statut"] === st) && (!q || tasteKey(`${r["Artiste"]} ${r["Album"]} ${r["Chanson"]}`).includes(q)));
-            list.sort(sort === "stars" ? (a, b) => (+b["Étoiles"] || 0) - (+a["Étoiles"] || 0)
-                : sort === "artist" ? (a, b) => String(a["Artiste"]).localeCompare(String(b["Artiste"]), "fr")
-                : (a, b) => String(b["Modifié le"] || "").localeCompare(String(a["Modifié le"] || "")));
+            let list = rows.filter(r => (!st || r["Statut"] === st) && (!style || r["Style général"] === style)
+                && (!q || tasteKey(`${r["Artiste"]} ${r["Album"]} ${r["Chanson"]} ${r["Genre iTunes"] || ""}`).includes(q)));
+            const SORTS = {
+                recent: (a, b) => Math.max(dmyToNum(b["Modifié le"]), dmyToNum(b["Ajouté le"])) - Math.max(dmyToNum(a["Modifié le"]), dmyToNum(a["Ajouté le"])),
+                stars: (a, b) => (+b["Étoiles"] || 0) - (+a["Étoiles"] || 0) || (+b["Lectures"] || 0) - (+a["Lectures"] || 0),
+                plays: (a, b) => (+b["Lectures"] || 0) - (+a["Lectures"] || 0),
+                artist: (a, b) => String(a["Artiste"]).localeCompare(String(b["Artiste"]), "fr") || String(a["Album"]).localeCompare(String(b["Album"]), "fr"),
+                year: (a, b) => (+b["Année"] || 0) - (+a["Année"] || 0)
+            };
+            list.sort(SORTS[sort] || SORTS.recent);
             document.getElementById("ratings-count").textContent = `${list.length} / ${rows.length}`;
-            box.innerHTML = list.length ? `<table class="data-table">
-                <thead><tr><th>Artiste</th><th>Album</th><th>Chanson</th><th>Note</th><th>Statut</th><th></th></tr></thead>
-                <tbody>${list.map(r => `<tr data-id="${escapeAttr(r.ID)}">
-                    <td class="strong">${escapeHtml(r["Artiste"])}</td><td>${escapeHtml(r["Album"])}</td><td>${escapeHtml(r["Chanson"])}</td>
+            const page = list.slice(0, ratingsShown);
+            box.innerHTML = list.length ? `<div class="table-scroll"><table class="data-table">
+                <thead><tr><th>Artiste</th><th>Album</th><th>Chanson</th><th>Style</th><th>Note</th><th>Statut</th><th title="Lectures">▶︎</th><th>Durée</th><th>Année</th><th></th></tr></thead>
+                <tbody>${page.map(r => `<tr data-id="${escapeAttr(r.ID)}">
+                    <td class="strong">${escapeHtml(r["Artiste"])}</td>
+                    <td>${escapeHtml(r["Album"])}</td>
+                    <td>${escapeHtml(r["Chanson"])}</td>
+                    <td><span class="style-chip" title="${escapeAttr(r["Genre iTunes"] || "")}">${escapeHtml(r["Style général"] || "")}</span></td>
                     <td>${starsHtml(r["Étoiles"])}</td>
-                    <td><select class="rating-status">${RATING_STATUSES.map(x => `<option ${x === r["Statut"] ? "selected" : ""}>${x}</option>`).join("")}</select></td>
-                    <td class="row-actions"><button type="button" data-act="play" title="Écouter">▶</button><button type="button" data-act="queue" title="Ajouter à la file">➕</button><button type="button" class="btn-danger" data-act="del" title="Supprimer">×</button></td>
-                </tr>`).join("")}</tbody></table>` : `<div class="hint-text">Aucune note pour ce filtre. Note le morceau en cours depuis le lecteur (★), ou ajoute-en une ci-dessus.</div>`;
+                    <td><select class="rating-status" aria-label="Statut">${RATING_STATUSES.map(x => `<option ${x === r["Statut"] ? "selected" : ""}>${x}</option>`).join("")}</select></td>
+                    <td class="num">${escapeHtml(r["Lectures"] ?? "")}</td>
+                    <td class="num">${escapeHtml(r["Durée"] || "")}</td>
+                    <td class="num">${escapeHtml(r["Année"] || "")}</td>
+                    <td class="row-actions"><button type="button" data-act="play" title="Écouter" aria-label="Écouter">▶</button><button type="button" data-act="queue" title="Ajouter à la file" aria-label="Ajouter à la file">➕</button><button type="button" class="btn-danger" data-act="del" title="Supprimer" aria-label="Supprimer">×</button></td>
+                </tr>`).join("")}</tbody></table></div>
+                ${list.length > page.length ? `<button type="button" class="more-btn" onclick="ratingsShown += ${RATINGS_PAGE}; renderRatings(false, true)">Afficher ${Math.min(RATINGS_PAGE, list.length - page.length)} de plus (${list.length - page.length} restants)</button>` : ""}`
+                : `<div class="hint-text">Aucun titre pour ce filtre.</div>`;
         }
         async function onRatingsClick(e) {
             const tr = e.target.closest("tr[data-id]"); if (!tr) return;
@@ -7170,33 +7332,57 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
             const query = `${row["Artiste"]} - ${row["Chanson"] || row["Album"]}${row["Chanson"] ? "" : " full album"}`;
             const label = `${row["Artiste"]} — ${row["Chanson"] || row["Album"]}`;
             try {
-                if (star) { row["Étoiles"] = +star.dataset.star; await saveRating({ ID: row.ID, "Étoiles": row["Étoiles"] }); renderRatings(); }
+                if (star) {
+                    const n = +star.dataset.star;
+                    row["Étoiles"] = n; row["Statut"] = STATUS_BY_STARS[n];
+                    await saveRating({ ID: row.ID, "Étoiles": n, "Statut": STATUS_BY_STARS[n] });
+                    renderRatings(false, true);
+                }
                 else if (act === "play") playYouTubeSearchOrVideo(query, label, row["Artiste"]);
                 else if (act === "queue") enqueueYouTube(query, label, row["Artiste"]);
                 else if (act === "del" && confirm(`Supprimer « ${label} » du classeur ?`)) {
                     await appsScriptPost("rating_delete", { id: row.ID });
-                    dataStore.ratings = dataStore.ratings.filter(r => r !== row); renderRatings();
+                    dataStore.ratings = dataStore.ratings.filter(r => r !== row); renderRatings(false, true);
                 }
             } catch (err) { showToast(err.message); }
         }
         async function onRatingsChange(e) {
             const sel = e.target.closest(".rating-status"); if (!sel) return;
             const tr = sel.closest("tr[data-id]");
+            const row = (dataStore.ratings || []).find(r => String(r.ID) === tr.dataset.id); if (row) row["Statut"] = sel.value;
             try { await saveRating({ ID: tr.dataset.id, "Statut": sel.value }); } catch (err) { showToast(err.message); }
         }
         async function addRatingFromForm() {
             const v = (id) => document.getElementById(id).value.trim();
             if (!v("rf-artist")) { showToast("Artiste requis"); return; }
+            const item = { "Artiste": v("rf-artist"), "Album": v("rf-album"), "Chanson": v("rf-track") };
+            if (v("rf-stars")) item["Étoiles"] = +v("rf-stars");
+            item["Statut"] = v("rf-status") || STATUS_BY_STARS[+v("rf-stars")] || "Écouté";
+            if (v("rf-style")) item["Style général"] = v("rf-style");
+            if (v("rf-year")) item["Année"] = +v("rf-year");
             try {
-                await saveRating({ "Artiste": v("rf-artist"), "Album": v("rf-album"), "Chanson": v("rf-track"), "Étoiles": +v("rf-stars") || "", "Statut": v("rf-status") });
-                ["rf-album", "rf-track"].forEach(id => document.getElementById(id).value = "");
-                showToast("Note enregistrée dans le classeur");
+                await saveRating(item);
+                ["rf-album", "rf-track", "rf-year"].forEach(id => document.getElementById(id).value = "");
+                showToast("Ajouté au classeur");
             } catch (err) { showToast(err.message); }
         }
         async function openDataSheet() {
             if (!requireAppsScript()) return;
             try { const r = await appsScriptGet("data_info"); if (r.ok) window.open(r.url, "_blank", "noopener"); else throw new Error(r.error); }
             catch (err) { showToast(err.message); }
+        }
+        // Relie ton classeur existant (URL collée dans ⚙️ Config) au script
+        async function linkMusicSheet() {
+            const v = document.getElementById("cfg-music-sheet").value.trim();
+            if (!v) { showToast("Colle l'URL de ton classeur"); return; }
+            if (!requireAppsScript()) return;
+            try {
+                const r = await appsScriptPost("data_link", { id: v });
+                if (!r.ok) throw new Error(r.error || "liaison refusée");
+                dataStore.loadedAt.ratings = 0; dataStore.loadedAt.todos = 0;
+                document.getElementById("cfg-music-sheet-status").textContent = `✓ Relié : « ${r.name} » (onglet ${r.musicTab})`;
+                showToast(`Classeur « ${r.name} » relié`);
+            } catch (err) { document.getElementById("cfg-music-sheet-status").textContent = `⚠️ ${err.message}`; }
         }
 
         // ---------- Agenda ----------
