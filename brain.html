@@ -1638,9 +1638,17 @@
                     <label for="cfg-apps-script-url">URL Web App Apps Script Éditable (pour sauvegarder <code>gouts.json</code> &amp; visuels sur Drive <code>/exec</code>)</label>
                     <input type="text" id="cfg-apps-script-url" placeholder="https://script.google.com/macros/s/.../exec">
                     <!-- ⚙️ Jeton partagé : inclus automatiquement dans le code Apps Script copié. Le regénérer impose de recoller et redéployer le script. -->
+                    <!-- 🔐 Jeton : le même sur tous tes appareils. Sur un nouvel appareil, colle celui de ton code Apps Script (ligne const TOKEN = "…") -->
                     <div style="display:flex; align-items:center; gap:6px; margin-top:6px; font-family:var(--font-mono); font-size:11px; color:var(--text-muted);">
-                        🔐 Jeton Apps Script : <code id="cfg-apps-token" style="color:var(--amber);">…</code>
-                        <button type="button" style="padding:2px 7px; font-size:10.5px;" onclick="if(confirm('Nouveau jeton : il faudra recoller et redéployer le code Apps Script. Continuer ?')){ localStorage.removeItem(STORE.APPS_SCRIPT_TOKEN); document.getElementById('cfg-apps-token').textContent = getAppsScriptToken().slice(0,8) + '…'; }">↻ Regénérer</button>
+                        🔐 Jeton Apps Script
+                        <form class="pw-form" autocomplete="off" onsubmit="event.preventDefault();"><input type="password" id="cfg-apps-token" placeholder="colle le jeton (ligne const TOKEN = … de ton script)" style="flex:1; font-size:11px; padding:4px 7px;" autocomplete="off"></form>
+                        <button type="button" style="padding:2px 7px; font-size:10.5px;" onclick="const f=document.getElementById('cfg-apps-token'); f.type = f.type === 'password' ? 'text' : 'password';" title="Afficher / masquer">👁</button>
+                        <button type="button" style="padding:2px 7px; font-size:10.5px;" onclick="if(confirm('Nouveau jeton : il faudra recoller et redéployer le code Apps Script. Continuer ?')){ localStorage.removeItem(STORE.APPS_SCRIPT_TOKEN); document.getElementById('cfg-apps-token').value = getAppsScriptToken(true); }">↻ Nouveau</button>
+                    </div>
+                    <!-- 📤 / 📥 Toute la configuration (Worker, secret, Apps Script, jeton, classeur, Workplace) en un seul code à coller sur un autre appareil -->
+                    <div style="display:flex; gap:6px; margin-top:6px;">
+                        <button type="button" class="btn-cyan" onclick="exportConfig()">📤 Exporter la configuration</button>
+                        <button type="button" class="btn-cyan" onclick="importConfig()">📥 Importer</button>
                     </div>
                 </div>
                 <!-- ⚙️ Classeur musique : colle l'URL de ton Google Sheets (onglet « Musique ») puis « Relier » -->
@@ -1735,7 +1743,7 @@
 
 <script>
         // ⚙️ Version du fichier : affichée au survol du logo Æ et dans la console (pour vérifier que la bonne version est chargée)
-        const APP_VERSION = "v12.7 — 15/12/2026 20:50";
+        const APP_VERSION = "v12.8 — 15/12/2026 21:10";
         console.info("CERVEAU", APP_VERSION);
         // =====================================================================
         // CLÉS DE STOCKAGE (localStorage) — une seule table, migration automatique des anciennes clés
@@ -1979,7 +1987,8 @@ Pour tout ce qui est administratif ou technique (URSSAF, déclarations, factures
 
         // Code Google Apps Script complet prêt à copier (lecture seule)
         // Code Apps Script généré à la volée (dossiers et jeton à jour)
-        function buildAppsScriptCode() {
+        // create = true seulement quand on COPIE le code (nouvelle installation) ; l'affichage ne crée jamais de jeton
+        function buildAppsScriptCode(create = false) {
             return `/**
  * PASSERELLE GOOGLE -> CERVEAU (v12)
  * - Drive : livres (EPUB, PDF, TXT), photos du moodboard, gouts.json (structure conservée)
@@ -1997,7 +2006,7 @@ Pour tout ce qui est administratif ou technique (URSSAF, déclarations, factures
  * PDF : activer le service avancé « Drive API » (bouton + à côté de Services).
  * Premier déploiement de cette version : Google demande d'autoriser Sheets et Agenda (normal).
  */
-const TOKEN = "${getAppsScriptToken()}";                         // ⚙️ jeton partagé avec l'app (ne pas publier)
+const TOKEN = "${getAppsScriptToken(create) || "AUCUN_JETON_SUR_CET_APPAREIL"}";                         // ⚙️ jeton partagé avec l'app (ne pas publier)
 const FOLDER_ID = "${DRIVE_FOLDER_ID}";                    // dossier des livres (lecture seule)
 const EDITABLE_FOLDER_ID = "${EDITABLE_DRIVE_FOLDER_ID}";         // dossier éditable : gouts.json + photos du moodboard
 const CHUNK_SIZE = 2800;                           // ⚙️ taille d'un passage renvoyé (caractères)
@@ -2011,7 +2020,7 @@ function doGet(e) {
       case "read": return jsonResponse(readBookChunk(FOLDER_ID, p.id || "", p.title || "", parseInt(p.chunk || "0", 10) || 0));
       case "photos": return jsonResponse({ ok: true, photos: listPhotosInFolder(EDITABLE_FOLDER_ID) });
       case "get_gouts": return jsonResponse(readGoutsJson(EDITABLE_FOLDER_ID));
-      case "ratings_list": return jsonResponse({ ok: true, rows: readRows(musicTab()) });
+      case "ratings_list": ensureMusicIds(); return jsonResponse({ ok: true, rows: readRows(musicTab()) });
       case "todo_list": return jsonResponse({ ok: true, rows: readRows("Tâches") });
       case "cal_list": return jsonResponse(listEvents(parseInt(p.days || "14", 10) || 14));
       case "data_info": { const ss = dataSpreadsheet(); return jsonResponse({ ok: true, url: ss.getUrl(), name: ss.getName(), musicTab: musicTab(), tabs: ss.getSheets().map(function (x) { return x.getName(); }) }); }
@@ -2268,6 +2277,33 @@ function upsertRating(it) {
   it["Modifié le"] = today();
   return { ok: true, id: writeObject(tab, it, "ID", nextMusicId) };
 }
+// Identifiants : toute ligne sans ID (ajoutée à la main) ou avec un ID en double reçoit le prochain « it_NNNN ».
+// Lancé à chaque lecture du classeur par le Cerveau, ou à la main (choisir ensureMusicIds puis ▶ Exécuter).
+function ensureMusicIds() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return { ok: false, error: "occupé" };
+  try {
+    const sh = dataSpreadsheet().getSheetByName(musicTab());
+    const head = headerOf(sh), ci = head.indexOf("ID"), ca = head.indexOf("Artiste");
+    const n = sh.getLastRow() - 1;
+    if (ci < 0 || n < 1) return { ok: true, fixed: 0 };
+    const ids = sh.getRange(2, ci + 1, n, 1).getValues();
+    const arts = ca >= 0 ? sh.getRange(2, ca + 1, n, 1).getValues() : ids.map(function () { return ["x"]; });
+    let max = 0;
+    ids.forEach(function (r) { const m = String(r[0]).trim().match(/^it_(\\d+)$/); if (m) max = Math.max(max, +m[1]); });
+    const seen = {};
+    let fixed = 0;
+    for (let i = 0; i < n; i++) {
+      const id = String(ids[i][0]).trim();
+      if (String(arts[i][0]).trim() === "") continue;                 // ligne vide : ignorée
+      if (!id || seen[id]) { max++; ids[i][0] = "it_" + String(max).padStart(4, "0"); fixed++; }
+      seen[String(ids[i][0])] = true;
+    }
+    if (fixed) sh.getRange(2, ci + 1, n, 1).setValues(ids);
+    return { ok: true, fixed: fixed };
+  } finally { lock.releaseLock(); }
+}
+
 // Un morceau du classeur vient d'être écouté dans le Cerveau : Lectures + 1
 function trackPlayed(it) {
   const tab = musicTab(), sh = dataSpreadsheet().getSheetByName(tab);
@@ -4625,7 +4661,9 @@ Réponds en JSON : {"artist":"Nom complet","artwork":"Titre exact de l'œuvre (l
         }
 
         function copyAppsScriptCode() {
-            copyText(buildAppsScriptCode(), "Code Apps Script copié (jeton inclus) — colle-le puis redéploie !");
+            if (!getAppsScriptToken() && getAppsScriptUrl() && !confirm("Aucun jeton sur cet appareil. Si ton script est DÉJÀ déployé, annule et colle plutôt son jeton dans ⚙️ Config (ou 📥 Importer). Créer un nouveau jeton (il faudra redéployer) ?")) return;
+            copyText(buildAppsScriptCode(true), "Code Apps Script copié (jeton inclus) — colle-le puis redéploie !");
+            document.getElementById("appscript-source-code").textContent = buildAppsScriptCode();
         }
 
         // =====================================================================
@@ -5391,6 +5429,7 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
             const started = async () => {
                 state.audioPlaying = true;
                 verify();
+                setTimeout(prefetchNextTrack, 4000);   // la suite est préparée pendant que ce morceau joue
                 // Gemini sait ce qui joue (sans y répondre) : il peut en parler si tu lui demandes
                 if (state.liveReady) {
                     const r = opts.libraryRow;
@@ -5433,10 +5472,47 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
         function toggleAiNext() {
             localStorage.setItem(STORE.AI_NEXT, isAiNextOn() ? "0" : "1");
             renderYtQueue();
-            showToast(isAiNextOn() ? "🤖 Suite IA activée : l'IA choisira la suite quand la file sera vide" : "Suite IA désactivée");
+            showToast(isAiNextOn() ? "🤖 Suite IA activée : le morceau suivant est préparé dès qu'un morceau démarre" : "Suite IA désactivée");
+            if (isAiNextOn() && state.ytNow) prefetchNextTrack();
         }
 
         // L'IA choisit le morceau / l'album suivant d'après ce qui vient de jouer et les goûts (oubliés favorisés)
+        // ⚙️ Suite automatique : part de titres « sûrs » de ta bibliothèque parmi les suggestions (le reste = découvertes de l'IA)
+        //   0 = toujours une découverte IA ; 1 = toujours un titre de ta bibliothèque. 0.4 recommandé.
+        const AUTO_NEXT_LIBRARY_SHARE = 0.4;
+        let _prefetching = false;
+        // Dès qu'un morceau démarre : si la file est vide, on choisit la suite tout de suite (visible dans la file),
+        // et on cherche déjà sa vidéo pour un enchaînement instantané. La fin du morceau est signalée par le lecteur
+        // YouTube lui-même (événement « ENDED ») : c'est lui qui déclenche le passage au suivant, pas Gemini.
+        async function prefetchNextTrack() {
+            if (_prefetching || !isAiNextOn() || state.ytQueue.length) return;
+            _prefetching = true;
+            try {
+                let next = null;
+                if (Math.random() < AUTO_NEXT_LIBRARY_SHARE) {
+                    const pick = await djPickFromLibrary();
+                    if (pick) next = { query: libraryQuery(pick), label: `${pick["Artiste"]} — ${pick["Chanson"]}`, tasteWord: pick["Artiste"], libraryRow: pick,
+                                       why: `de ta bibliothèque (${"★".repeat(+pick["Étoiles"] || 0)}, ${+pick["Lectures"] || 0} lecture(s))` };
+                }
+                if (!next && getWorkerSecret()) {
+                    try { next = await aiChooseNextTrack(); } catch (err) { console.warn("Suite IA :", err.message); }
+                }
+                if (!next) {   // IA indisponible : un titre sûr de la bibliothèque
+                    const pick = await djPickFromLibrary();
+                    if (pick) next = { query: libraryQuery(pick), label: `${pick["Artiste"]} — ${pick["Chanson"]}`, tasteWord: pick["Artiste"], libraryRow: pick, why: "de ta bibliothèque" };
+                }
+                if (!next || state.ytQueue.length) return;
+                next.auto = true;
+                state.ytQueue.push(next);
+                saveYtQueue(); renderYtQueue();
+                // Pré-recherche de la vidéo (mise en mémoire) pour un enchaînement sans attente
+                if (!ytCacheGet(next.query)) {
+                    const vid = next.libraryRow ? await resolveLibraryVideo(next.libraryRow) : await resolveVideoIdFromQuery(next.query);
+                    if (vid && !(next.libraryRow && state._approxVideo)) ytCacheSet(next.query, vid);
+                }
+            } finally { _prefetching = false; }
+        }
+
         async function aiChooseNextTrack() {
             const recent = (state.ytHistory || []).slice(-8);
             await ensureLibrary();
@@ -5464,7 +5540,7 @@ JSON : {"artist":"…","title":"titre exact du morceau","query":"Artiste - Titre
             }
             if (!next) { destroyYtPlayer(); state.audioPlaying = false; document.getElementById("player-status-chip").textContent = "Fin de la file"; renderYtQueue(); return; }
             const pitch = document.getElementById("ai-dj-pitch");
-            if (pitch) pitch.innerHTML = `${manual ? "⏭" : "🔁"} <strong>${escapeHtml(next.label)}</strong>`;
+            if (pitch) pitch.innerHTML = `${next.auto ? "🤖" : manual ? "⏭" : "🔁"} <strong>${escapeHtml(next.label)}</strong>${next.why ? " — " + escapeHtml(next.why) : ""}`;
             playYouTubeSearchOrVideo(next.query, next.label, next.tasteWord || "", next.libraryRow ? { libraryRow: next.libraryRow } : {});
         }
         function removeFromYtQueue(i) { state.ytQueue.splice(i, 1); saveYtQueue(); renderYtQueue(); }
@@ -5482,7 +5558,7 @@ JSON : {"artist":"…","title":"titre exact du morceau","query":"Artiste - Titre
                 ? `<div style="font-size:10.5px; color:var(--text-muted);">File vide — ${isAiNextOn() ? "🤖 l'IA choisira la suite" : "« ➕ » ou demande à Gemini « mets ensuite… »"}</div>`
                 : state.ytQueue.map((q, i) => `
                     <div class="ytq-row">
-                        <span class="ytq-label" title="${escapeAttr(q.label)}">${i + 1}. ${escapeHtml(q.label)}</span>
+                        <span class="ytq-label" title="${escapeAttr(q.why ? q.label + " — " + q.why : q.label)}">${i + 1}. ${q.auto ? "🤖 " : ""}${escapeHtml(q.label)}</span>
                         <button type="button" data-ytq="up" data-i="${i}" title="Monter">↑</button>
                         <button type="button" data-ytq="del" data-i="${i}" title="Retirer">×</button>
                     </div>`).join("");
@@ -6507,28 +6583,39 @@ ${itemsBatch.map((t, i) => `${i + 1}. "${t.word}"`).join("\n")}`, { temperature:
         }
 
         // ---------- Appels Apps Script (jeton partagé) ----------
-        function getAppsScriptToken() {
+        // Le jeton n'est créé QUE pour générer un nouveau code Apps Script ; sur un autre appareil on colle le jeton existant
+        // (⚙️ Config → Jeton Apps Script, ou 📤 Exporter / 📥 Importer la configuration) : aucun redéploiement nécessaire.
+        function getAppsScriptToken(create = false) {
             let t = localStorage.getItem(STORE.APPS_SCRIPT_TOKEN);
-            if (!t) {
+            if (!t && create) {
                 const a = new Uint8Array(18); crypto.getRandomValues(a);
                 t = Array.from(a, b => b.toString(16).padStart(2, "0")).join("");
                 localStorage.setItem(STORE.APPS_SCRIPT_TOKEN, t);
             }
             return t;
         }
+        // Réponse « Jeton invalide » : on ouvre la Config sur le champ du jeton au lieu de laisser échouer en silence
+        let _tokenWarned = false;
+        function checkTokenError(json) {
+            if (json && json.ok === false && /jeton invalide/i.test(json.error || "") && !_tokenWarned) {
+                _tokenWarned = true;
+                showToast("🔐 Jeton Apps Script à renseigner sur cet appareil : ⚙️ Config → colle le jeton (ou 📥 Importer la configuration)");
+            }
+            return json;
+        }
         async function appsScriptGet(action, params = {}) {
             const url = new URL(getAppsScriptUrl());
             url.searchParams.set("action", action);
-            url.searchParams.set("token", getAppsScriptToken());
+            url.searchParams.set("token", getAppsScriptToken() || "");
             Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
             const res = await fetch(url.href, { cache: "no-store" });
-            return res.json();
+            return checkTokenError(await res.json());
         }
         async function appsScriptPost(action, body = {}) {
             // Requête « simple » (text/plain) : pas de pré-vol CORS, Apps Script renvoie une réponse lisible
             const res = await fetch(getAppsScriptUrl(), { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
-                body: JSON.stringify({ action, token: getAppsScriptToken(), ...body }) });
-            return res.json();
+                body: JSON.stringify({ action, token: getAppsScriptToken() || "", ...body }) });
+            return checkTokenError(await res.json());
         }
 
         async function touchTasteToday(id) {
@@ -7266,7 +7353,7 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
             const cfgGdriveEl = document.getElementById("cfg-gdrive-api-key");
             if (cfgGdriveEl) cfgGdriveEl.value = getGdriveApiKey();
             document.getElementById("cfg-apps-script-url").value = getAppsScriptUrl();
-            document.getElementById("cfg-apps-token").textContent = getAppsScriptToken().slice(0, 8) + "…";
+            document.getElementById("cfg-apps-token").value = getAppsScriptToken() || "";
             document.getElementById("cfg-workplace-url").value = getWorkplaceUrl();
             if (getAppsScriptUrl()) appsScriptGet("data_info").then(r => {
                 const st = document.getElementById("cfg-music-sheet-status");
@@ -7293,7 +7380,31 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
             document.getElementById("config-modal").classList.remove("open");
         }
 
+        // Configuration transportable : un code texte (à garder privé : il contient tes secrets)
+        const CONFIG_KEYS = ["WORKER_URL", "LIVE_WS_URL", "WORKER_SECRET", "WS_AUTH_MODE", "LIVE_VOICE", "WORKER_ROUTE", "GDRIVE_KEY", "APPS_SCRIPT_URL",
+            "APPS_SCRIPT_TOKEN", "GEMINI_KEY", "DRIVE_FOLDER", "EDITABLE_FOLDER", "LIVE_CASCADE", "PANTRY_SYNC_URL", "WORKPLACE_URL", "WORKPLACE_CODE", "CLAUDE_MD", "HEADSET"];
+        function exportConfig() {
+            const o = {};
+            CONFIG_KEYS.forEach(k => { const v = localStorage.getItem(STORE[k]); if (v !== null) o[k] = v; });
+            const code = "CERVEAU1:" + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+            copyText(code, "📤 Configuration copiée : colle-la dans 📥 Importer sur l'autre appareil (garde-la privée)");
+        }
+        function importConfig() {
+            const code = (prompt("Colle le code de configuration (CERVEAU1:…) exporté depuis ton autre appareil :") || "").trim();
+            if (!code) return;
+            try {
+                const o = JSON.parse(decodeURIComponent(escape(atob(code.replace(/^CERVEAU1:/, "")))));
+                let n = 0;
+                Object.entries(o).forEach(([k, v]) => { if (CONFIG_KEYS.includes(k)) { localStorage.setItem(STORE[k], v); n++; } });
+                showToast(`📥 ${n} réglages importés — rechargement…`);
+                setTimeout(() => location.reload(), 900);
+            } catch (_) { showToast("Code de configuration invalide"); }
+        }
+
         function saveConfigModal() {
+            const tok = document.getElementById("cfg-apps-token").value.trim();
+            if (tok) localStorage.setItem(STORE.APPS_SCRIPT_TOKEN, tok); else localStorage.removeItem(STORE.APPS_SCRIPT_TOKEN);
+            _tokenWarned = false;
             localStorage.setItem(STORE.WORKPLACE_URL, document.getElementById("cfg-workplace-url").value.trim() || DEFAULT_WORKPLACE_URL);
             localStorage.setItem(STORE.WORKPLACE_CODE, document.getElementById("cfg-workplace-code").value.trim());
             localStorage.setItem(STORE.WORKER_URL, document.getElementById("cfg-worker-url").value.trim() || DEFAULT_WORKER_URL);
@@ -7640,6 +7751,7 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
             });
             await step("Apps Script", async () => {
                 if (!getAppsScriptUrl()) throw new Error("URL manquante");
+                if (!getAppsScriptToken()) throw new Error("jeton absent sur cet appareil : colle-le dans 🔐 Jeton Apps Script (ligne const TOKEN = … de ton script) ou 📥 Importer");
                 const r = await appsScriptGet("data_info");
                 if (!r.ok) throw new Error(r.error || "erreur");
                 if (!r.musicTab) throw new Error("ancien code Apps Script : recolle le code 📋 puis Nouvelle version");
