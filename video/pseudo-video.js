@@ -104,6 +104,47 @@ function makeGL(canvas) {
   };
 }
 
+
+/* ---------- rendu SANS fenêtre (pour le chat) : image -> vidéo, avec les réglages mémorisés ----------
+   renderPseudoVideo(blob, { mode, intensity, duration, focus, loops, maxSide, onState }) -> Promise<Blob vidéo>
+   La page doit rester affichée pendant l'enregistrement (un onglet caché est mis en pause par le navigateur). */
+export async function renderPseudoVideo(blob, o = {}) {
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem('pvOpts') || '{}'); } catch (e) {}
+  const S = { ...PV.defaults, ...saved, ...o }, say = o.onState || (() => {});
+  const mime = pickMime(); if (!mime) throw new Error('enregistrement vidéo non pris en charge par ce navigateur');
+  const bmp = await createImageBitmap(blob);
+  const k = Math.min(1, (o.maxSide || PV.maxSide) / Math.max(bmp.width, bmp.height));
+  const W = Math.max(2, Math.round(bmp.width * k / 2) * 2), H = Math.max(2, Math.round(bmp.height * k / 2) * 2);
+  const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
+  canvas.style.cssText = 'position:fixed;left:-10000px;top:0;width:2px;height:2px;opacity:0;pointer-events:none';   // hors écran mais « vivant »
+  document.body.appendChild(canvas);
+  const c2 = document.createElement('canvas'); c2.width = W; c2.height = H; c2.getContext('2d').drawImage(bmp, 0, 0, W, H);
+  let R = null;
+  try {
+    R = makeGL(canvas); R.setImage(c2);
+    const dw = Math.round(W / 2), dh = Math.round(H / 2);
+    let dep;
+    try { say('relief…'); const d = await depthFromWorker(blob, say); dep = prepDepth(d.data, d.w, d.h, dw, dh); }
+    catch (e) {
+      console.warn('[Pseudo-vidéo] relief approximatif :', e);
+      const sm = document.createElement('canvas'); sm.width = dw; sm.height = dh; const g = sm.getContext('2d'); g.drawImage(bmp, 0, 0, dw, dh);
+      dep = prepDepth(roughDepth(g.getImageData(0, 0, dw, dh).data, dw, dh), dw, dh, dw, dh);
+    }
+    R.setDepth(dep, dw, dh);
+    const focus = focusLevel(dep, S.focus), m = MODES[S.mode] || MODES.orbite, A = PV.maxShift * S.intensity / 100, T = S.duration * 1000;
+    const draw = (now, t0) => { const { off, dolly } = m.f(((now - t0) % T) / T, A); R.draw(off, dolly, 1 + 1.6 * A + dolly * 0.5, focus); };
+    const t0 = performance.now(); draw(t0, t0);
+    const stream = canvas.captureStream(PV.fps), rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: PV.bitrate }), parts = [];
+    rec.ondataavailable = (e) => e.data.size && parts.push(e.data);
+    const done = new Promise((ok) => { rec.onstop = ok; });
+    let raf = 0; const loop = (now) => { draw(now, t0); raf = requestAnimationFrame(loop); };
+    raf = requestAnimationFrame(loop); rec.start(250); say('enregistrement…');
+    await new Promise((r) => setTimeout(r, T * (S.loops || 1) + 120));
+    rec.stop(); await done; cancelAnimationFrame(raf); stream.getTracks().forEach((t) => t.stop());
+    return new Blob(parts, { type: mime.split(';')[0] });
+  } finally { try { R && R.dispose(); } catch (e) {} canvas.remove(); bmp.close && bmp.close(); }
+}
+
 /* ---------- interface ---------- */
 const CSS = `#pvBox{position:fixed;inset:0;z-index:9600;display:flex;flex-direction:column;background:rgba(var(--bg-rgb,12,14,13),.97);color:var(--text,#eee);font:13px system-ui,sans-serif}
 #pvBox .pvh{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line,#333)}#pvBox .pvh b{flex:1}

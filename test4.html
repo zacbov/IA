@@ -365,6 +365,11 @@
           <select id="perchanceN" style="font-size:11px; padding:5px 6px;"><option value="">Auto</option><option value="1">1</option><option value="2">2</option></select>
         </div>
         <div style="font-size:10px; color:#778; margin-top:3px;">Le format s'applique à Perchance, Pollination et au Space. Sur téléphone, le bouton « Générer » ouvre (ou ramène) l'onglet Perchance au premier plan : il produit les images, puis te ramène ici tout seul (sauf si tu gardes l'onglet ouvert : reviens alors par le sélecteur d'onglets).</div>
+        <!-- Pseudo-vidéo automatique : chaque image du chat est animée en relief sur l'appareil (gratuit, sans quota), puis remplacée par sa vidéo.
+             Réglages du mouvement : ceux choisis la dernière fois dans la fenêtre 🎞️ (mouvement, intensité, durée, point fixe). -->
+        <label style="display:flex; align-items:center; gap:6px; font-size:12px; margin-top:6px; cursor:pointer;">
+          <input type="checkbox" id="pvAuto" style="width:auto;"> 🎞️ Animer automatiquement chaque image (pseudo-vidéo en relief, calculée sur l'appareil)
+        </label>
         <label style="display:flex; align-items:center; gap:6px; font-size:12px; margin-top:6px; cursor:pointer;">
           <input type="checkbox" id="perchanceKeepTab" style="width:auto;"> Téléphone : garder l'onglet Perchance ouvert après la génération (réutilisé au message suivant)
         </label>
@@ -387,6 +392,13 @@
           <div style="font-size:10px; color:#778; margin-top:3px;">🧪 : si le canard jaune et le mur vert n'apparaissent pas, Perchance coupe les prompts longs → garde 250. S'ils apparaissent, 400 est possible.</div>
           <label style="display:flex; gap:6px; align-items:center; font-size:11px; cursor:pointer; margin-top:4px;"><input type="checkbox" id="pAbTest" style="width:auto;"> Test A/B : un message sur deux en prompt classique (A) ou compact (B), indiqué sous l'image</label>
           <div id="pStats" style="font-size:10px; color:#889; margin-top:6px; line-height:1.45;"></div>
+          <!-- POSITIONS (tous les moteurs d'image) : chaque case active ou coupe une aide. Catalogue modifiable : constante POSITIONS dans le script. -->
+          <div style="font-size:11px; color:#aaa; margin:10px 0 4px;">Positions (tous les moteurs)</div>
+          <label style="display:flex; gap:6px; align-items:center; font-size:11px; cursor:pointer;"><input type="checkbox" id="posExamples" style="width:auto;"> Exemples de positions dans le résumé de scène (décoche si le résumé les recopie au lieu de suivre le message)</label>
+          <label style="display:flex; gap:6px; align-items:center; font-size:11px; cursor:pointer;"><input type="checkbox" id="posDetail" style="width:auto;"> Décrire la position en détail (qui est où, sens des corps)</label>
+          <label style="display:flex; gap:6px; align-items:center; font-size:11px; cursor:pointer;"><input type="checkbox" id="posAutoShot" style="width:auto;"> Cadrage et format automatiques selon la position</label>
+          <label style="display:flex; gap:6px; align-items:center; font-size:11px; cursor:pointer;"><input type="checkbox" id="posSheet" style="width:auto;"> Reprendre la position de la fiche de scène quand le message n'en décrit pas</label>
+          <label style="display:flex; gap:6px; align-items:center; font-size:11px; cursor:pointer;"><input type="checkbox" id="posSuggest" style="width:auto;"> Proposer des changements de position dans les suggestions (sans répéter les 4 dernières)</label>
           <div style="font-size:11px; color:#aaa; margin:8px 0 4px;">Seed</div>
           <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
             <select id="pSeedMode" style="font-size:11px; padding:5px 6px;">
@@ -557,12 +569,34 @@
         <input type="checkbox" id="ttsBrowser" style="width:auto;"> Voix du navigateur (gratuit, local)
       </label>
       <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:#ccc; text-transform:none; letter-spacing:normal; cursor:pointer;">
-        <input type="checkbox" id="ttsLocal" style="width:auto;"> Voix locale Piper (hors ligne, gratuite, lèvres de l'avatar calées sur le son)
+        <input type="checkbox" id="ttsLocal" style="width:auto;"> Voix locale (hors ligne, gratuite, lèvres de l'avatar calées sur le son)
       </label>
+      <!-- Moteur de la voix locale : « piper » = fichiers voix/piper/*.onnx ; « kokoro » = voix féminine Kokoro ff_siwis (~90 Mo téléchargés une fois depuis Hugging Face, plus naturelle) -->
       <div style="margin-left:22px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-        <button type="button" id="ttsLocalTest" style="font-size:11px; padding:5px 10px; width:auto;">🔊 Tester la voix Piper</button>
+        <select id="voixMoteur" style="font-size:11px; padding:5px 6px; width:auto;">
+          <option value="piper">Piper (fichiers du site)</option>
+          <option value="kokoro">Kokoro — voix de femme naturelle (téléchargée une fois)</option>
+        </select>
+        <button type="button" id="ttsLocalTest" style="font-size:11px; padding:5px 10px; width:auto;">🔊 Tester la voix locale</button>
         <span id="ttsLocalInfo" style="font-size:10px; color:#888;"></span>
       </div>
+      <!-- BIBLIOTHÈQUE DE LA VOIX : phrases qu'elle ajoute au début de ses répliques selon l'ambiance, et règles de prononciation.
+           Format : une ligne [catégorie] puis une phrase par ligne. Catégories reconnues : soupirs, doux, taquin, desir, cru, plaisir. -->
+      <details style="margin-left:22px; border:1px solid var(--line); border-radius:8px; padding:6px 10px;">
+        <summary style="cursor:pointer; font-size:12px; color:var(--accent);">📚 Bibliothèque de la voix (phrases, prononciation)</summary>
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:6px;">
+          <label style="font-size:11px; color:#aaa;">Phrase ajoutée au début d'une réponse</label>
+          <select id="biblioFreq" style="font-size:11px; padding:4px 6px; width:auto;">
+            <option value="0">jamais</option><option value="0.25">parfois (1 sur 4)</option><option value="0.5">souvent (1 sur 2)</option><option value="1">toujours</option>
+          </select>
+          <button type="button" id="biblioTest" style="font-size:11px; padding:4px 8px; width:auto; margin:0;">🔊 Dire une phrase</button>
+          <button type="button" id="biblioReset" style="font-size:11px; padding:4px 8px; width:auto; margin:0;">↺ Par défaut</button>
+        </div>
+        <textarea id="biblioText" rows="10" style="width:100%; font-size:11px; margin-top:6px;"></textarea>
+        <div style="font-size:10px; color:#778;">Catégories : <b>soupirs</b>, <b>doux</b>, <b>taquin</b> (flirt), <b>desir</b>, <b>cru</b> (scène érotique), <b>plaisir</b> (gémissements, climax). La catégorie suit l'étape de la fiche de scène et les mots de la réponse ; une phrase dite récemment n'est pas répétée.</div>
+        <label style="font-size:11px; color:#aaa; display:block; margin-top:8px;">Prononciation (une règle par ligne : <code>mot => façon de le dire</code>, pour toutes les voix)</label>
+        <textarea id="lexiqueText" rows="4" style="width:100%; font-size:11px;"></textarea>
+      </details>
       <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:#ccc; text-transform:none; letter-spacing:normal; cursor:pointer;">
         <input type="checkbox" id="micLocal" style="width:auto;"> Dictée locale Whisper (hors ligne) au lieu de Groq
       </label>
@@ -2499,7 +2533,7 @@ async function analyzeReply(afterEl) {
   try {
     const ctx = history.slice(-6).map(m => (m.role === 'user' ? 'Utilisateur' : 'Personnage') + ' : ' + String(m.content).slice(0, 700)).join('\n\n');
     const prev = getSceneSheet(), base = personaOutfitText();
-    const picks = SUGGEST_POSITIONS.slice().sort(() => Math.random() - 0.5).slice(0, 5);
+    const picks = posOpts().suggest ? positionPicks(5) : [];   // catalogue, sans les dernières positions utilisées
     const res = await fetch(WORKER_BASE + provider, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-App-Secret': password },
@@ -2507,7 +2541,7 @@ async function analyzeReply(afterEl) {
         model: model, stream: false, temperature: 0.7, max_tokens: helperTokens(700), __helper: true,
         messages: [
           { role: 'system', content: SCENE_ANALYSIS_SYSTEM },
-          { role: 'user', content: 'Demandé : suggestions=' + (wantSug ? 'oui' : 'non (laisse un tableau vide)') + ', scene=oui\n\nPositions possibles pour les suggestions (choisis-en une différente de la position actuelle) : ' + picks.join(' ; ') +
+          { role: 'user', content: 'Demandé : suggestions=' + (wantSug ? 'oui' : 'non (laisse un tableau vide)') + ', scene=oui\n\n' + (picks.length ? 'Positions possibles pour les suggestions (choisis-en une différente de la position actuelle) : ' + picks.join(' ; ') : 'Ne propose aucun changement de position dans les suggestions.') +
             '\n\nTenue de base du personnage (fiche) : ' + (base || 'inconnue') + '\n\nÉtat précédent de la scène : ' + JSON.stringify(prev) + '\n\nConversation récente :\n\n' + ctx }
         ]
       })
@@ -2779,8 +2813,57 @@ function showGeneratedImage({ url, source, prompt, onError, epoch, profile, seed
   wrap.appendChild(img);
   messagesEl.appendChild(wrap);
   messagesEl.scrollTop = messagesEl.scrollHeight;
+  attachAnimate(wrap, img, { source, prompt, seed, profile: profile ?? (profileName || '') });
   return wrap;
 }
+
+// ========== PSEUDO-VIDÉO DANS LE CHAT (video/pseudo-video.js) ==========
+// Bouton 🎞️ sur chaque image ; avec « Animer automatiquement », la vidéo est calculée dès que l'image est chargée.
+// Une seule à la fois (carte graphique), et seulement quand la page est affichée. La vidéo remplace l'image à l'écran
+// (un appui l'ouvre en grand) et rejoint la galerie.
+const pvQueue = []; let pvBusy = false;
+function pvAutoOn() { return localStorage.getItem('pvAuto') === '1'; }
+function attachAnimate(wrap, img, meta) {
+  wrap.style.position = 'relative';
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = '🎞️'; b.title = 'Animer cette image (pseudo-vidéo en relief)';
+  b.style.cssText = 'position:absolute; right:14px; bottom:14px; width:auto; padding:5px 9px; border-radius:16px; border:none; background:rgba(0,0,0,.55); color:#fff; font-size:15px; cursor:pointer; z-index:2;';
+  b.onclick = (e) => { e.stopPropagation(); pvEnqueue(wrap, img, b, meta); };
+  wrap.appendChild(b);
+  if (pvAutoOn()) { if (img.complete && img.naturalWidth) pvEnqueue(wrap, img, b, meta); else img.addEventListener('load', () => pvEnqueue(wrap, img, b, meta), { once: true }); }
+}
+function pvEnqueue(wrap, img, btn, meta) {
+  if (btn.dataset.state) return;
+  btn.dataset.state = 'queued'; btn.textContent = '⏳'; btn.disabled = true;
+  pvQueue.push({ wrap, img, btn, meta }); pvNext();
+}
+async function pvNext() {
+  if (pvBusy || !pvQueue.length) return;
+  if (document.hidden) { document.addEventListener('visibilitychange', pvNext, { once: true }); return; }
+  pvBusy = true;
+  const job = pvQueue.shift(), { wrap, img, btn, meta } = job;
+  try {
+    const blob = await fetchImageBlob(img.src);
+    if (!blob) throw new Error('image illisible');
+    const { renderPseudoVideo } = await import('./video/pseudo-video.js');
+    const vid = await renderPseudoVideo(blob, { onState: (t) => { btn.textContent = '⏳ ' + String(t).replace(/^Modèle de profondeur : /, '').slice(0, 14); } });
+    const v = document.createElement('video');
+    v.src = URL.createObjectURL(vid); v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true;
+    v.style.cssText = 'max-width:100%; border-radius:10px; display:block; cursor:zoom-in;';
+    v.poster = img.src; v.onclick = () => img.click();       // un appui : l'image en grand (seed, prompt, ⭐…)
+    img.style.display = 'none'; wrap.insertBefore(v, img); v.play().catch(() => {});
+    btn.textContent = '🖼️'; btn.title = 'Revenir à l\'image fixe'; btn.disabled = false; btn.dataset.state = 'done';
+    btn.onclick = (e) => { e.stopPropagation(); const still = img.style.display === 'none'; img.style.display = still ? '' : 'none'; v.style.display = still ? 'none' : ''; btn.textContent = still ? '🎞️' : '🖼️'; if (!still) v.play().catch(() => {}); };
+    gallerySave({ profile: meta.profile, ts: Date.now(), source: 'Pseudo-vidéo · ' + (meta.source || ''), prompt: meta.prompt || '', seed: meta.seed ?? null, blob: vid, url: '', pubUrl: '' }).catch(() => {});
+  } catch (e) {
+    console.warn('[Pseudo-vidéo]', e); btn.textContent = '⚠️'; btn.title = 'Pseudo-vidéo impossible : ' + (e && e.message || e);
+    btn.disabled = false; delete btn.dataset.state;
+  } finally { pvBusy = false; pvNext(); }
+}
+(function () {
+  const cb = document.getElementById('pvAuto'); cb.checked = pvAutoOn();
+  cb.addEventListener('change', () => localStorage.setItem('pvAuto', cb.checked ? '1' : '0'));
+})();
 
 // ========== COMPARATEUR DE MOTEURS ==========
 // Même scène envoyée à tous les moteurs actifs, résultats côte à côte dans une seule carte.
@@ -3672,6 +3755,11 @@ Style rules:
 - No hair color, ethnicity, body type, breast size (character lock has that).
 - No dialogue, names, quotes, dashes.`;
 
+// Exemples de positions dans le résumé de scène : désactivables (le modèle les recopie parfois au lieu de suivre le message)
+function sceneSystemPrompt() {
+  if (posOpts().examples) return SCENE_SYSTEM_PROMPT;
+  return SCENE_SYSTEM_PROMPT.replace(/How to use position examples[\s\S]*?(?=Style rules:)/, 'Describe the position exactly as the messages show it, in plain physical words: who lies, kneels or stands where, which way each body faces, where hands and legs are.\n\n');
+}
 function cleanSceneText(raw) {
   let s = String(raw || '');
   // Modèle "réflexion" coupé en plein raisonnement : inutilisable.
@@ -3714,7 +3802,7 @@ async function prepareSceneRun(botText, userText) {
         body: JSON.stringify({
           model: tgt.model,
           messages: [
-            { role: 'system', content: SCENE_SYSTEM_PROMPT },
+            { role: 'system', content: sceneSystemPrompt() },
             { role: 'user', content: context + 'Message from the woman (the character):\n' + botText.slice(0, 1500) }
           ],
           stream: false,
@@ -3905,9 +3993,9 @@ function subjectList(sh) {
 }
 // Position de la fiche de scène : ajoutée à l'action seulement si la scène est érotique et que le texte ne la répète pas déjà
 function scenePositionPhrases(sh, actionText) {
-  if (!sh || !sh.position || !(sh.stage === 'erotic' || sh.stage === 'climax')) return [];
+  if (!sh || !sh.position || !(sh.stage === 'erotic' || sh.stage === 'climax') || !posOpts().sheet) return [];
   // le message en cours décrit déjà une position (souvent une NOUVELLE) : la fiche, peut-être en retard d'un message, ne doit pas la contredire
-  if (typeof autoShotFor === 'function' && autoShotFor(actionText || '')) return [];
+  if (positionFor(actionText || '')) return [];
   return phraseOverlap(sh.position, actionText) >= 0.5 ? [] : toPhrases(sh.position);   // déjà dit par le résumé : pas de doublon
 }
 // Part des mots utiles de a déjà présents dans b (0 → 1) : évite « on all fours… » répété deux fois dans le prompt
@@ -3929,7 +4017,7 @@ function promptParts(botText) {
     shot,
     subject: subjectList(sh),
     outfitList: dedupePhrases(toPhrases(outfitForPrompt(sh))),
-    actionList: dedupePhrases([...prioritizePhrases(dedupePhrases(toPhrases(action))), ...scenePositionPhrases(sh, action), ...sceneLocationPhrases(sh, action)])
+    actionList: withPositionDetail(dedupePhrases([...prioritizePhrases(dedupePhrases(toPhrases(action))), ...scenePositionPhrases(sh, action), ...sceneLocationPhrases(sh, action)]), action, sh)
   };
 }
 
@@ -4004,23 +4092,94 @@ const COMPACT_TAIL = 'actual photo, 2020s amateur porn film screencap, Kodak 400
 const COMPACT_ACTION_SHARE = 0.55;   // part maximale du budget pour la position / l'action (0.4 = plus de persona, 0.7 = plus de scène)
 const CHARS_PER_TOKEN = 3.6;         // ≈ caractères par jeton T5 (mesuré à 3,66 sur ces prompts anglais)
 const estTokens = (t) => Math.ceil(String(t || '').length / CHARS_PER_TOKEN);
-// Cadrage et orientation automatiques selon la position (seulement si aucun cadrage n'est choisi) : [motif, cadrage, orientation]
-const POSE_SHOTS = [
-  [/blowjob|sucking (his )?penis|deepthroat|penis (deep )?in her mouth|licking (his )?penis/i, 'POV shot from above, close-up on her face', 'portrait'],
-  [/cum on (her )?face|ejaculat\w* onto her face/i, 'close-up on her face', 'portrait'],
-  [/cunnilingus|mouth on her pussy|licking her pussy/i, 'POV shot from between her thighs', 'landscape'],
-  [/reverse cowgirl|facing away from him/i, 'shot from behind, low angle', 'portrait'],
-  [/cowgirl|straddl\w*|riding him|on top of him/i, 'POV shot from below, low angle', 'portrait'],
-  [/all fours|doggy|from behind|on (her )?hands and knees/i, 'side view, both full bodies visible', 'landscape'],
-  [/missionary|mating press|on her back|lying on (her )?back|legs (up|raised)|legs on his shoulders/i, 'high angle shot from above, both full bodies visible', 'landscape'],
-  [/spoon\w*|on (her|their) side/i, 'side view, both full bodies visible', 'landscape'],
-  [/standing|against (the|a) wall|bent over/i, 'full body side view', 'portrait'],
-  [/kneel\w*|on her knees/i, 'medium shot from slightly above', 'portrait'],
-  [/masturbat\w*|fingers rubbing|spread\w* (her )?(legs|pussy)/i, 'front view, full body', 'portrait'],
+// ========== CATALOGUE DES POSITIONS ==========
+// Les modèles d'image connaissent mal les NOMS de positions (« reverse cowgirl », « mating press »…) mais suivent bien une
+// GÉOMÉTRIE explicite : qui est où, sens des corps, appuis, angle de vue. Chaque entrée :
+//   fr = nom proposé dans les suggestions ; re = mots qui la reconnaissent (anglais du résumé de scène + français de la fiche) ;
+//   desc = description géométrique ajoutée au prompt (anglais) ; shot = cadrage ; orient = 'landscape' ou 'portrait'.
+// PARAMÈTRES MODIFIABLES : ajoute, retire ou réécris des entrées. L'ordre compte : la première qui correspond gagne
+// (les plus précises avant les plus générales, ex. « cowgirl inversée » avant « cowgirl »).
+const POSITIONS = [
+  { id: 'blowjob_kneel', fr: 'à genoux, fellation', re: /blowjob|sucking (his )?(penis|cock)|deepthroat|penis (deep )?in her mouth|fellation|\bsuce/i,
+    desc: 'she kneels on the floor in front of the standing man, her face at the height of his hips, her lips around his penis, looking up at him', shot: 'POV shot from above, close-up on her face', orient: 'portrait' },
+  { id: 'facial', fr: 'éjaculation sur le visage', re: /cum on (her )?face|ejaculat\w* (onto|on) her face|\bfacial\b/i,
+    desc: 'close-up of her face tilted up, eyes looking at the camera, semen on her cheeks and lips', shot: 'close-up on her face', orient: 'portrait' },
+  { id: 'sixtynine', fr: 'en 69', re: /\b69\b|sixty-?nine|soixante-neuf/i,
+    desc: "he lies on his back, she lies on top of him in the opposite direction, her face at his hips and her hips over his face, both mouths on each other's genitals", shot: 'side view, both full bodies visible', orient: 'landscape' },
+  { id: 'facesit', fr: 'assise sur son visage', re: /face-?sitting|sits? on his face|assise sur son visage/i,
+    desc: 'he lies on his back, she kneels astride his head facing his feet, her pussy lowered onto his mouth, her hands on his chest', shot: 'low angle shot from his chest', orient: 'portrait' },
+  { id: 'cunnilingus', fr: 'cunnilingus', re: /cunnilingus|mouth on her pussy|licking her pussy|lèche sa chatte/i,
+    desc: 'she lies on her back with her thighs spread wide, his head between her thighs, his mouth on her pussy, her hands in his hair', shot: 'POV shot from between her thighs', orient: 'landscape' },
+  { id: 'reverse_cowgirl', fr: 'cowgirl inversée', re: /reverse cowgirl|facing away from him|cowgirl invers/i,
+    desc: 'he lies on his back, she sits astride his hips facing away from him toward his feet, her back and ass toward his face, his penis inside her from below', shot: 'shot from behind, low angle', orient: 'portrait' },
+  { id: 'cowgirl', fr: 'elle sur lui (cowgirl)', re: /cowgirl|straddl\w*|riding him|on top of him|elle sur lui|chevauche/i,
+    desc: 'he lies on his back, she sits upright astride his hips facing him, knees on the bed on each side of him, his penis inside her from below, her hands on his chest', shot: 'POV shot from below, low angle', orient: 'portrait' },
+  { id: 'prone_bone', fr: 'à plat ventre (prone bone)', re: /prone bone|flat on her (stomach|belly)|lying face down|à plat ventre/i,
+    desc: 'she lies flat on her stomach on the bed, legs together, he lies on top of her back, his penis entering her from behind between her buttocks', shot: 'side view, both full bodies visible', orient: 'landscape' },
+  { id: 'standing_doggy', fr: 'levrette debout', re: /standing doggy|bent over|penchée|levrette debout/i,
+    desc: 'she stands bent forward at the waist with her hands on the furniture, back arched, he stands behind her holding her hips, his penis entering her from behind', shot: 'side view, both full bodies visible', orient: 'landscape' },
+  { id: 'doggy', fr: 'levrette (à quatre pattes)', re: /doggy|all fours|from behind|hands and knees|levrette|quatre pattes/i,
+    desc: 'she is on her hands and knees on the bed, back arched, ass raised, he kneels upright behind her holding her hips, his penis entering her from behind', shot: 'side view, both full bodies visible', orient: 'landscape' },
+  { id: 'mating_press', fr: 'jambes contre la poitrine (mating press)', re: /mating press|knees (pressed )?to (her )?chest|jambes relevées contre sa poitrine/i,
+    desc: 'she lies on her back with her knees pressed to her chest, he leans over her with his weight on his arms, his hips pressed down between her thighs, his penis deep inside her', shot: 'side view, both full bodies visible', orient: 'landscape' },
+  { id: 'legs_shoulders', fr: 'jambes sur ses épaules', re: /legs (up )?(on|over) his shoulders|ankles on his shoulders|jambes sur ses épaules/i,
+    desc: 'she lies on her back at the edge of the bed, her legs raised straight up resting on his shoulders, he kneels upright between her thighs, his penis inside her', shot: 'side view, both full bodies visible', orient: 'landscape' },
+  { id: 'edge_bed', fr: 'au bord du lit, lui debout', re: /edge of the bed|bord du lit/i,
+    desc: 'she lies on her back with her hips at the edge of the bed, legs spread, he stands on the floor between her thighs holding her legs, his penis inside her', shot: 'side view, both full bodies visible', orient: 'landscape' },
+  { id: 'missionary', fr: 'missionnaire', re: /missionary|on her back|lying on (her )?back|missionnaire|sur le dos/i,
+    desc: 'she lies on her back on the bed, legs spread and wrapped around his waist, he lies on top of her between her thighs, face to face, his penis inside her', shot: 'high angle shot from above, both full bodies visible', orient: 'landscape' },
+  { id: 'spooning', fr: 'sur le côté (cuillère)', re: /spoon\w*|on (her|their) side|cuillère|sur le côté/i,
+    desc: 'both lie on their sides on the bed, he lies behind her pressed against her back, her upper leg raised, his penis entering her from behind', shot: 'side view, both full bodies visible', orient: 'landscape' },
+  { id: 'standing_carry', fr: 'portée debout', re: /carr(y|ies|ied) her|lifted her|portée/i,
+    desc: 'he stands holding her up by her thighs, she wraps her legs around his waist and her arms around his neck, his penis inside her', shot: 'full body side view', orient: 'portrait' },
+  { id: 'against_wall', fr: 'debout contre le mur', re: /against (the|a) wall|contre le mur/i,
+    desc: 'she stands with her back against the wall, one leg lifted and held at his hip, he stands pressed against her facing her, his penis inside her', shot: 'full body side view', orient: 'portrait' },
+  { id: 'ballerina', fr: 'ballerine (une jambe levée)', re: /ballerina|one leg raised high|standing splits|ballerine/i,
+    desc: 'she stands on one leg, her other leg raised high and resting on his shoulder, he stands facing her holding her raised leg, his penis inside her', shot: 'full body side view', orient: 'portrait' },
+  { id: 'lap_face', fr: 'assise sur lui, face à face', re: /on his lap|sitting on (him|his lap) facing|assise sur lui/i,
+    desc: 'he sits on the edge of the bed, she sits on his lap facing him with her legs around him, chests pressed together, his penis inside her', shot: 'side view, medium shot', orient: 'portrait' },
+  { id: 'titjob', fr: 'entre ses seins', re: /titjob|titfuck|between her breasts|entre ses seins/i,
+    desc: 'she kneels in front of him pressing her breasts together around his penis with her hands, looking up at him', shot: 'POV shot from above', orient: 'portrait' },
+  { id: 'handjob', fr: 'avec la main', re: /handjob|stroking his penis|branle/i,
+    desc: 'she sits beside him, her hand wrapped around his erect penis, stroking it, looking at his face', shot: 'medium shot', orient: 'portrait' },
+  { id: 'solo', fr: 'seule, elle se caresse', re: /masturbat\w*|fingers rubbing|touching herself|se caresse|se touche/i,
+    desc: 'she lies alone on her back on the bed, thighs spread, one hand between her legs rubbing her clitoris, the other on her breast', shot: 'front view, full body', orient: 'portrait' },
+  { id: 'kneeling', fr: 'à genoux devant lui', re: /kneel\w*|on her knees|à genoux/i,
+    desc: 'she kneels on the floor in front of him, looking up at him', shot: 'medium shot from slightly above', orient: 'portrait' },
+  { id: 'standing', fr: 'debout', re: /\bstanding\b|debout/i,
+    desc: '', shot: 'full body shot', orient: 'portrait' },
 ];
+// Réglages des positions (cases dans « ⚙️ Prompt, seed et négatif ») — par défaut tout est activé
+function posOpts() {
+  let o = {}; try { o = JSON.parse(localStorage.getItem('posOpts') || '{}') || {}; } catch (e) {}
+  return { examples: o.examples !== false, detail: o.detail !== false, autoShot: o.autoShot !== false, sheet: o.sheet !== false, suggest: o.suggest !== false };
+}
 let autoOrient = '', perchanceVariant = '';
 const compactPrompts = new Set();
-function autoShotFor(text) { for (const [re, shot, orient] of POSE_SHOTS) if (re.test(text)) return { shot, orient }; return null; }
+function savePosOpts(patch) { localStorage.setItem('posOpts', JSON.stringify({ ...posOpts(), ...patch })); }
+function positionFor(text) { const t = String(text || ''); for (const p of POSITIONS) if (p.re.test(t)) return p; return null; }
+function autoShotFor(text) { if (!posOpts().autoShot) return null; const p = positionFor(text); return p ? { shot: p.shot, orient: p.orient } : null; }
+// Description géométrique de la position du message (ou de la fiche) ; les expressions du résumé qui la répètent sont retirées
+function withPositionDetail(actionList, actionText, sh) {
+  const po = posOpts();
+  const p = positionFor(actionText) || (po.sheet && sh && sh.position ? positionFor(sh.position) : null);
+  if (p) posHistPush(p.id);
+  if (!po.detail || !p || !p.desc) return actionList;
+  return dedupePhrases([...toPhrases(p.desc), ...actionList.filter((x) => phraseOverlap(x, p.desc) < 0.75)]);
+}
+// Historique des positions (par profil) : les suggestions évitent les dernières utilisées → plus de diversité
+function posHistPush(id) {
+  const k = 'posHist:' + (profileName || ''); let h = [];
+  try { h = JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) {}
+  if (h[h.length - 1] !== id) { h.push(id); localStorage.setItem(k, JSON.stringify(h.slice(-8))); }
+}
+function positionPicks(n) {
+  let h = []; try { h = JSON.parse(localStorage.getItem('posHist:' + (profileName || '')) || '[]'); } catch (e) {}
+  const recent = new Set(h.slice(-4));
+  const pool = POSITIONS.filter((p) => p.desc && !recent.has(p.id) && !['facial', 'kneeling', 'standing'].includes(p.id));
+  return pool.sort(() => Math.random() - 0.5).slice(0, n).map((p) => p.fr);
+}
+
 function buildCompactPerchancePrompt(botText) {
   const po = perchanceOpts(), budget = po.budget > 0 ? po.budget : 2000;
   const sh = sceneOn() ? getSceneSheet() : {};
@@ -4029,7 +4188,7 @@ function buildCompactPerchancePrompt(botText) {
   autoOrient = auto ? auto.orient : '';
   const shot = preset || (auto ? auto.shot : '');
   if (shot) action = stripFraming(action);
-  const actionL = dedupePhrases([...prioritizePhrases(dedupePhrases(toPhrases(action))), ...scenePositionPhrases(sh, action)]);
+  const actionL = withPositionDetail(dedupePhrases([...prioritizePhrases(dedupePhrases(toPhrases(action))), ...scenePositionPhrases(sh, action)]), action, sh);
   const subj = subjectList(sh), core = subj[0] || 'a woman';
   // traits clés (gardés en priorité) : couleur / longueur des cheveux, couleur des yeux, peau, silhouette, poitrine, hanches
   const KEY = /\b(hair|skin|build|figure|physique|body|breasts|waist|hips|ass|tall|petite|curvy|slender|chubby|thick|plus-size|athletic|freckles)\b|\b(brown|blue|green|hazel|gr[ae]y|amber|black) eyes\b/i;
@@ -4103,7 +4262,7 @@ function buildPerchancePrompt(botText, maxLen, compact) {
   // action d'abord, décor ensuite ; aucune expression n'est coupée en son milieu
   const actionText = shot ? stripFraming(extractAction(botText)) : extractAction(botText);
   const sh = sceneOn() ? getSceneSheet() : {};
-  const actionAll = dedupePhrases([...prioritizePhrases(dedupePhrases(toPhrases(actionText))), ...scenePositionPhrases(sh, actionText), ...sceneLocationPhrases(sh, actionText)]);
+  const actionAll = withPositionDetail(dedupePhrases([...prioritizePhrases(dedupePhrases(toPhrases(actionText))), ...scenePositionPhrases(sh, actionText), ...sceneLocationPhrases(sh, actionText)]), actionText, sh);
   const outfitPart = fitPhrases(dedupePhrases(toPhrases(outfitForPrompt(sh))), 320).join(', ');   // tenue : toujours présente
   const po = perchanceOpts();
   const tags = po.tagsOn ? (po.tags ?? PERCHANCE_TAGS) : '';
@@ -4181,6 +4340,7 @@ function syncPerchanceUI() {
   g('pNegOn').checked = o.negOn; g('pNeg').value = o.neg; g('pNeg').disabled = !o.negOn; g('pGuidance').value = o.guidance;
   g('pCompactOn').checked = o.compactOn; g('pBudget').value = String(o.budget); g('pBudget').disabled = !o.compactOn; g('pAbTest').checked = o.abTest;
   renderPerchanceStats();
+  const ps = posOpts(); g('posExamples').checked = ps.examples; g('posDetail').checked = ps.detail; g('posAutoShot').checked = ps.autoShot; g('posSheet').checked = ps.sheet; g('posSuggest').checked = ps.suggest;
 }
 (function bindPerchanceUI() {
   const g = (id) => document.getElementById(id);
@@ -4202,6 +4362,8 @@ function syncPerchanceUI() {
   g('pBudget').addEventListener('change', () => savePerchanceOpts({ budget: Number(g('pBudget').value) }));
   g('pAbTest').addEventListener('change', () => savePerchanceOpts({ abTest: g('pAbTest').checked }));
   g('pCutTest').addEventListener('click', perchanceCutTest);
+  [['posExamples', 'examples'], ['posDetail', 'detail'], ['posAutoShot', 'autoShot'], ['posSheet', 'sheet'], ['posSuggest', 'suggest']].forEach(([id, k]) =>
+    g(id).addEventListener('change', () => savePosOpts({ [k]: g(id).checked })));
   g('pGuidance').addEventListener('input', () => { const v = Number(g('pGuidance').value); if (v > 0) savePerchanceOpts({ guidance: v }); });
   const chips = g('pNegChips');
   Object.entries(PERCHANCE_NEG_CHIPS).forEach(([label, terms]) => {
@@ -4823,6 +4985,7 @@ function stripThink(t) {
 // Dit une réplique avec les voix cochées. Avec l'avatar ouvert, ses lèvres suivent le son.
 let avatarCtxText = '', curLocalVoice = null;
 async function speakOne(t) {
+  t = applyLexique(t);
   const AV = avatarLive();
   if (AV) AV.react(avatarCtxText || t, { mood: (getSceneSheet() || {}).mood });
   if (ttsLocal && await localVoiceReady()) {
@@ -4841,8 +5004,9 @@ async function speakOne(t) {
   if (ttsBrowser) { if (AV) await AV.say(t); else speakWithBrowser(t); }
 }
 function makeStreamSpeaker() {
-  let fed = 0, stopped = false, chain = Promise.resolve();
+  let fed = 0, stopped = false, chain = Promise.resolve(), prefixed = false;
   const speak = (t) => {
+    if (!prefixed) { prefixed = true; const p = biblioPrefix(avatarCtxText); if (p) t = p + ' ' + t; }   // phrase de la bibliothèque (début de réponse)
     chain = chain.then(async () => {
       if (stopped) return;
       await speakOne(t);
@@ -5374,6 +5538,94 @@ avEl('avatarBar').addEventListener('click', (e) => {
 avEl('avatarEmoSel').addEventListener('change', (e) => { if (e.target.value && avatarLive()) avatarMod.AvatarRP.setEmotion(e.target.value); });
 avEl('avatarTalk').addEventListener('click', () => { if (avatarLive()) speakOne('Bonjour… je suis contente de te voir. Qu’est-ce que tu as envie de faire ?'); });
 
+// ========== BIBLIOTHÈQUE DE LA VOIX ==========
+// PARAMÈTRES MODIFIABLES : phrases par défaut (modifiables aussi dans les réglages, gardées dans le navigateur).
+const BIBLIO_DEFAULT = `[soupirs]
+Mmm…
+Hmm…
+Ahh…
+Oh…
+
+[doux]
+Viens près de moi…
+J'adore quand tu me regardes comme ça.
+Tu me rends folle, tu sais ?
+Reste avec moi…
+
+[taquin]
+Tu en veux encore, hein ?
+Pas si vite…
+Approche, je ne mords pas… enfin, pas trop.
+Tu crois que je n'ai pas vu ton regard ?
+
+[desir]
+J'ai tellement envie de toi…
+Touche-moi…
+Je te veux, maintenant.
+Ne me fais pas attendre…
+
+[cru]
+Prends-moi…
+Je suis toute mouillée pour toi…
+Vas-y, plus profond…
+
+[plaisir]
+Oh oui… encore…
+Plus fort…
+Ne t'arrête pas…
+Oh mon dieu… oui…`;
+const LEXIQUE_DEFAULT = `Mmh => Mmm
+Mmmh => Mmm
+Hmm => Hmmm
+Ahh => Aah
+OK => okay`;
+function biblioParse() {
+  const txt = localStorage.getItem('voixBiblio') ?? BIBLIO_DEFAULT, out = {}; let cat = 'doux';
+  txt.split('\n').map((l) => l.trim()).filter(Boolean).forEach((l) => { const m = /^\[([^\]]+)\]$/.exec(l); if (m) cat = m[1].trim().toLowerCase(); else (out[cat] = out[cat] || []).push(l); });
+  return out;
+}
+function biblioPick(cats) {
+  const lib = biblioParse(), ok = cats.filter((c) => lib[c] && lib[c].length);
+  if (!ok.length) return '';
+  let recent = []; try { recent = JSON.parse(localStorage.getItem('biblioRecent') || '[]'); } catch (e) {}
+  const cat = ok[Math.floor(Math.random() * ok.length)], pool = lib[cat].filter((p) => !recent.includes(p));
+  const p = (pool.length ? pool : lib[cat])[Math.floor(Math.random() * (pool.length || lib[cat].length))];
+  localStorage.setItem('biblioRecent', JSON.stringify([...recent, p].slice(-6)));
+  return p;
+}
+// Catégories selon l'ambiance : étape de la fiche de scène + mots de la réponse
+function biblioCats(text) {
+  const st = (getSceneSheet() || {}).stage || guessStage(text), t = String(text || '').toLowerCase();
+  if (st === 'climax' || /gémi|jouis|orgasm|plus fort|ne t['’]arr[êe]te pas/.test(t)) return ['plaisir', 'soupirs'];
+  if (st === 'erotic') return ['desir', 'cru', 'soupirs', 'plaisir'];
+  if (st === 'flirt') return ['taquin', 'doux', 'soupirs'];
+  if (st === 'aftermath') return ['doux', 'soupirs'];
+  return ['doux', 'taquin'];
+}
+function biblioPrefix(text) {
+  const f = parseFloat(localStorage.getItem('biblioFreq') ?? '0.25');
+  return f > 0 && Math.random() < f ? biblioPick(biblioCats(text)) : '';
+}
+function applyLexique(t) {
+  const rules = (localStorage.getItem('voixLexique') ?? LEXIQUE_DEFAULT).split('\n').map((l) => l.split('=>').map((x) => x.trim())).filter((r) => r.length === 2 && r[0]);
+  let out = String(t || '');
+  for (const [a, b] of rules) out = out.replace(new RegExp('(^|[^\\p{L}])' + a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=$|[^\\p{L}])', 'giu'), '$1' + b);
+  return out;
+}
+(function () {
+  const g = (id) => document.getElementById(id);
+  g('biblioText').value = localStorage.getItem('voixBiblio') ?? BIBLIO_DEFAULT;
+  g('lexiqueText').value = localStorage.getItem('voixLexique') ?? LEXIQUE_DEFAULT;
+  g('biblioFreq').value = localStorage.getItem('biblioFreq') ?? '0.25';
+  g('biblioText').addEventListener('input', () => localStorage.setItem('voixBiblio', g('biblioText').value));
+  g('lexiqueText').addEventListener('input', () => localStorage.setItem('voixLexique', g('lexiqueText').value));
+  g('biblioFreq').addEventListener('change', () => localStorage.setItem('biblioFreq', g('biblioFreq').value));
+  g('biblioReset').addEventListener('click', () => { if (!confirm('Remettre la bibliothèque par défaut (tes phrases seront remplacées) ?')) return; localStorage.removeItem('voixBiblio'); g('biblioText').value = BIBLIO_DEFAULT; });
+  g('biblioTest').addEventListener('click', () => { const p = biblioPick(Object.keys(biblioParse())); if (p) speakOne(p); });
+  const vm = g('voixMoteur'); vm.value = localStorage.getItem('voixMoteur') === 'kokoro' ? 'kokoro' : 'piper';
+  vm.addEventListener('change', () => { localStorage.setItem('voixMoteur', vm.value); voixAnnoncee = false; });
+})();
+
 // voix locale Piper et dictée locale Whisper : fichiers dans voix/ (voir LISEZMOI_3D_voix.txt)
 let voixLocalePromise = null;
 function loadVoixLocale() {
@@ -5424,13 +5676,15 @@ document.getElementById('ttsLocalTest').addEventListener('click', async () => {
     step('1/3 chargement de voix/voix-locale.js…');
     const V = await loadVoixLocale();
     if (!V || typeof V.parler !== 'function' || typeof V.activer !== 'function') throw new Error('module chargé mais VoixLocale.parler / activer absents');
-    step('2/3 démarrage du moteur (quelques secondes la première fois)…');
+    step('2/3 démarrage du moteur ' + (V.moteur === 'kokoro' ? 'Kokoro (premier usage : ~90 Mo à télécharger)…' : 'Piper (quelques secondes la première fois)…'));
     if (!(await V.activer(true))) throw new Error('moteur non démarré : fichiers du modèle de voix introuvables dans voix/ ?');
+    if (V.surEtat) V.surEtat((t) => step('2/3 ' + t));
+    if (V.precharger) await V.precharger();
     step('3/3 lecture…');
     const v = V.parler('Bonjour, ceci est un test de la voix locale.', { sexe: 'Femme' });
     if (!v || !v.fin) throw new Error('parler() ne renvoie aucune lecture');
     await Promise.race([v.fin, new Promise((_, ko) => setTimeout(() => ko(new Error('aucun son après 30 s')), 30000))]);
-    step('✅ La voix Piper fonctionne.' + (ttsLocal ? '' : ' Coche « Voix locale Piper », puis enregistre le profil et redémarre la conversation pour l\'utiliser.'));
+    step('✅ La voix ' + (V.moteur === 'kokoro' ? 'Kokoro' : 'Piper') + ' fonctionne.' + (ttsLocal ? '' : ' Coche « Voix locale », puis enregistre le profil et redémarre la conversation pour l\'utiliser.'));
   } catch (e) { step('❌ ' + (e && e.message || e)); }
 });
 (function () {

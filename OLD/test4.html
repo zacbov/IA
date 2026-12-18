@@ -336,6 +336,9 @@
     <label>Description physique (pour génération d'image)</label>
     <textarea id="physicalDescription" placeholder="ex: redhead, green eyes, athletic build, 1m70..." style="min-height:50px;"></textarea>
     <button type="button" id="personaOpen" class="secondary" style="margin-top:6px;">🎭 Éditeur de persona (choisir les traits, générer la description et le prompt)</button>
+    <!-- Import SillyTavern : fiche PNG (avec la fiche cachée dedans) ou JSON, V1/V2/V3. Crée un nouveau profil, rien n'est écrasé sans confirmation. -->
+    <button type="button" id="stImportBtn" class="secondary" style="margin-top:6px;">📥 Importer une fiche SillyTavern (PNG / JSON)</button>
+    <input type="file" id="stImportFile" accept=".png,.json,image/png,application/json" multiple style="display:none;">
   </div>
   <div>
     <label>Génération d'image</label>
@@ -356,7 +359,7 @@
             <option value="landscape">Paysage 768×512</option>
             <option value="portrait">Portrait 512×768</option>
             <option value="square">Carré 512×512</option>
-            <option value="auto">Auto (portrait selon le cadrage)</option>
+            <option value="auto">Auto (selon le cadrage ou la position)</option>
           </select>
           <label style="font-size:11px; color:#aaa;">Images / message</label>
           <select id="perchanceN" style="font-size:11px; padding:5px 6px;"><option value="">Auto</option><option value="1">1</option><option value="2">2</option></select>
@@ -367,6 +370,23 @@
         </label>
         <details id="pOptions" style="margin-top:10px; border:1px solid var(--line); border-radius:8px; padding:8px 10px;">
           <summary style="cursor:pointer; font-size:12px; color:var(--accent);">⚙️ Prompt, seed et négatif (Perchance)</summary>
+          <!-- PROMPT COMPACT : la pose / l'action passent avant les détails du visage, et le prompt reste sous la limite de jetons du modèle.
+               Longueur : 256 = limite de FLUX.1-schnell (modèle attribué à Perchance, à vérifier avec le bouton 🧪) ; 400 = si le test montre qu'il n'y a pas de coupure. -->
+          <div style="font-size:11px; color:#aaa; margin:8px 0 4px;">Construction du prompt</div>
+          <label style="display:flex; gap:6px; align-items:center; font-size:11px; cursor:pointer;"><input type="checkbox" id="pCompactOn" style="width:auto;"> Prompt compact : position et action d'abord, style photo court</label>
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:4px;">
+            <label style="font-size:11px; color:#aaa;">Longueur max</label>
+            <select id="pBudget" style="font-size:11px; padding:5px 6px;">
+              <option value="200">200 jetons (très court)</option>
+              <option value="250">250 jetons (recommandé)</option>
+              <option value="400">400 jetons</option>
+              <option value="0">sans limite</option>
+            </select>
+            <button type="button" id="pCutTest" style="font-size:11px; padding:5px 10px; width:auto; margin:0;" title="Envoie une image test : un canard jaune et un mur vert décrits APRÈS 270 jetons">🧪 Tester la coupure</button>
+          </div>
+          <div style="font-size:10px; color:#778; margin-top:3px;">🧪 : si le canard jaune et le mur vert n'apparaissent pas, Perchance coupe les prompts longs → garde 250. S'ils apparaissent, 400 est possible.</div>
+          <label style="display:flex; gap:6px; align-items:center; font-size:11px; cursor:pointer; margin-top:4px;"><input type="checkbox" id="pAbTest" style="width:auto;"> Test A/B : un message sur deux en prompt classique (A) ou compact (B), indiqué sous l'image</label>
+          <div id="pStats" style="font-size:10px; color:#889; margin-top:6px; line-height:1.45;"></div>
           <div style="font-size:11px; color:#aaa; margin:8px 0 4px;">Seed</div>
           <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
             <select id="pSeedMode" style="font-size:11px; padding:5px 6px;">
@@ -596,6 +616,10 @@
     <select id="avatarEmoSel" title="Tester une expression"><option value="">Expression…</option></select>
     <button type="button" id="avatarLife" class="on" title="Vie au repos : clignements, regard, respiration, petits mouvements">Vie</button>
     <button type="button" id="avatarTalk" title="Faire parler l'avatar (test de la voix et des lèvres)">▶ Parler</button>
+    <!-- Type d'avatar : « glb » = la femme 3D d'origine (avatar/femme.glb) ; « vrm » = modèle VRM (VRoid…), apparence réglée d'après le persona -->
+    <select id="avatarKind" title="Type d'avatar"><option value="glb">Femme 3D</option><option value="vrm">VRM</option></select>
+    <button type="button" id="avatarVrmPick" title="Choisir un modèle .vrm (VRoid Studio, VRoid Hub…) — gardé dans ce navigateur" style="display:none;">📂 .vrm</button>
+    <input type="file" id="avatarVrmFile" accept=".vrm,model/gltf-binary,application/octet-stream" style="display:none;">
   </div>
 </div>
 <div id="personaEditor" class="hidden">
@@ -679,11 +703,13 @@
       <button id="lbRef" type="button" title="Définir comme image de référence du personnage">⭐</button>
       <button id="lbSeed" type="button" title="Utiliser la seed de cette image pour les prochaines images Perchance">🎲</button>
       <button id="lbCopy" type="button" title="Copier le prompt">📋</button>
+      <button id="lbAnimate" type="button" title="Pseudo-vidéo : animer cette image en relief, sur l'appareil (gratuit, sans quota)">🎞️</button>
       <button id="lbDelete" type="button" title="Supprimer de la galerie">🗑</button>
       <button id="lbClose" type="button">✕</button>
     </div>
   </div>
   <img id="lbImg" alt="">
+  <video id="lbVid" controls loop playsinline style="display:none; max-width:100%; max-height:88%; border-radius:6px;"></video>
 </div>
 
 <div id="topbar" class="hidden">
@@ -1012,6 +1038,7 @@ document.getElementById('saveProfileBtn').addEventListener('click', () => {
   const profiles = loadProfiles();
   const existingHistory = (profiles[name] && profiles[name].history) || [];
   profiles[name] = {
+    ...(profiles[name] || {}),   // garde les champs ajoutés ailleurs (lorebook SillyTavern, modèle VRM…)
     provider: document.getElementById('provider').value,
     model: document.getElementById('model').value.trim(),
     password: document.getElementById('password').value,
@@ -1108,6 +1135,7 @@ document.getElementById('startBtn').addEventListener('click', () => {
     const profiles = loadProfiles();
     const existingHistory = (profiles[name] && profiles[name].history) || [];
     profiles[name] = {
+      ...(profiles[name] || {}),   // garde les champs ajoutés ailleurs (lorebook SillyTavern…)
       provider: document.getElementById('provider').value,
       model: mdl,
       password: pw,
@@ -1229,6 +1257,8 @@ function buildMessages(userText, isInit) {
   const sheet = sceneOn() ? sceneSheetText() : '';
   let sys = systemPrompt || '';
   if (sheet) sys += (sys ? '\n\n' : '') + '[Scene continuity — keep consistent unless the story changes it] ' + sheet;
+  const lore = loreForCurrent(recent, isInit ? '' : userText);   // lorebook d'une fiche SillyTavern importée
+  if (lore) sys += (sys ? '\n\n' : '') + '[Contexte du monde — à utiliser seulement si c\'est pertinent]\n' + lore;
   if (sys) messages.push({ role: 'system', content: sys });
   for (const m of recent) messages.push({ role: m.role, content: m.content });
   if (isInit) {
@@ -2701,7 +2731,7 @@ async function fetchImageBlob(url) {
 async function archiveImage({ url, source, prompt, profile, seed }) {
   try {
     const blob = await fetchImageBlob(url);
-    await gallerySave({
+    return await gallerySave({
       profile: profile ?? (profileName || ''), ts: Date.now(), source: source || '',
       prompt: String(prompt || '').slice(0, 1500), seed: seed ?? null,
       blob: blob, url: blob ? '' : (url.startsWith('blob:') ? '' : url),
@@ -2717,13 +2747,13 @@ function appendMsgEl(el, epoch) {
 }
 
 // Crée l'<img> d'une image générée : cliquable (visionneuse) et archivée dans la galerie une fois chargée
-function makeImageEl({ url, source, prompt, onError, onOpen, seed }) {
+function makeImageEl({ url, source, prompt, onError, onOpen, seed, noArchive }) {
   const img = document.createElement('img');
   img.alt = 'Image générée (' + source + ')';
   img.style.cssText = 'max-width:100%; border-radius:10px; cursor:zoom-in; display:block;';
   img.onclick = onOpen || (() => openLightbox([{ src: img.src, caption: source + (seed != null ? ' · seed ' + seed : '') + (prompt ? ' — ' + prompt : ''), prompt, seed, pubUrl: /^https:\/\//i.test(url) ? url : '' }], 0));
   const prof = profileName || '';
-  img.onload = () => archiveImage({ url, source, prompt, profile: prof, seed });
+  img.onload = () => { if (!noArchive) archiveImage({ url, source, prompt, profile: prof, seed }); };   // noArchive : l'appelant range l'image lui-même
   img.onerror = () => onError && onError(url);
   img.src = url;
   return img;
@@ -2731,7 +2761,7 @@ function makeImageEl({ url, source, prompt, onError, onOpen, seed }) {
 
 // Affiche une image dans la conversation (cliquable → visionneuse) et l'archive.
 // En mode comparateur, elle va dans la carte de comparaison du message en cours.
-function showGeneratedImage({ url, source, prompt, onError, epoch, profile, seed }) {
+function showGeneratedImage({ url, source, prompt, onError, epoch, profile, seed, noArchive }) {
   // Image d'un profil / d'une conversation qui n'est plus affichée : rangée dans la galerie de
   // son profil d'origine, mais pas ajoutée à la conversation courante
   if (epoch !== undefined && epoch !== convEpoch) { archiveImage({ url, source, prompt, profile, seed }); return null; }
@@ -2739,7 +2769,7 @@ function showGeneratedImage({ url, source, prompt, onError, epoch, profile, seed
   const wrap = document.createElement('div');
   wrap.className = 'msg bot';
   const img = makeImageEl({
-    url, source, prompt, seed,
+    url, source, prompt, seed, noArchive,
     onError: (u) => {
       if (onError) return onError(wrap, u);
       wrap.className = 'msg image-loading';
@@ -2890,7 +2920,11 @@ let lbItems = [], lbIdx = 0, lbDeletable = false;
 function lbRender() {
   const it = lbItems[lbIdx];
   if (!it) return closeLightbox();
-  document.getElementById('lbImg').src = it.src;
+  const isVid = /^video\//.test(it.mime || '');
+  const lbI = document.getElementById('lbImg'), lbV = document.getElementById('lbVid');
+  lbI.style.display = isVid ? 'none' : ''; lbV.style.display = isVid ? '' : 'none';
+  if (isVid) { lbI.removeAttribute('src'); lbV.src = it.src; lbV.play().catch(() => {}); } else { lbV.pause(); lbV.removeAttribute('src'); lbI.src = it.src; }
+  document.getElementById('lbAnimate').style.display = isVid ? 'none' : '';
   document.getElementById('lbCaption').textContent = (lbItems.length > 1 ? (lbIdx + 1) + '/' + lbItems.length + ' · ' : '') + (it.caption || '');
   const multi = lbItems.length > 1;
   document.getElementById('lbPrev').style.display = multi ? '' : 'none';
@@ -2908,6 +2942,7 @@ function openLightbox(items, index, deletable) {
 function closeLightbox() {
   document.getElementById('lightbox').classList.add('hidden');
   document.getElementById('lbImg').src = '';
+  const lbV = document.getElementById('lbVid'); lbV.pause(); lbV.removeAttribute('src');
 }
 function lbStep(d) {
   if (lbItems.length < 2) return;
@@ -2924,7 +2959,7 @@ document.getElementById('lbDownload').onclick = () => {
   const it = lbItems[lbIdx]; if (!it) return;
   const a = document.createElement('a');
   a.href = it.src;
-  a.download = 'image-' + (it.ts || Date.now()) + '.' + (/png/i.test(it.mime || '') ? 'png' : /webp/i.test(it.mime || '') ? 'webp' : 'jpg');
+  a.download = 'image-' + (it.ts || Date.now()) + '.' + (/^video\/mp4/i.test(it.mime || '') ? 'mp4' : /^video/i.test(it.mime || '') ? 'webm' : /png/i.test(it.mime || '') ? 'png' : /webp/i.test(it.mime || '') ? 'webp' : 'jpg');
   a.target = '_blank';
   document.body.appendChild(a); a.click(); a.remove();
 };
@@ -2946,6 +2981,30 @@ document.getElementById('lbRef').onclick = () => {
   showMediaToast(/r2\.cloudflarestorage|aihorde/i.test(it.pubUrl)
     ? '⭐ Référence définie (lien Horde temporaire : il expirera)'
     : '⭐ Image de référence définie pour ce profil');
+};
+// ----- Pseudo-vidéo locale (video/pseudo-video.js) : relief estimé sur l'appareil, mouvement en boucle, enregistrement .webm -----
+document.getElementById('lbAnimate').onclick = async () => {
+  const it = lbItems[lbIdx]; if (!it) return;
+  const btn = document.getElementById('lbAnimate'); btn.disabled = true;
+  try {
+    const blob = await fetchImageBlob(it.src);
+    if (!blob) throw new Error('image illisible (lien expiré ?)');
+    const { openPseudoVideo } = await import('./video/pseudo-video.js');
+    const prof = profileName || '';
+    await openPseudoVideo({
+      blob, caption: it.prompt || '',
+      onSave: (vid, info) => gallerySave({ profile: prof, ts: Date.now(), source: 'Pseudo-vidéo (' + info.mode + ')', prompt: it.prompt || '', seed: it.seed ?? null, blob: vid, url: '', pubUrl: '' }),
+      onChat: (vid, info) => {
+        closeLightbox();
+        const wrap = document.createElement('div'); wrap.className = 'msg bot';
+        const v = document.createElement('video'); v.src = URL.createObjectURL(vid); v.controls = true; v.loop = true; v.muted = true; v.autoplay = true; v.playsInline = true;
+        v.style.cssText = 'max-width:100%; border-radius:10px; display:block;';
+        wrap.appendChild(v); messagesEl.appendChild(wrap); messagesEl.scrollTop = messagesEl.scrollHeight;
+        gallerySave({ profile: prof, ts: Date.now(), source: 'Pseudo-vidéo (' + info.mode + ')', prompt: it.prompt || '', seed: it.seed ?? null, blob: vid, url: '', pubUrl: '' }).catch(() => {});
+      },
+    });
+  } catch (e) { showMediaToast('🎞️ Pseudo-vidéo impossible : ' + (e && e.message || e)); }
+  finally { btn.disabled = false; }
 };
 document.getElementById('lbSeed').onclick = () => {
   const it = lbItems[lbIdx]; if (!it || it.seed == null) return;
@@ -3016,8 +3075,11 @@ async function renderGallery() {
   items.forEach((it, i) => {
     const cell = document.createElement('div');
     cell.className = 'g-cell' + (gallerySel.has(it.id) ? ' selected' : '');
-    const img = document.createElement('img');
-    img.src = it.src; img.loading = 'lazy'; img.alt = it.caption;
+    const isVid = /^video\//.test(it.mime || '');
+    const img = document.createElement(isVid ? 'video' : 'img');
+    img.src = it.src; img.alt = it.caption;
+    if (isVid) { img.muted = true; img.loop = true; img.autoplay = true; img.playsInline = true; img.style.cssText = 'width:100%;height:100%;object-fit:cover;'; }
+    else img.loading = 'lazy';
     const chk = document.createElement('span'); chk.className = 'g-check'; chk.textContent = '✓';
     cell.append(img, chk);
     cell.onclick = () => {
@@ -3073,7 +3135,8 @@ document.getElementById('gClear').onclick = async () => {
 // Format des images (Perchance, Pollination, Space) : paysage, portrait, carré ou auto selon le cadrage
 function imageSize() {
   let f = localStorage.getItem('imgFormat') || 'landscape';
-  if (f === 'auto') f = ['closeup', 'portrait', 'medium', 'cowboy', 'full', 'behind'].includes(localStorage.getItem('shotPreset') || '') ? 'portrait' : 'landscape';
+  if (f === 'auto') f = (!localStorage.getItem('shotPreset') && autoOrient) ? autoOrient   // pas de cadrage choisi : orientation qui convient à la position
+    : ['closeup', 'portrait', 'medium', 'cowboy', 'full', 'behind'].includes(localStorage.getItem('shotPreset') || '') ? 'portrait' : 'landscape';
   return f === 'portrait' ? { w: 512, h: 768 } : f === 'square' ? { w: 512, h: 512 } : { w: 768, h: 512 };
 }
 function perchanceCount() {
@@ -3179,6 +3242,7 @@ async function generatePerchanceViaDaemon(botText) {
     : 'display:none; margin-left:8px; padding:4px 10px; border-radius:8px; border:1px solid var(--line); background:var(--bg-btn); color:var(--text); cursor:pointer; font-size:12px;';
   openBtn.onclick = mobile
     ? () => {
+        if (!tapAt) tapAt = performance.now();
         const w = openPerchanceTabMobile(tabOpened); // 2e appui : on relance l'onglet à zéro
         if (!w) { label.textContent = '⚠️ Onglet bloqué par le navigateur : autorise les pop-up pour ce site, puis réessaie.'; return; }
         tabOpened = true;
@@ -3192,6 +3256,7 @@ async function generatePerchanceViaDaemon(botText) {
   label.textContent = mobile ? '🎨 Image prête : appuie sur le bouton pour la générer avec Perchance.' : '🎨 Perchance : travail envoyé au générateur permanent…';
 
   const prompt = buildPerchancePrompt(botText, 1300);
+  const variant = perchanceVariant, tm = perchTiming; let tapAt = 0, postedAt = 0;
   const baseSeed = perchanceSeed();   // les images de ce message : baseSeed, baseSeed + 1…
   console.log('[Perchance permanent] prompt :', prompt, '| envoyé avec style :', perchanceStyled(prompt), '| seed', baseSeed, '| négatif :', perchanceNegative());
   const token = perchanceToken();
@@ -3211,6 +3276,7 @@ async function generatePerchanceViaDaemon(botText) {
       })
     });
     if (!res.ok) throw new Error('Worker HTTP ' + res.status);
+    postedAt = performance.now();
   } catch (e) {
     label.textContent = '⚠️ Perchance : travail non envoyé (' + e.message + ')';
     return;
@@ -3248,7 +3314,23 @@ async function generatePerchanceViaDaemon(botText) {
           if (d && d.url) {
             got.add(ids[i]);
             console.log('[Perchance permanent] image ' + (i + 1) + ' reçue :', d.url);
-            showGeneratedImage({ url: d.url, source: 'Perchance #' + (i + 1), prompt, epoch, profile, seed: baseSeed + i });
+            const now = performance.now(), gen = (now - Math.max(postedAt, tapAt || 0)) / 1000, total = tm ? (now - tm.t0) / 1000 : null;
+            if (i === 0 || got.size === 1) pushPerchanceTiming({ scene: tm ? +tm.scene.toFixed(1) : null, trans: tm ? +tm.trans.toFixed(1) : null, gen: +gen.toFixed(1), total: total == null ? null : +total.toFixed(1), mode: variant || (compactPrompts.has(prompt) ? 'compact' : 'classique') });
+            const src = 'Perchance #' + (i + 1) + (variant ? ' · ' + variant : '') + ' · ' + Math.round(gen) + ' s';
+            // Livraison rapide (générateur v9 + Worker v4.7) : l'image arrive elle-même (data:), sans attendre son hébergement.
+            // Elle est rangée tout de suite dans la galerie ; le lien public (⭐ référence) est ajouté quand l'hébergement arrive (id + « h »).
+            const fast = /^data:image\//.test(d.url), inCompare = compareSession && compareSession.accepts(src);
+            showGeneratedImage({ url: d.url, source: src, prompt, epoch, profile, seed: baseSeed + i, noArchive: fast && !inCompare });
+            if (fast && !inCompare) (async () => {
+              const gid = await archiveImage({ url: d.url, source: src, prompt, profile, seed: baseSeed + i });
+              for (let k = 0; k < 3 && gid != null; k++) {                  // l'hébergement suit en général de quelques secondes
+                try {
+                  const rh = await fetch(WORKER_BASE + 'relay-get?id=' + ids[i] + 'h&token=' + token + '&wait=20', { headers });
+                  const dh = rh.ok ? await rh.json() : null;
+                  if (dh && /^https:\/\//.test(dh.url || '')) { await galleryPatch(gid, { pubUrl: dh.url }); break; }
+                } catch (e) { await sleep(2000); }
+              }
+            })();
             refreshLabel();
             return;
           }
@@ -3351,8 +3433,11 @@ async function generateNSFWImage(botText, popup) {
     seed: String(popupSeed)
   };
 
+  const variant = perchanceVariant, tm = perchTiming;
   function addImageMessage(url) {
-    showGeneratedImage({ url, source: 'Perchance', prompt, epoch, profile, seed: popupSeed });
+    const total = tm ? (performance.now() - tm.t0) / 1000 : null;
+    if (tm) pushPerchanceTiming({ scene: +tm.scene.toFixed(1), trans: +tm.trans.toFixed(1), gen: +(total - tm.scene - tm.trans).toFixed(1), total: +total.toFixed(1), mode: variant || (compactPrompts.has(prompt) ? 'compact' : 'classique') });
+    showGeneratedImage({ url, source: 'Perchance' + (variant ? ' · ' + variant : ''), prompt, epoch, profile, seed: popupSeed });
   }
 
   // L'URL peut arriver sous plusieurs noms selon la version de l'API Perchance
@@ -3821,8 +3906,19 @@ function subjectList(sh) {
 // Position de la fiche de scène : ajoutée à l'action seulement si la scène est érotique et que le texte ne la répète pas déjà
 function scenePositionPhrases(sh, actionText) {
   if (!sh || !sh.position || !(sh.stage === 'erotic' || sh.stage === 'climax')) return [];
-  return String(actionText || '').toLowerCase().includes(String(sh.position).toLowerCase().slice(0, 24)) ? [] : toPhrases(sh.position);
+  // le message en cours décrit déjà une position (souvent une NOUVELLE) : la fiche, peut-être en retard d'un message, ne doit pas la contredire
+  if (typeof autoShotFor === 'function' && autoShotFor(actionText || '')) return [];
+  return phraseOverlap(sh.position, actionText) >= 0.5 ? [] : toPhrases(sh.position);   // déjà dit par le résumé : pas de doublon
 }
+// Part des mots utiles de a déjà présents dans b (0 → 1) : évite « on all fours… » répété deux fois dans le prompt
+const OVERLAP_STOP = new Set('a an the her his him she he they their on in of to and with at from by is are into onto over under its'.split(' '));
+function phraseOverlap(a, b) {
+  const words = (t) => (String(t || '').toLowerCase().match(/[a-z]+/g) || []).filter((w) => w.length > 2 && !OVERLAP_STOP.has(w));
+  const A = words(a), B = words(b);
+  const has = (w) => B.some((x) => x === w || (x.length > 2 && w.startsWith(x)) || (w.length > 2 && x.startsWith(w)));   // « bed » ≈ « bedroom »
+  return A.length ? A.filter(has).length / A.length : 1;
+}
+const sceneLocationPhrases = (sh, actionText) => (sh && sh.location && phraseOverlap(sh.location, actionText) < 0.5 ? toPhrases(sh.location) : []);
 function promptParts(botText) {
   const shot = shotPhrase();
   let action = extractAction(botText);
@@ -3833,7 +3929,7 @@ function promptParts(botText) {
     shot,
     subject: subjectList(sh),
     outfitList: dedupePhrases(toPhrases(outfitForPrompt(sh))),
-    actionList: dedupePhrases([...prioritizePhrases(dedupePhrases(toPhrases(action))), ...scenePositionPhrases(sh, action), ...toPhrases(sh.location || '')])
+    actionList: dedupePhrases([...prioritizePhrases(dedupePhrases(toPhrases(action))), ...scenePositionPhrases(sh, action), ...sceneLocationPhrases(sh, action)])
   };
 }
 
@@ -3897,13 +3993,117 @@ function compactSuffix(sfx) {
   const i = Math.max(cut.lastIndexOf(','), cut.lastIndexOf('.'));
   return i > 40 ? cut.slice(0, i) : cut;
 }
+// ========== PROMPT COMPACT POUR PERCHANCE ==========
+// Le modèle de Perchance serait dérivé de FLUX.1-schnell (à vérifier avec 🧪) : son encodeur de texte (T5) lit ~256 jetons au plus
+// et préfère des phrases naturelles aux poids « ((( ))) ». Avec un persona complet, le prompt classique fait ~400 jetons et la
+// POSITION n'arrive qu'après ~220 jetons de visage et de coiffure : elle risque d'être coupée ou noyée. Ici, l'ordre de priorité est :
+// style court > sujet > position / action > traits clés (cheveux, yeux, peau, silhouette, poitrine) > tenue > lieu > autres détails.
+// PARAMÈTRES MODIFIABLES :
+const COMPACT_LEAD = 'Casual real-life photograph';   // ouverture : garde le rendu « photo » (sans elle : risque de rendu dessin)
+const COMPACT_TAIL = 'actual photo, 2020s amateur porn film screencap, Kodak 400 film, natural colors, raw unedited, visible skin pores, shallow depth of field';   // style final (coupé par la fin si la place manque)
+const COMPACT_ACTION_SHARE = 0.55;   // part maximale du budget pour la position / l'action (0.4 = plus de persona, 0.7 = plus de scène)
+const CHARS_PER_TOKEN = 3.6;         // ≈ caractères par jeton T5 (mesuré à 3,66 sur ces prompts anglais)
+const estTokens = (t) => Math.ceil(String(t || '').length / CHARS_PER_TOKEN);
+// Cadrage et orientation automatiques selon la position (seulement si aucun cadrage n'est choisi) : [motif, cadrage, orientation]
+const POSE_SHOTS = [
+  [/blowjob|sucking (his )?penis|deepthroat|penis (deep )?in her mouth|licking (his )?penis/i, 'POV shot from above, close-up on her face', 'portrait'],
+  [/cum on (her )?face|ejaculat\w* onto her face/i, 'close-up on her face', 'portrait'],
+  [/cunnilingus|mouth on her pussy|licking her pussy/i, 'POV shot from between her thighs', 'landscape'],
+  [/reverse cowgirl|facing away from him/i, 'shot from behind, low angle', 'portrait'],
+  [/cowgirl|straddl\w*|riding him|on top of him/i, 'POV shot from below, low angle', 'portrait'],
+  [/all fours|doggy|from behind|on (her )?hands and knees/i, 'side view, both full bodies visible', 'landscape'],
+  [/missionary|mating press|on her back|lying on (her )?back|legs (up|raised)|legs on his shoulders/i, 'high angle shot from above, both full bodies visible', 'landscape'],
+  [/spoon\w*|on (her|their) side/i, 'side view, both full bodies visible', 'landscape'],
+  [/standing|against (the|a) wall|bent over/i, 'full body side view', 'portrait'],
+  [/kneel\w*|on her knees/i, 'medium shot from slightly above', 'portrait'],
+  [/masturbat\w*|fingers rubbing|spread\w* (her )?(legs|pussy)/i, 'front view, full body', 'portrait'],
+];
+let autoOrient = '', perchanceVariant = '';
+const compactPrompts = new Set();
+function autoShotFor(text) { for (const [re, shot, orient] of POSE_SHOTS) if (re.test(text)) return { shot, orient }; return null; }
+function buildCompactPerchancePrompt(botText) {
+  const po = perchanceOpts(), budget = po.budget > 0 ? po.budget : 2000;
+  const sh = sceneOn() ? getSceneSheet() : {};
+  let action = extractAction(botText);
+  const preset = shotPhrase(), auto = preset ? null : autoShotFor(action + ', ' + (sh.position || ''));
+  autoOrient = auto ? auto.orient : '';
+  const shot = preset || (auto ? auto.shot : '');
+  if (shot) action = stripFraming(action);
+  const actionL = dedupePhrases([...prioritizePhrases(dedupePhrases(toPhrases(action))), ...scenePositionPhrases(sh, action)]);
+  const subj = subjectList(sh), core = subj[0] || 'a woman';
+  // traits clés (gardés en priorité) : couleur / longueur des cheveux, couleur des yeux, peau, silhouette, poitrine, hanches
+  const KEY = /\b(hair|skin|build|figure|physique|body|breasts|waist|hips|ass|tall|petite|curvy|slender|chubby|thick|plus-size|athletic|freckles)\b|\b(brown|blue|green|hazel|gr[ae]y|amber|black) eyes\b/i;
+  let hairN = 0;
+  const isKey = (x) => KEY.test(x) && !(/\bhair\b/i.test(x) && ++hairN > 2) && !/makeup|lashes|eyelashes|piercing|tattoo/i.test(x);
+  const key = [], other = [];
+  subj.slice(1).forEach((x) => (isKey(x) ? key : other).push(x));
+  const outfit = dedupePhrases(toPhrases(outfitForPrompt(sh)));
+  const loc = sceneLocationPhrases(sh, action);
+  const prefix = po.prefixOn && po.prefix ? po.prefix.trim() : '', suffix = po.suffixOn && po.suffix ? po.suffix.trim() : '';
+  // sélection par priorité, dans la limite du budget (chaque expression est gardée entière ou laissée de côté)
+  let used = estTokens([COMPACT_LEAD, prefix, suffix, core].join(' ')) + 6;
+  const take = (list, cap) => { const out = []; for (const x of list) { const c = estTokens(x) + 1; if (used + c > budget || (cap && c + out.reduce((a, y) => a + estTokens(y) + 1, 0) > cap)) continue; out.push(x); used += c; } return out; };
+  const A = take(actionL, Math.floor(budget * COMPACT_ACTION_SHARE));
+  const S = shot ? take([shot]) : [];
+  const T1 = take(toPhrases(COMPACT_TAIL).slice(0, 3));        // le début du style photo est prioritaire
+  const K = take(key), O = take(outfit), L = take(loc), D = take(other), T2 = take(toPhrases(COMPACT_TAIL).slice(3));
+  const sent = (list) => (list.length ? capFirst(list.join(', ')) + '.' : '');
+  const out = [
+    prefix, COMPACT_LEAD + (S.length ? ', ' + S.join(', ') : '') + '.',
+    sent([core, ...K]), sent(A), sent(O), sent(L), sent(D), sent([...T1, ...T2]), suffix,
+  ].filter(Boolean).join(' ').replace(/\s{2,}/g, ' ').replace(/\.\./g, '.').trim();
+  console.log('[Perchance compact] ≈' + estTokens(out) + ' jetons / budget ' + budget + (auto ? ' | cadrage auto : ' + auto.shot + ' (' + auto.orient + ')' : ''));
+  return out;
+}
+
+// ----- Durées : où passe le temps entre la fin de la réponse et l'image -----
+let perchTiming = null;   // { t0, scene, trans } du message en cours
+function pushPerchanceTiming(rec) {
+  let list = []; try { list = JSON.parse(localStorage.getItem('perchanceTimes') || '[]'); } catch (e) {}
+  list.push(rec); localStorage.setItem('perchanceTimes', JSON.stringify(list.slice(-20)));
+  console.log('[Perchance] durées (s) :', rec);
+  renderPerchanceStats();
+}
+function renderPerchanceStats() {
+  const el = document.getElementById('pStats'); if (!el) return;
+  let list = []; try { list = JSON.parse(localStorage.getItem('perchanceTimes') || '[]'); } catch (e) {}
+  if (!list.length) { el.textContent = '⏱ Durées : aucune mesure pour le moment (elles s\'affichent après quelques images).'; return; }
+  const avg = (k) => { const v = list.map((r) => r[k]).filter((x) => typeof x === 'number'); return v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : '—'; };
+  const sc = Number(avg('scene'));
+  el.innerHTML = '⏱ Moyennes sur ' + list.length + ' images : résumé de scène <b>' + avg('scene') + ' s</b> · traduction ' + avg('trans') + ' s · génération Perchance <b>' + avg('gen') + ' s</b> · total <b>' + avg('total') + ' s</b>'
+    + (sc > 5 ? '<br>💡 Le résumé de scène est lent : choisis un « modèle d\'aide » rapide dans les réglages (ex. Groq, petit modèle sans réflexion).' : '');
+}
+// Test de coupure : un détail facile à voir, placé après ~270 jetons
+function perchanceCutTest() {
+  let filler = 'A casual real-life photograph of a single shiny red apple resting on a plain wooden kitchen table';
+  const more = ['the apple has a short brown stem and one small green leaf', 'soft daylight comes from a window on the left', 'the wooden table has a fine visible grain and a few small scratches',
+    'a thin shadow falls to the right of the apple', 'the apple skin shows tiny pale speckles and a subtle waxy shine', 'the table edge runs horizontally across the lower part of the frame',
+    'the camera is at table height', 'the focus is sharp on the apple'];
+  let i = 0; while (estTokens(filler) < 270) filler += ', ' + more[i++ % more.length];
+  const test = filler + '. A large bright yellow rubber duck sits next to the apple, and the wall behind is painted bright solid lime green.';
+  if (!password) { showMediaToast('🧪 Démarre d\'abord une conversation (mot de passe du Worker), puis relance le test.'); return; }
+  const popup = (perchanceUsable() && !perchancePersistentOn() && !isMobile()) ? window.open('about:blank', '_blank') : null;
+  rawPromptOverride = test; perchTiming = null;
+  try { generateNSFWImage('🧪 test de coupure', popup); } finally { rawPromptOverride = ''; }
+  showMediaToast('🧪 Test envoyé (≈' + estTokens(test) + ' jetons) : le résultat arrive dans la conversation. Canard jaune + mur vert visibles = pas de coupure.');
+}
+
 function buildPerchancePrompt(botText, maxLen, compact) {
-  if (rawPromptOverride) return rawPromptOverride;
+  if (rawPromptOverride) { perchanceVariant = ''; return rawPromptOverride; }
+  const po0 = perchanceOpts();
+  let useCompact = po0.compactOn;
+  if (po0.abTest) {                                     // A/B : alternance message par message (A = classique, B = compact)
+    const n = (parseInt(localStorage.getItem('perchanceAbN') || '0', 10) || 0) + 1;
+    localStorage.setItem('perchanceAbN', String(n));
+    useCompact = n % 2 === 0;
+    perchanceVariant = useCompact ? 'B compact' : 'A classique';
+  } else perchanceVariant = '';
+  if (useCompact) { const p = buildCompactPerchancePrompt(botText); compactPrompts.add(p); return p; }
   const shot = shotPhrase();
   // action d'abord, décor ensuite ; aucune expression n'est coupée en son milieu
   const actionText = shot ? stripFraming(extractAction(botText)) : extractAction(botText);
   const sh = sceneOn() ? getSceneSheet() : {};
-  const actionAll = dedupePhrases([...prioritizePhrases(dedupePhrases(toPhrases(actionText))), ...scenePositionPhrases(sh, actionText), ...toPhrases(sh.location || '')]);
+  const actionAll = dedupePhrases([...prioritizePhrases(dedupePhrases(toPhrases(actionText))), ...scenePositionPhrases(sh, actionText), ...sceneLocationPhrases(sh, actionText)]);
   const outfitPart = fitPhrases(dedupePhrases(toPhrases(outfitForPrompt(sh))), 320).join(', ');   // tenue : toujours présente
   const po = perchanceOpts();
   const tags = po.tagsOn ? (po.tags ?? PERCHANCE_TAGS) : '';
@@ -3932,6 +4132,7 @@ function buildPerchancePrompt(botText, maxLen, compact) {
 // Style « Casual Photo » appliqué à l'ENVOI (comme le menu de style du site Perchance). Le prompt gardé
 // dans la galerie reste sans style : coller ce prompt sur le site avec ce style donne la même image.
 function perchanceStyled(prompt) {
+  if (compactPrompts.has(prompt)) return prompt;        // le prompt compact contient déjà son style court
   if (!perchanceOpts().styleOn) return prompt;
   return (CASUAL_PHOTO_PREFIX + prompt + CASUAL_PHOTO_SUFFIX).replace(/ {2,}/g, ' ').trim();
 }
@@ -3953,7 +4154,10 @@ function perchanceOpts() {
     prefix: typeof o.prefix === 'string' ? o.prefix : null, tags: typeof o.tags === 'string' ? o.tags : null, suffix: typeof o.suffix === 'string' ? o.suffix : null,   // null = texte par défaut
     negOn: o.negOn !== false, neg: typeof o.neg === 'string' ? o.neg : PERCHANCE_NEG_DEFAULT,
     guidance: Number(o.guidance) > 0 ? Math.min(Number(o.guidance), 30) : 7,
-    seedMode: ['char', 'random', 'fixed'].includes(o.seedMode) ? o.seedMode : 'char', seed: o.seed ?? ''
+    seedMode: ['char', 'random', 'fixed'].includes(o.seedMode) ? o.seedMode : 'char', seed: o.seed ?? '',
+    compactOn: o.compactOn !== false,                                          // prompt compact activé par défaut
+    budget: [0, 200, 250, 400].includes(Number(o.budget)) ? Number(o.budget) : 250,
+    abTest: !!o.abTest
   };
 }
 function savePerchanceOpts(patch) { localStorage.setItem('perchanceOpts', JSON.stringify({ ...perchanceOpts(), ...patch })); }
@@ -3975,6 +4179,8 @@ function syncPerchanceUI() {
   g('pPrefix').value = o.prefix ?? PERCHANCE_PREFIX; g('pTags').value = (o.tags ?? PERCHANCE_TAGS).trim(); g('pSuffix').value = o.suffix ?? PERCHANCE_SUFFIX;
   g('pPrefix').disabled = !o.prefixOn; g('pTags').disabled = !o.tagsOn; g('pSuffix').disabled = !o.suffixOn;
   g('pNegOn').checked = o.negOn; g('pNeg').value = o.neg; g('pNeg').disabled = !o.negOn; g('pGuidance').value = o.guidance;
+  g('pCompactOn').checked = o.compactOn; g('pBudget').value = String(o.budget); g('pBudget').disabled = !o.compactOn; g('pAbTest').checked = o.abTest;
+  renderPerchanceStats();
 }
 (function bindPerchanceUI() {
   const g = (id) => document.getElementById(id);
@@ -3992,6 +4198,10 @@ function syncPerchanceUI() {
     g(id).addEventListener('input', () => savePerchanceOpts({ [k]: g(id).value === dflt[id] ? null : g(id).value })));
   g('pTextReset').addEventListener('click', () => { savePerchanceOpts({ prefix: null, tags: null, suffix: null }); syncPerchanceUI(); });
   g('pNeg').addEventListener('input', () => savePerchanceOpts({ neg: g('pNeg').value }));
+  g('pCompactOn').addEventListener('change', () => { savePerchanceOpts({ compactOn: g('pCompactOn').checked }); syncPerchanceUI(); });
+  g('pBudget').addEventListener('change', () => savePerchanceOpts({ budget: Number(g('pBudget').value) }));
+  g('pAbTest').addEventListener('change', () => savePerchanceOpts({ abTest: g('pAbTest').checked }));
+  g('pCutTest').addEventListener('click', perchanceCutTest);
   g('pGuidance').addEventListener('input', () => { const v = Number(g('pGuidance').value); if (v > 0) savePerchanceOpts({ guidance: v }); });
   const chips = g('pNegChips');
   Object.entries(PERCHANCE_NEG_CHIPS).forEach(([label, terms]) => {
@@ -4016,6 +4226,7 @@ function safeTrigger(fn) {
 
 // Prépare une seule fois le résumé de scène (si au moins un générateur est actif), puis lance
 // tous les générateurs cochés. Appelée sans await : elle ne retarde pas le bouton Envoyer.
+const SCENE_WAIT_MAX_MS = 15000;   // PARAMÈTRE : attente maximale du résumé de scène avant de lancer les images (ms). 8000 = plus rapide, 20000 = jamais coupé
 async function launchImageGenerators(text, userText, popup, closePopup, rawPrompt) {
   if (rawPrompt) rawPromptOverride = rawPrompt;
   if (!(perchanceUsable() || genHFSpace || genPollination || genAIHorde)) {
@@ -4027,9 +4238,15 @@ async function launchImageGenerators(text, userText, popup, closePopup, rawPromp
   compareSession = null;
   const engineKeys = enabledEngineKeys();
   if (compareOn() && engineKeys.length >= 2) compareSession = startCompareSession(engineKeys);
+  perchTiming = { t0: performance.now(), scene: 0, trans: 0 };
   if (!rawPromptOverride) { // prompt imposé : rien à résumer ni à traduire
-    await prepareScene(text, userText);
+    const ts = performance.now();
+    // le résumé de scène ne bloque pas les images plus de SCENE_WAIT_MAX_MS (sinon : extraction simple du message)
+    await Promise.race([prepareScene(text, userText), new Promise((r) => setTimeout(r, SCENE_WAIT_MAX_MS))]);
+    perchTiming.scene = (performance.now() - ts) / 1000;
+    const tt = performance.now();
     await prepareTranslations(text);
+    perchTiming.trans = (performance.now() - tt) / 1000;
   }
   if (perchanceUsable()) safeTrigger(() => generateNSFWImage(text, popup)); else closePopup();
   if (genHFSpace) safeTrigger(() => generateHFSpaceImage(text));
@@ -4964,6 +5181,69 @@ input.addEventListener('input', () => {
   input.style.height = Math.min(input.scrollHeight, 100) + 'px';
 });
 
+// ========== IMPORT DE FICHES SILLYTAVERN (outils/st-import.js) ==========
+// PNG avec la fiche cachée dedans (bloc « chara » V2 / « ccv3 » V3) ou JSON. Chaque fiche devient un profil :
+// prompt système, description physique (prompts d'image + couleurs de l'avatar), premier message, lorebook.
+// Les réglages de connexion, d'images et de voix sont repris du formulaire actuel.
+const ST_USER_KEY = 'stUserName';            // prénom mémorisé pour {{user}}
+document.getElementById('stImportBtn').addEventListener('click', () => document.getElementById('stImportFile').click());
+document.getElementById('stImportFile').addEventListener('change', async (e) => {
+  const files = [...e.target.files]; e.target.value = '';
+  if (!files.length) return;
+  let ST;
+  try { ST = await import('./outils/st-import.js'); }
+  catch (err) { alert('Import indisponible : le fichier outils/st-import.js est introuvable sur le site.'); return; }
+  const user = (prompt('Ton prénom dans les histoires (remplace {{user}} dans les fiches) :', localStorage.getItem(ST_USER_KEY) || '') || '').trim();
+  if (user) localStorage.setItem(ST_USER_KEY, user);
+  const profiles = loadProfiles(); let last = '', n = 0;
+  for (const f of files) {
+    try {
+      const { profile: P, imageBlob } = await ST.readFile(f, { user: user || undefined });
+      let name = P.name;
+      if (profiles[name] && !confirm('Le profil « ' + name + ' » existe déjà. L\'écraser ?\n(Annuler = créer une copie)')) {
+        let i = 2; while (profiles[name + ' (' + i + ')']) i++; name = name + ' (' + i + ')';
+      }
+      profiles[name] = {
+        provider: document.getElementById('provider').value,
+        model: document.getElementById('model').value.trim(),
+        password: document.getElementById('password').value,
+        systemPrompt: P.systemPrompt,
+        physicalDescription: P.physicalDescription,
+        imageGenerators: { ...readImageGeneratorsFromForm(), charAnchor: '', charSeedLock: false, charSeed: '', charRef: '' },
+        tts: readTtsFromForm(),
+        sampling: readSamplingFromForm(),
+        // le premier message de la fiche ouvre la conversation (pas de message généré au démarrage)
+        history: P.firstMessage ? [{ role: 'assistant', content: P.firstMessage, ts: Date.now() }] : [],
+        lorebook: P.lorebook, altGreetings: P.alternates, cardMeta: P.meta,
+      };
+      if (imageBlob) gallerySave({ profile: name, ts: Date.now(), source: 'Fiche SillyTavern', prompt: P.physicalDescription, blob: imageBlob, url: '', pubUrl: '' }).catch(() => {});
+      last = name; n++;
+    } catch (err) { alert('Import impossible (' + f.name + ') : ' + (err && err.message || err)); }
+  }
+  if (!last) return;
+  saveProfiles(profiles);
+  refreshProfileSelects(last); profileSelect.value = last; fillFormFromProfile(last);
+  showMediaToast('📥 ' + (n > 1 ? n + ' fiches importées' : 'Fiche importée : ' + last) + ' — relis le prompt, puis « Démarrer la conversation »');
+});
+// Lorebook : entrées dont un mot-clé apparaît dans les derniers messages (ou « constantes »), dans la limite du budget
+function loreForCurrent(recent, userText) {
+  let book = null;
+  try { book = (loadProfiles()[profileName] || {}).lorebook; } catch (e) {}
+  if (!book || !book.entries || !book.entries.length) return '';
+  const texts = recent.map(m => m.content).concat(userText ? [userText] : []).slice(-(book.scanDepth || 4));
+  const hay = texts.join('\n'), low = hay.toLowerCase();
+  const hit = (k, cs) => {
+    const m = /^\/(.+)\/([a-z]*)$/.exec(k);
+    if (m) { try { return new RegExp(m[1], m[2]).test(hay); } catch (e) { return false; } }
+    return cs ? hay.includes(k) : low.includes(k.toLowerCase());
+  };
+  const on = book.entries.filter(e => e.constant || (e.keys.some(k => hit(k, e.caseSensitive)) && (!e.selective || !e.secondary.length || e.secondary.some(k => hit(k, e.caseSensitive)))));
+  on.sort((a, b) => a.order - b.order);
+  const maxChars = (book.budget || 1024) * 4; let out = '';   // budget en tokens ≈ 4 caractères
+  for (const e of on) { if (out.length + e.content.length > maxChars) break; out += (out ? '\n' : '') + e.content; }
+  return out;
+}
+
 // ========== AVATAR 3D (la femme) + VOIX LOCALE ==========
 // Le panneau 3D se charge à la demande (three.js depuis le CDN, avatar/avatar-rp.js) ; rien n'est téléchargé tant qu'il est fermé.
 let avatarMod = null, avatarOn = false;
@@ -4980,11 +5260,14 @@ async function openAvatar() {
   avEl('avatarPanel').classList.remove('hidden'); document.body.classList.add('avatar-open'); avEl('avatarBtn').classList.add('on');
   avatarPlace();
   avatarStatus('Chargement du modèle 3D…');
+  if (window.avatarKindSync) window.avatarKindSync();
   try {
-    if (!avatarMod) avatarMod = await import('./avatar/avatar-rp.js');
+    if (!avatarMod) avatarMod = avatarKind() === 'vrm'
+      ? { AvatarRP: (await import('./avatar/avatar-vrm.js')).AvatarVRM }   // même interface que AvatarRP
+      : await import('./avatar/avatar-rp.js');
     const sel = avEl('avatarEmoSel');
     if (sel.options.length < 2) Object.keys(avatarMod.AvatarRP.EMOTIONS).forEach(k => sel.add(new Option(k, k)));
-    await avatarMod.AvatarRP.start(avEl('avatarStage'), {});
+    await avatarMod.AvatarRP.start(avEl('avatarStage'), { profile: profileName || '' });
     avatarMod.AvatarRP.life = localStorage.getItem('avatarLife') !== '0';
     avatarApplyPersona();
     avatarStatus('');
@@ -5021,17 +5304,29 @@ function personaLookFrom(v) {
   const S = { 'round body shape': ['weight', .8], 'chubby build': ['weight', .6], 'plus-size body': ['weight', .9], 'slender build': ['slim', .7], 'petite build': ['slim', .4], 'athletic toned build': ['muscle', .5],
     'muscular lean physique': ['muscle', .8], 'curvy hourglass figure': ['hips', .5], 'thick hourglass': ['hips', .6], 'pear-shaped body': ['hips', .6] }[v['body-shape']]; if (S) up(S[0], S[1]);
   if (Object.keys(body).length) look.body = body;
+  const HT = { 'petite height': 0.95, 'short and curvy': 0.96, 'tall statuesque height': 1.04 }[v['height-proportion']]; if (HT) look.height = HT;   // utilisé par l'avatar VRM
   return look;
 }
 let avatarLookWarned = false;
-function avatarApplyPersona() {
+async function avatarApplyPersona() {
   const AV = avatarLive(); if (!AV) return;
   let v = null;
   for (const n of [profileName, (document.getElementById('profileName').value || '').trim(), '']) {
     try { v = JSON.parse(localStorage.getItem('persona:' + (n || '_')) || 'null'); } catch (e) {}
     if (v) break;
   }
-  const rep = AV.setLook(v ? personaLookFrom(v) : {});
+  // VRM : modèle propre au profil, s'il y en a un
+  if (AV.useModelFor) { try { await AV.useModelFor(profileName || ''); } catch (e) { console.warn('[Avatar] modèle VRM :', e); } }
+  // éditeur de persona d'abord ; ce qu'il ne précise pas est lu dans la description physique (ou le prompt, ex. fiche SillyTavern)
+  let txtLook = {};
+  try {
+    const { lookFromText } = await import('./avatar/avatar-look.js');
+    txtLook = lookFromText([physicalDescription || document.getElementById('physicalDescription').value, v ? '' : systemPrompt].join('\n'));
+  } catch (e) {}
+  const pl = v ? personaLookFrom(v) : {};
+  const look = { ...txtLook, ...pl, body: { ...(txtLook.body || {}), ...(pl.body || {}) } };
+  if (!Object.keys(look.body).length) delete look.body;
+  const rep = await AV.setLook(look);
   if (rep) console.log('[Avatar] apparence appliquée :', rep);
   if (rep && rep.absent && rep.absent.length && !avatarLookWarned) {
     avatarLookWarned = true;
@@ -5047,6 +5342,29 @@ avEl('avatarLife').classList.toggle('on', localStorage.getItem('avatarLife') !==
 avEl('avatarLife').addEventListener('click', () => avatarLifeSet(localStorage.getItem('avatarLife') === '0'));
 const EMO_OK = (e) => [...avEl('avatarEmoSel').options].some(o => o.value === e) ? e : '';
 avEl('avatarBtn').addEventListener('click', () => (avatarOn ? closeAvatar() : openAvatar()));
+// ----- type d'avatar (GLB d'origine ou VRM) et choix du fichier .vrm -----
+function avatarKind() { return localStorage.getItem('avatarKind') === 'vrm' ? 'vrm' : 'glb'; }
+(function () {
+  const sel = avEl('avatarKind'), pick = avEl('avatarVrmPick'), file = avEl('avatarVrmFile');
+  const sync = window.avatarKindSync = () => { sel.value = avatarKind(); pick.style.display = avatarKind() === 'vrm' ? '' : 'none'; };
+  sync();
+  sel.addEventListener('change', async () => {
+    localStorage.setItem('avatarKind', sel.value); sync();
+    if (avatarMod) { try { avatarMod.AvatarRP.stop(); avatarMod.AvatarRP.dispose(); } catch (e) {} }
+    avatarMod = null;                                   // l'autre module sera chargé à l'ouverture
+    const emo = avEl('avatarEmoSel'); while (emo.options.length > 1) emo.remove(1);
+    if (avatarOn) openAvatar();
+  });
+  pick.addEventListener('click', () => file.click());
+  file.addEventListener('change', async () => {
+    const f = file.files[0]; file.value = ''; if (!f) return;
+    const AV = avatarLive(); if (!AV || !AV.setModelFile) { showMediaToast('Ouvre d\'abord l\'avatar en mode VRM.'); return; }
+    const forProfile = profileName && confirm('Utiliser « ' + f.name + ' » seulement pour le profil « ' + profileName + ' » ?\n(Annuler = modèle par défaut pour tous les profils)');
+    avatarStatus('Chargement du modèle VRM…');
+    try { await AV.setModelFile(f, forProfile ? profileName : ''); await avatarApplyPersona(); avatarStatus(''); showMediaToast('🧍 Modèle VRM : ' + f.name + (forProfile ? ' (profil ' + profileName + ')' : ' (tous les profils)')); }
+    catch (e) { avatarStatus(''); showMediaToast('⚠️ Modèle VRM illisible : ' + (e && e.message || e)); }
+  });
+})();
 avEl('avatarClose').addEventListener('click', closeAvatar);
 avEl('avatarBar').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-view]'); if (!b || !avatarLive()) return;

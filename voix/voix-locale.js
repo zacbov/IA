@@ -14,13 +14,19 @@
   const existe = (u) => fetch(u, { method: 'HEAD', cache: 'no-store' }).then((r) => r.ok && +(r.headers.get('Content-Length') || 1) > 1000).catch(() => false);
 
   /* ---------------- synthèse ---------------- */
-  let w = null, pret = null, locuteurs = {}, actif = false, ctx = null, nId = 0;
+  let w = null, pret = null, locuteurs = {}, actif = false, ctx = null, nId = 0, wMoteur = '';
   const attente = new Map();
+  // Moteur choisi dans le chat : 'piper' (voix/piper/*.onnx) ou 'kokoro' (voix féminine Kokoro « ff_siwis », téléchargée une fois)
+  const moteur = () => { try { return localStorage.getItem('voixMoteur') === 'kokoro' ? 'kokoro' : 'piper'; } catch (e) { return 'piper'; } };
+  let etatCb = null;
   function demarrer() {
-    if (pret) return pret;
+    if (pret && wMoteur === moteur()) return pret;
+    if (w) { try { w.terminate(); } catch (e) {} w = null; attente.forEach((a) => a.ko(new Error('moteur changé'))); attente.clear(); }
+    wMoteur = moteur();
     pret = new Promise((ok, ko) => {
-      w = new Worker(B + 'piper-worker.js', { type: 'module' });
+      w = new Worker(B + (wMoteur === 'kokoro' ? 'kokoro-worker.js' : 'piper-worker.js'), { type: 'module' });
       w.onmessage = ({ data: d }) => {
+        if (d.type === 'etat') { etatCb && etatCb(d.texte); return; }
         if (d.type === 'pret') { locuteurs = d.locuteurs; ok(); }
         else if (d.type === 'erreur' && d.id == null) ko(new Error(d.message));
         else if (attente.has(d.id)) { const a = attente.get(d.id); attente.delete(d.id); d.type === 'erreur' ? a.ko(new Error(d.message)) : a.ok(d); }
@@ -28,7 +34,7 @@
       w.onerror = (e) => ko(new Error(e.message || 'worker'));
       w.postMessage({ type: 'init', modele: MODELE });
     });
-    pret.catch(() => { actif = false; });
+    pret.catch(() => { actif = false; pret = null; });
     return pret;
   }
   const synth = (texte, sid, vitesse) => new Promise((ok, ko) => { const id = ++nId; attente.set(id, { ok, ko }); w.postMessage({ type: 'dire', id, texte, sid, vitesse }); });
@@ -71,9 +77,12 @@
   }
 
   const VoixLocale = {
-    get modele() { return MODELE; },
+    get modele() { return moteur() === 'kokoro' ? 'Kokoro ff_siwis' : MODELE; },
+    get moteur() { return moteur(); },
+    surEtat(cb) { etatCb = cb; },                 // progression du téléchargement du modèle Kokoro
     disponible: null,
     async verifier() {
+      if (moteur() === 'kokoro') return true;     // modèle téléchargé depuis Hugging Face au premier usage
       if (this.disponible === null) {
         this.disponible = false;
         for (const m of MODELES) if (await existe(B + 'piper/' + m + '.onnx')) { MODELE = m; this.disponible = true; break; }
