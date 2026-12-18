@@ -1,0 +1,51 @@
+AJOUTS — pseudo-vidéo locale, import SillyTavern, avatar VRM
+==============================================================
+
+Fichiers à copier sur le site, au même endroit que test4.html (les dossiers sont relatifs à la page) :
+  test4.html                  (remplace l'ancien : les ajouts sont repérés par des commentaires)
+  outils/st-import.js         (nouveau)
+  video/pseudo-video.js       (nouveau)
+  video/depth-worker.js       (nouveau)
+  avatar/avatar-vrm.js        (nouveau)
+  avatar/avatar-look.js       (remplace : ajout de lookFromText, le reste est inchangé)
+  avatar/perso.vrm            (nouveau, modèle VRM par défaut, 10 Mo : pixiv, licence VRM 1.0)
+Les autres fichiers (avatar.js, avatar-rp.js, avatar-life.js, avatar-pose.js, voix/…) ne changent pas.
+
+1) IMPORT SILLYTAVERN
+   Réglages → « 📥 Importer une fiche SillyTavern ». Accepte un PNG de fiche (chub.ai, etc.) ou un .json, plusieurs à la fois.
+   Le chat demande ton prénom (il remplace {{user}}). Chaque fiche devient un profil :
+   - prompt système (description, personnalité, scénario, exemples, consignes + « réponds en français ») ;
+   - description physique extraite (utilisée par les images ET par l'avatar) ;
+   - premier message de la fiche placé comme ouverture (pas de message généré au démarrage) ;
+   - lorebook : ses entrées sont ajoutées au prompt seulement quand un mot-clé apparaît dans les 4 derniers messages ;
+   - l'image du PNG est rangée dans la galerie.
+   Les réglages de connexion, d'images et de voix sont repris du formulaire en cours.
+   Limites : le format .charx (archive) n'est pas lu ; relis le prompt avant de démarrer.
+
+2) PSEUDO-VIDÉO LOCALE (sans serveur, sans quota)
+   Ouvre une image (galerie ou conversation) → bouton 🎞️.
+   Le relief est estimé sur l'appareil (Depth Anything V2 Small, ~27 Mo téléchargés une seule fois depuis Hugging Face,
+   puis en cache). En attendant, un relief approximatif sert d'aperçu.
+   Mouvements : orbite, travelling, balayage vertical, zoom, respiration. « Point fixe » choisit ce qui reste immobile.
+   ⏺ Enregistrer → vidéo .webm (.mp4 sur Safari) en boucle parfaite → Télécharger / Galerie / Dans le chat.
+   Garde l'écran affiché pendant l'enregistrement (un onglet en arrière-plan est mis en pause).
+   La vidéo placée dans le chat est aussi rangée dans la galerie (elle n'est pas gardée dans l'historique du chat).
+   Réglages fins : constantes PV en haut de video/pseudo-video.js (taille, débit, déplacement maximal…).
+
+3) AVATAR VRM D'APRÈS LE PERSONA
+   Panneau avatar → liste « Femme 3D / VRM ». En VRM :
+   - le bouton 📂 .vrm charge ton modèle (VRoid Studio, VRoid Hub…) ; il reste enregistré dans le navigateur,
+     soit pour le profil en cours, soit pour tous les profils ;
+   - l'apparence suit le persona : éditeur de persona d'abord, sinon la description physique / le prompt
+     (ex. « auburn hair, green eyes, tan skin, large breasts, tall » ou en français « rousse, yeux noisette, peau mate ») :
+     couleur des cheveux et sourcils, des yeux, teint, poitrine (os « Bust » des modèles VRoid), taille ;
+   - expressions d'après les réponses (taquin, désir, timide…), lèvres calées sur la voix (Piper, ElevenLabs, navigateur),
+     clignements, regard, respiration. Le bouton « Vie » les coupe.
+   Limites : la coiffure et la forme du corps viennent du fichier .vrm (on ne peut changer que les couleurs et la poitrine) ;
+   les poses du corps entier (avatar-pose.js) restent réservées à la femme 3D d'origine.
+   Pour un personnage précis : crée-le dans VRoid Studio (gratuit) puis charge-le pour ce profil.
+   Vérifie la licence de chaque modèle VRoid Hub (case « usage sexuel ») avant de l'utiliser.
+   Réglages fins : constantes VRM_OPTS en haut de avatar/avatar-vrm.js (bras, respiration, bouche, poitrine…).
+
+Bibliothèques chargées depuis cdn.jsdelivr.net : three-vrm 3.5.5, transformers.js 3.8.1 (versions figées).
+Sources et licences : SOURCES.md.

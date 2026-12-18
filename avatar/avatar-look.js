@@ -170,3 +170,50 @@ export function applyLook(api, look = {}) {
   if (look.skin && !rep.peau) rep.absent.push('peau');
   return rep;
 }
+
+/* ---------- apparence lue dans un texte libre (description physique, fiche SillyTavern, prompt) ----------
+   Anglais et français. Renvoie le même format que applyLook : { hair:'#hex', eyes:'#hex', skin:'clé SKIN_TONES', body:{…} }.
+   PARAMÈTRES : couleurs ci-dessous (ajoute des mots si tes personas en utilisent d'autres). */
+const TXT_HAIR = [                                                         // [motif, couleur] : le premier qui correspond gagne
+  [/platinum|platine/, '#e3d3a0'], [/white|blanc|silver|argent|gr[ae]y|gris/, '#cfd0d4'], [/strawberry blonde|blond vénitien/, '#d58a5a'],
+  [/honey|miel|golden|doré|blonde?/, '#c8a24d'], [/auburn|copper|cuivr/, '#8b3a1e'], [/ginger|carrot|orange/, '#d2661f'],
+  [/red|roux|rousse|rouge|burgundy|bordeaux/, '#a03a22'], [/chestnut|châtain|chatain/, '#6a3a22'],
+  [/dark brown|brun foncé|chocolate|chocolat/, '#3a2416'], [/brown|brunette|brun|brune|marron/, '#5a3820'],
+  [/black|noir|raven|jais|jet/, '#0d0d10'], [/pink|rose/, '#eaa8c4'], [/blue|bleu/, '#2e6fe0'],
+  [/purple|violet|lavender|lavande/, '#9a6ad0'], [/green|vert|teal/, '#1f9a8a'],
+];
+const TXT_EYES = [
+  [/hazel|noisette/, '#8a6a2a'], [/amber|ambre/, '#c58a20'], [/light blue|bleu clair|ice blue|azur/, '#7fb2e0'], [/blue|bleu/, '#3a6fc0'],
+  [/green|vert|emerald|émeraude/, '#3f8a4a'], [/gr[ae]y|gris/, '#8a949c'], [/dark brown|brun foncé|black|noir/, '#2e1a0e'],
+  [/brown|marron|brun|chocolate|chocolat/, '#5a3a1e'], [/violet|purple/, '#7a4ab0'], [/red|rouge/, '#a02020'],
+];
+const TXT_SKIN = [
+  [/porcelain|porcelaine|very pale|très pâle|very fair|très claire/, 'tres-claire'], [/pale|pâle|fair|claire|light skin/, 'claire'],
+  [/light olive|olive clair/, 'olive-claire'], [/olive|mediterranean|méditerran/, 'olive'], [/tan|tanned|bronzé|halée|sun-kissed|caramel/, 'halee'],
+  [/golden brown|brun doré|bronze/, 'brune-doree'], [/dark brown|brun foncé|dark skin|peau foncée|peau noire|black skin/, 'foncee'],
+  [/ebony|ébène|very dark/, 'ebene'], [/brown skin|peau brune|peau mate|mocha|moka/, 'brune'],
+];
+const near = (t, colorRx, nounRx, span = 28) => {                          // couleur à moins de « span » caractères du nom (avant ou après)
+  const re = new RegExp(`(${colorRx.source})[^.,;\\n]{0,${span}}(${nounRx.source})|(${nounRx.source})[^.,;\\n]{0,${span}}(${colorRx.source})`, 'i');
+  return re.test(t);
+};
+export function lookFromText(text) {
+  const t = ' ' + String(text || '').toLowerCase() + ' ', look = {};
+  const HAIR_N = /hair|cheveux|chevelure|locks|mane|ponytail|braid/, EYE_N = /eyes?\b|yeux|iris|regard/, SKIN_N = /skin|peau|teint|complexion/;
+  for (const [rx, hex] of TXT_HAIR) if (near(t, rx, HAIR_N)) { look.hair = hex; break; }
+  if (!look.hair) { if (/redhead|rousse|\broux\b/.test(t)) look.hair = '#a03a22'; else if (/\bblonde?\b/.test(t)) look.hair = '#c8a24d'; else if (/brunette|\bbrune\b/.test(t)) look.hair = '#4a2c1c'; }
+  for (const [rx, hex] of TXT_EYES) if (near(t, rx, EYE_N, 18)) { look.eyes = hex; break; }
+  for (const [rx, key] of TXT_SKIN) if (near(t, rx, SKIN_N, 22) || rx.test(t) && /skin|peau|ebony|ébène|porcelain/.test(rx.source)) { look.skin = key; break; }
+  const body = {}, up = (k, x) => { body[k] = Math.max(body[k] || 0, x); };
+  if (/huge|massive|enormous|énorme|gigantic/.test(t) && /breast|boob|tits|bust|poitrine|seins/.test(t)) up('bust', 0.9);
+  else if (/(large|big|heavy|full|ample|generous|gros|forte|généreu)[^.,;]{0,15}(breast|boob|tits|bust|poitrine|seins)|(poitrine|seins)[^.,;]{0,8}(généreu|forte|lourd|gros|opulent)/.test(t)) up('bust', 0.6);
+  else if (/(small|petite?s?|flat|menue?)[^.,;]{0,12}(breast|bust|poitrine|seins)/.test(t)) up('slim', 0.3);
+  if (/wide hips|hanches larges|thick thighs|curvy|voluptu|hourglass|sablier|pulpeuse/.test(t)) up('hips', 0.6);
+  if (/chubby|plump|plus-size|bbw|ronde|pulpeuse|potelée/.test(t)) up('weight', 0.6);
+  if (/slender|skinny|slim|thin|mince|svelte|fine\b/.test(t)) up('slim', 0.6);
+  if (/athletic|muscular|toned|sportive|musclée|athlétique/.test(t)) up('muscle', 0.6);
+  if (/\b(petite|small|short)\b[^.,;]{0,10}(woman|girl|build|frame|stature)|petite taille/.test(t)) look.height = 0.95;
+  else if (/\btall\b|grande taille|statuesque|élancée/.test(t)) look.height = 1.04;
+  if (Object.keys(body).length) look.body = body;
+  return look;
+}
