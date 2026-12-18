@@ -1,0 +1,332 @@
+════════════════════════════════════════════════════════════════════════
+ GÉNÉRATEUR PERCHANCE — version 9 (livraison rapide + mode popup)
+════════════════════════════════════════════════════════════════════════
+
+Nouveautés par rapport à la version 8 :
+ 1. LIVRAISON RAPIDE : l'image part au chat dès qu'elle est générée, directement
+    par le Worker (v4.7 requis). L'hébergement sur uploads.dev, qui pouvait prendre
+    plusieurs secondes, se fait APRÈS, en arrière-plan (il sert au lien public et
+    à la ⭐ image de référence). Worker plus ancien : retour automatique à l'ancienne méthode.
+ 2. IMAGE ALLÉGÉE : convertie en WebP (ou JPEG) qualité 0,9 avant l'envoi, seulement si
+    c'est plus léger que l'original.
+ 3. UNE NOUVELLE TENTATIVE automatique si Perchance renvoie une erreur
+    (pas en cas de délai dépassé : c'est en général un test anti-bot à résoudre).
+ 4. TÉLÉPHONE : l'onglet se ferme dès que les images sont livrées, sans attendre
+    l'hébergement (réglage HOST_BEFORE_CLOSE ci-dessous).
+ 5. Durées détaillées dans le journal : génération, compression, livraison, hébergement.
+
+À FAIRE : dans ton générateur (perchance.org/h9ap9ghyo7#edit), remplace le contenu du
+panneau en BAS À DROITE (le HTML) par le code ci-dessous, puis « save ».
+La liste en haut à gauche ne change pas :
+
+title
+  zac-image-bridge
+
+output
+  ok
+
+generateImage = {import:text-to-image-plugin}
+uploadPlugin = {import:upload-plugin}
+
+Déploie AUSSI le Worker v4.7 (sinon la livraison rapide se désactive toute seule
+et tout fonctionne comme avant).
+
+────────────────────────────────────────────────────────────────────────
+ PANNEAU EN BAS À DROITE (HTML) — sélectionne tout, efface, colle :
+────────────────────────────────────────────────────────────────────────
+
+<div style="font-family:system-ui,sans-serif;color:#ddd;background:#0e1116;padding:16px;max-width:760px;margin:0 auto">
+  <div id="status" style="color:#9aa;margin-bottom:6px">Chargement…</div>
+  <div id="conn" style="font-size:12px;color:#778;margin-bottom:10px"></div>
+  <button id="start" style="display:none;padding:10px 16px;font-size:15px">▶ Démarrer le générateur permanent</button>
+  <div id="imgs" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"></div>
+  <button id="returnBtn" style="display:none;padding:12px 18px;font-size:15px;margin:6px 0">↩ Retour au chat</button>
+  <img id="pic" alt="" style="display:none;max-width:100%;border-radius:8px;margin:8px 0">
+  <div id="urlbox" style="display:none;word-break:break-all;font-size:12px;color:#8ab;margin:6px 0"></div>
+  <div id="btns" style="display:none;gap:8px;flex-wrap:wrap;margin:8px 0">
+    <button id="closeTab" style="padding:8px 12px">↩ Retour au chat (fermer cet onglet)</button>
+    <button id="copy" style="padding:8px 12px">Copier l'URL de l'image</button>
+    <button id="back" style="padding:8px 12px">Dernier recours : ouvrir le chat avec l'image</button>
+  </div>
+  <pre id="log" style="font-size:11px;color:#778;white-space:pre-wrap;margin-top:14px"></pre>
+</div>
+<script>
+(async function () {
+  /* ---------- PARAMÈTRES MODIFIABLES ---------- */
+  var FAST_DELIVERY = true;      // true = image envoyée au chat dès sa génération (Worker v4.7) ; false = ancienne méthode (hébergement d'abord)
+  var COMPRESS = true;           // true = image convertie en WebP/JPEG avant l'envoi (plus léger, plus rapide)
+  var QUALITY = 1.0;             // qualité de la conversion : 0.8 = léger, 0.9 = recommandé, 0.95 = presque sans perte
+  var HOST_BEFORE_CLOSE = false; // téléphone : false = l'onglet se ferme sans attendre l'hébergement (plus rapide, pas de ⭐ référence
+                                 // pour ces images) ; true = attend l'hébergement avant de fermer
+  var RETRIES = 1;               // nouvelles tentatives si Perchance renvoie une erreur (0 = aucune)
+  var GEN_TIMEOUT = 150000;      // délai maximal d'une génération (ms) — laisse le temps de résoudre un test anti-bot
+
+  var q = new URLSearchParams(location.search);
+  var id = q.get("id");
+  var token = q.get("token") || "";
+  var relay = q.get("relay") || "";
+  var daemon = q.get("mode") === "daemon";
+  var back = q.get("return") || "";
+  var $ = function (i) { return document.getElementById(i); };
+  function log(m) { var l = $("log"); l.textContent = (m + "\n" + l.textContent).slice(0, 4000); }
+  function base() { return relay.replace(/\/?$/, "/"); }
+  function secs(t) { return ((Date.now() - t) / 1000).toFixed(1) + " s"; }
+  var fastOk = FAST_DELIVERY;    // passe à false si le Worker ne connaît pas la livraison rapide
+
+  function withTimeout(promise, ms, msg) {
+    return Promise.race([promise, new Promise(function (_, rej) { setTimeout(function () { rej(new Error(msg)); }, ms); })]);
+  }
+
+  // Génération seule (avec nouvelle tentative) → { dataUrl, url }
+  async function generate(opts) {
+    if (typeof root.generateImage !== "function") throw new Error("le module generateImage ne s'est pas chargé (vérifie la liste en haut à gauche)");
+    for (var attempt = 0; ; attempt++) {
+      var tg = Date.now();
+      try {
+        var result = await withTimeout(root.generateImage(opts), GEN_TIMEOUT, "délai dépassé (test anti-bot à résoudre dans cette fenêtre ?)");
+        log("génération : " + secs(tg) + (attempt ? " (nouvelle tentative)" : ""));
+        var url = result && (result.dataUrl || result.url || result.imageUrl);
+        if (!url) throw new Error("aucune image dans le résultat de generateImage");
+        return { dataUrl: result.dataUrl || (/^data:/.test(url) ? url : ""), url: url };
+      } catch (e) {
+        if (attempt >= RETRIES || /délai dépassé/.test(e.message)) throw e;
+        log("échec (" + e.message + ") — nouvelle tentative…");
+      }
+    }
+  }
+  // Image allégée (WebP, sinon JPEG), seulement si c'est plus petit
+  async function shrink(dataUrl) {
+    if (!COMPRESS || !/^data:image\//.test(dataUrl)) return dataUrl;
+    try {
+      var t = Date.now(), img = new Image();
+      await new Promise(function (ok, ko) { img.onload = ok; img.onerror = ko; img.src = dataUrl; });
+      var c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
+      c.getContext("2d").drawImage(img, 0, 0);
+      var out = c.toDataURL("image/webp", QUALITY);
+      if (!/^data:image\/webp/.test(out)) out = c.toDataURL("image/jpeg", QUALITY);
+      if (out.length < dataUrl.length) { log("compression : " + Math.round(dataUrl.length / 1024) + " → " + Math.round(out.length / 1024) + " Ko (" + secs(t) + ")"); return out; }
+    } catch (e) { log("compression impossible : " + e.message); }
+    return dataUrl;
+  }
+  // Hébergement public (uploads.dev) → URL https
+  async function host(dataUrl) {
+    if (typeof root.uploadPlugin !== "function" || !/^data:/.test(dataUrl)) return "";
+    var tu = Date.now();
+    var blob = await (await fetch(dataUrl)).blob();
+    var up = await withTimeout(root.uploadPlugin(blob), 60000, "envoi trop long");
+    log("hébergement : " + secs(tu));
+    return (up && up.url) || "";
+  }
+  // Ancienne méthode, gardée pour le mode popup et comme repli
+  async function makeImage(opts) {
+    var g = await generate(opts), url = g.url;
+    if (g.dataUrl) { try { var h = await host(await shrink(g.dataUrl)); if (h) url = h; else log("uploadPlugin sans URL — image gardée en data:"); } catch (e) { log("envoi impossible (" + e.message + ") — image gardée en data:"); } }
+    return url;
+  }
+
+  // Livraison rapide : l'image elle-même, déposée dans la boîte aux lettres du Worker (v4.7)
+  async function relayData(rid, dataUrl) {
+    if (!fastOk || !/^https:\/\//i.test(relay) || !token || !/^data:image\//.test(dataUrl)) return false;
+    var t = Date.now();
+    try {
+      var r = await withTimeout(fetch(base() + "relay-put?id=" + encodeURIComponent(rid) + "&token=" + encodeURIComponent(token),
+        { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ data: dataUrl }) }), 20000, "délai");
+      var d = await r.json().catch(function () { return null; });
+      if (r.ok && d && d.ok) { log("livraison rapide : " + secs(t) + " (" + Math.round(dataUrl.length / 1024) + " Ko)"); return true; }
+      if (r.status === 400) { fastOk = false; log("Worker sans livraison rapide (v4.7 non déployé) : ancienne méthode"); }
+    } catch (e) { log("livraison rapide impossible : " + (e && e.message || e)); }
+    return false;
+  }
+  function relayPush(rid, u) {
+    if (!/^https:\/\//i.test(relay)) { log("relais : adresse du Worker absente"); return false; }
+    if (!/^https:\/\//i.test(u)) { log("relais : impossible (image non hébergée)"); return false; }
+    var target = base() + "relay-put?id=" + encodeURIComponent(rid) + "&url=" + encodeURIComponent(u) + (token ? "&token=" + encodeURIComponent(token) : "");
+    try { fetch(target, { mode: "no-cors" }).catch(function () {}); } catch (e) {}
+    try { var im = new Image(); im.src = target; } catch (e) {}
+    return true;
+  }
+  async function relayPushConfirmed(rid, u) {
+    if (!/^https:\/\//i.test(relay) || !/^https:\/\//i.test(u)) return false;
+    var target = base() + "relay-put?id=" + encodeURIComponent(rid) + "&url=" + encodeURIComponent(u) + (token ? "&token=" + encodeURIComponent(token) : "");
+    try {
+      var r = await withTimeout(fetch(target), 8000, "délai");
+      if (r.ok) { var d = await r.json(); if (d && d.ok) return true; }
+    } catch (e) { log("relais (confirmation impossible) : " + (e && e.message || e)); }
+    relayPush(rid, u);
+    return false;
+  }
+  function closeSelf() {
+    try { window.top.close(); } catch (e) {}
+    try { window.close(); } catch (e) {}
+  }
+
+  $("closeTab").onclick = function () { closeSelf(); };
+  $("returnBtn").onclick = function () {
+    closeSelf();
+    setTimeout(function () { $("conn").textContent = "Le navigateur n'a pas fermé l'onglet : reviens au chat par le sélecteur d'onglets (tes images y sont)."; }, 900);
+  };
+
+  // ═════════════ MODE PERMANENT ═════════════
+  if (daemon) {
+    var running = false, done = 0;
+    function setConn(t) { $("conn").textContent = t; }
+    function addThumb(url) {
+      var im = document.createElement("img");
+      im.src = url; im.style.cssText = "height:90px;border-radius:6px";
+      $("imgs").insertBefore(im, $("imgs").firstChild);
+      while ($("imgs").children.length > 8) $("imgs").removeChild($("imgs").lastChild);
+    }
+    function refreshStatus(extra) {
+      $("status").textContent = (running ? "Générateur permanent ACTIF — laisse cette fenêtre ouverte. " : "Arrêté. ") + "Images générées : " + done + (extra ? " — " + extra : "");
+    }
+
+    async function runJob(job) {
+      if (job.type === "upload") {                        // image de référence importée dans le chat
+        try {
+          refreshStatus("envoi d'une image de référence…");
+          var rb = await (await fetch(job.dataUrl)).blob();
+          var ru = await withTimeout(root.uploadPlugin(rb), 60000, "envoi trop long");
+          if (ru && ru.url) { relayPush(job.id + "a", ru.url); log("Image de référence hébergée : " + ru.url); }
+          else log("uploadPlugin n'a pas renvoyé d'URL");
+        } catch (e) { log("Échec de l'envoi de la référence : " + (e && e.message || e)); }
+        refreshStatus("");
+        return;
+      }
+      var tj = Date.now();
+      log("Travail " + job.id.slice(0, 6) + "… (" + job.count + " image(s), en parallèle)");
+      refreshStatus("génération de " + job.count + " image(s)…");
+      var delivered = 0, hosting = [];
+      var tasks = [];
+      for (var i = 0; i < job.count; i++) {
+        tasks.push((async function (i) {
+          var rid = job.id + String.fromCharCode(97 + i);
+          var opts = { prompt: job.prompt, resolution: job.resolution || "768x512", guidanceScale: job.guidanceScale || 7, negativePrompt: job.negativePrompt || "", seed: (job.seed || 0) + i };
+          try {
+            var g = await generate(opts);
+            var small = g.dataUrl ? await shrink(g.dataUrl) : "";
+            addThumb(small || g.url);
+            if (small && await relayData(rid, small)) {
+              delivered++; done++;
+              log("Image " + (i + 1) + " livrée au chat en " + secs(tj) + " (hébergement en arrière-plan)");
+              // lien public pour la galerie / ⭐ référence : arrive plus tard sous l'id + « h »
+              hosting.push(host(small).then(function (u) { if (u) return relayPushConfirmed(rid + "h", u); }).catch(function (e) { log("hébergement : " + e.message); }));
+              return;
+            }
+            // repli : ancienne méthode (hébergement puis URL)
+            var url = g.url;
+            if (small) { try { var h = await host(small); if (h) url = h; } catch (e) { log("envoi impossible (" + e.message + ")"); } }
+            var okSent = await relayPushConfirmed(rid, url);
+            if (okSent) delivered++;
+            done++;
+            log("Image " + (i + 1) + (okSent ? " livrée au chat" : " envoyée (non confirmée)") + " en " + secs(tj) + ".");
+          } catch (e) { log("Échec image " + (i + 1) + " : " + (e && e.message || e)); }
+        })(i));
+      }
+      await Promise.all(tasks);
+      refreshStatus("");
+      $("returnBtn").style.display = "inline-block";
+      if (q.get("autoclose") === "1" && job.count > 0 && delivered === job.count) {
+        if (HOST_BEFORE_CLOSE && hosting.length) { refreshStatus("images livrées — hébergement…"); await withTimeout(Promise.all(hosting), 30000, "").catch(function () {}); }
+        refreshStatus("images livrées — retour au chat…");
+        setTimeout(closeSelf, 600);
+      } else if (delivered === job.count) {
+        refreshStatus("images livrées — tu peux revenir au chat");
+      }
+    }
+
+    async function tick() {
+      try {
+        var r = await fetch(base() + "perchance-poll?token=" + encodeURIComponent(token) + "&wait=25");
+        if (!r.ok) { setConn("Worker : erreur HTTP " + r.status); return; }
+        var d = await r.json();
+        setConn("Worker : connecté ✔" + (fastOk ? " — livraison rapide" : ""));
+        if (d && d.job) await runJob(d.job);
+      } catch (e) {
+        setConn("Worker injoignable : " + (e && e.message || e) + " — Perchance bloque peut-être l'accès (voir le journal)");
+      }
+    }
+    async function loop() {
+      while (running) {
+        var t = Date.now();
+        await tick();
+        if (Date.now() - t < 1500) await new Promise(function (res) { setTimeout(res, 2000); });
+      }
+    }
+
+    if (!/^[a-f0-9]{24,64}$/i.test(token) || !/^https:\/\//i.test(relay)) {
+      $("status").textContent = "Adresse incomplète : ouvre ce générateur depuis le bouton « Ouvrir le générateur permanent » du chat.";
+    } else {
+      refreshStatus("");
+      $("status").textContent = "Prêt. Clique sur « ▶ Démarrer » (nécessaire au navigateur).";
+      $("start").style.display = "inline-block";
+      $("start").onclick = function () {
+        $("start").style.display = "none";
+        running = true;
+        try {                                              // son inaudible : évite le ralentissement d'un onglet en arrière-plan
+          var AC = window.AudioContext || window.webkitAudioContext;
+          var ac = new AC(), o = ac.createOscillator(), g = ac.createGain();
+          g.gain.value = 0.0001; o.connect(g); g.connect(ac.destination); o.start();
+          log("anti-ralentissement audio actif");
+        } catch (e) { log("anti-ralentissement indisponible : " + e.message); }
+        refreshStatus("");
+        loop();
+      };
+      if (q.get("autostart") === "1") $("start").onclick();
+    }
+    return;
+  }
+
+  // ═════════════ ANCIEN MODE : un travail par popup ═════════════
+  var finalResult = null;
+  function sendToOpener(result) {
+    var msg = { api: "perchance-image-api", result: result };
+    var sent = 0;
+    try { if (window.top && window.top.opener) { window.top.opener.postMessage(msg, "*"); sent++; } } catch (e) {}
+    try { if (window.opener) { window.opener.postMessage(msg, "*"); sent++; } } catch (e) {}
+    try { if (window.parent && window.parent !== window) { window.parent.postMessage(msg, "*"); sent++; } } catch (e) {}
+    return sent;
+  }
+  $("back").onclick = function () {
+    if (!finalResult || !/^https?:\/\//i.test(back)) { log("Adresse de retour absente."); return; }
+    var href = back + "#perchance=" + encodeURIComponent(JSON.stringify({ id: id, url: finalResult.url }));
+    try { window.top.location.href = href; return; } catch (e) { log("top.location bloqué : " + e.message); }
+    window.open(href, "_blank");
+  };
+  $("copy").onclick = function () {
+    if (!finalResult) return;
+    navigator.clipboard.writeText(finalResult.url).then(
+      function () { log("URL copiée : reviens sur le chat, l'image s'affichera."); },
+      function (e) { log("Copie refusée : " + e.message); }
+    );
+  };
+  try {
+    var opts = {
+      prompt: q.get("prompt") || "a cute cat",
+      resolution: q.get("resolution") || "768x512",
+      guidanceScale: parseFloat(q.get("guidanceScale")) || 7,
+      negativePrompt: q.get("negativePrompt") || ""
+    };
+    if (q.get("seed")) opts.seed = parseInt(q.get("seed"), 10);
+    $("status").textContent = "Génération…";
+    var url = await makeImage(opts);
+    finalResult = { ok: true, id: id, url: url, prompt: opts.prompt };
+    $("status").textContent = "Terminé — l'image est ci-dessous.";
+    $("pic").src = url; $("pic").style.display = "block";
+    $("urlbox").textContent = url.length > 300 ? "(image en data:)" : url;
+    $("urlbox").style.display = "block";
+    $("btns").style.display = "flex";
+    var sent = sendToOpener(finalResult);
+    var delivered = id ? await relayPushConfirmed(id, url) : false;
+    if (delivered) {
+      if (q.get("autoclose") === "1") { $("status").textContent = "Terminé — image livrée au chat. Retour automatique…"; setTimeout(closeSelf, 1500); }
+      else $("status").textContent = "Terminé — image livrée au chat, tu peux fermer cet onglet.";
+    } else {
+      $("status").textContent = sent ? "Terminé — image envoyée au chat (non confirmée) : reviens sur le chat." : "Terminé — clique « ↩ Envoyer au chat » (ou copie l'URL).";
+      $("btns").style.display = "flex";
+    }
+  } catch (err) {
+    $("status").textContent = "Erreur : " + (err && err.message || err);
+    sendToOpener({ ok: false, id: id, error: String((err && err.message) || err) });
+  }
+})();
+</script>
