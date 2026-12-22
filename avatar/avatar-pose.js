@@ -66,15 +66,23 @@ export const POSES = {
   allongee_dos_jambes_relevees: { label: 'Allongée, jambes en l\'air', group: 'explicite', root: [-90, 70, 0], hips: [8, 0, 0], spine: [2, 0, 0], head: [-8, 0, 0], L: S([108, 12], [98, 12]), R: S([108, 12], [98, 12]), cam: { az: 0, el: 40 } },
   allongee_cote:    { label: 'Allongée sur le côté', group: 'sensuelle', root: [0, 0, 90], hips: [0, 0, 0], spine: [0, 0, 10], head: [0, 0, 12], L: S([52, 12], [-22, 6]), R: S([16, 3], [-26, 0]), cam: { az: 0, el: 22 } },
   ventre:           { label: 'À plat ventre, jambes pliées', group: 'sensuelle', root: [90, 70, 0], hips: [0, 0, 0], spine: [-16, 0, 0], head: [-28, 0, 0], L: S([-8, 6], [-80, 6]), R: S([-8, 6], [-80, 6]), cam: { az: 0, el: 40 } },
-  quatre_pattes:    { label: 'À quatre pattes', group: 'erotique', root: [90, 55, 0], hips: [-10, 0, 0], spine: [-10, 0, 0], head: [-34, 0, 0], L: S([90, 12], [0, 0]), R: S([90, 12], [0, 0]), arms: { frame: 'world', dir: [0.14, -1, 0.04], len: 0.93 }, cam: { az: 0, el: 12 } },
-  quatre_pattes_cambree: { label: 'À quatre pattes, très cambrée', group: 'explicite', root: [104, 55, 0], hips: [-20, 0, 0], spine: [-20, 0, 0], head: [-38, 0, 0], L: S([88, 14], [0, 0]), R: S([88, 14], [0, 0]), arms: { frame: 'world', dir: [0.25, -1, 0.5], len: 0.6 }, cam: { az: 0, el: 14 } },
+  quatre_pattes:    { label: 'À quatre pattes', group: 'erotique', root: [90, 55, 0], hips: [-10, 0, 0], spine: [-10, 0, 0], head: [-34, 0, 0], L: S([90, 12], [0, 0]), R: S([90, 12], [0, 0]), arms: { frame: 'world', dir: [0.14, -1, 0.04], len: 0.93, ground: true }, cam: { az: 0, el: 12 } },
+  quatre_pattes_cambree: { label: 'À quatre pattes, très cambrée', group: 'explicite', root: [104, 55, 0], hips: [-20, 0, 0], spine: [-20, 0, 0], head: [-38, 0, 0], L: S([88, 14], [0, 0]), R: S([88, 14], [0, 0]), arms: { frame: 'world', dir: [0.25, -1, 0.5], len: 0.6, ground: true }, cam: { az: 0, el: 14 } },
   genoux:           { label: 'À genoux', group: 'sensuelle', hips: [0, 0, 0], spine: [-4, 0, 0], head: [0, 0, 0], L: S([0, 6], [-90, 4], 85), R: S([0, 6], [-90, 4], 85), cam: { az: 14, el: 10 } },
   genoux_ecartes:   { label: 'À genoux, cuisses écartées', group: 'explicite', hips: [-6, 0, 0], spine: [-8, 0, 0], head: [-4, 0, 0], L: S([26, 40], [-80, 30], 85), R: S([26, 40], [-80, 30], 85), arms: { frame: 'body', dir: [0.2, -0.75, 0.35], len: 0.82 }, cam: { az: 18, el: 10 } },
   califourchon_dos: { label: 'À genoux, de dos', group: 'explicite', root: [0, 180, 0], hips: [-4, 0, 0], spine: [-6, 0, 0], head: [-4, 0, 0], L: S([26, 40], [-80, 30], 85), R: S([26, 40], [-80, 30], 85), arms: { frame: 'body', dir: [0.2, -0.75, 0.35], len: 0.82 }, cam: { az: 16, el: 12 } },
   accroupie:        { label: 'Accroupie', group: 'sensuelle', hips: [6, 0, 0], spine: [10, 0, 0], head: [-6, 0, 0], L: S([104, 30], [-24, 14]), R: S([104, 30], [-24, 14]), cam: { az: 20, el: 6 } },
+  chevauche:        { label: 'À califourchon, assise sur lui', group: 'explicite', hips: [-4, 0, 0], spine: [6, 0, 0], head: [-8, 0, 0], L: S([60, 45], [-86, 16], 85), R: S([60, 45], [-86, 16], 85), arms: { frame: 'body', dir: [0.18, -0.55, 0.8], len: 0.9 }, cam: { az: 70, el: 14 } },
+  chevauche_dos:    { label: 'À califourchon, de dos', group: 'explicite', root: [0, 180, 0], hips: [-6, 0, 0], spine: [10, 0, 0], head: [-6, 0, 0], L: S([60, 45], [-86, 16], 85), R: S([60, 45], [-86, 16], 85), arms: { frame: 'body', dir: [0.25, -0.75, 0.6], len: 0.92 }, cam: { az: 70, el: 14 } },
+  ventre_plat:      { label: 'À plat ventre, jambes tendues', group: 'erotique', root: [90, 70, 0], hips: [-4, 0, 0], spine: [-12, 0, 0], head: [-26, 0, 0], L: S([-6, 5], [-4, 3], 70), R: S([-6, 5], [-4, 3], 70), cam: { az: 0, el: 35 } },
   penchee_appui:    { label: 'Penchée en avant, mains appuyées', group: 'explicite', hips: [64, 0, 0], spine: [8, 0, 0], head: [-42, 0, 0], L: S([2, 9], [0, 0]), R: S([2, 9], [0, 0]), arms: { frame: 'world', dir: [0.16, -0.55, 0.82], len: 0.95 }, cam: { az: 40, el: 6 } },
 };
 const RANK = Object.fromEntries(POSE_GROUPS.map((g, i) => [g, i]));
+
+/* ---------- rythme selon l'étape de la scène (#17) ----------
+   PARAMÈTRES MODIFIABLES : f = fréquence en Hz (coups de reins, balancement), a = amplitude de 0 à 1 (multipliée par le curseur « mouvement »).
+   calm = immobile ; flirt = léger balancement ; erotic = va-et-vient ; climax = plus rapide + tremblements ; aftermath = respiration profonde. */
+export const RHYTHM = { calm: { f: 0.3, a: 0 }, '': { f: 0.3, a: 0 }, flirt: { f: 0.35, a: 0.15 }, erotic: { f: 1.0, a: 0.6 }, climax: { f: 1.55, a: 1 }, aftermath: { f: 0.22, a: 0.3 } };
 export const poseList = () => Object.entries(POSES).map(([id, p]) => ({ id, label: p.label, group: p.group }));
 
 /* ---------- de la scène à la pose ---------- */
@@ -151,7 +159,10 @@ export function installPose(api, opts = {}) {
   const yaw0 = scene.rotation.y;                                        // orientation d'origine (api.flip)
 
   const P = { pose: null, auto: opts.auto !== false, motion: opts.motion ?? 0.5, maxGroup: opts.maxGroup || 'explicite', view: opts.view || 'buste', look: 0.85,
-              lab: null, failed: 0, lastAuto: 0, nextAuto: 0 };
+              lab: null, failed: 0, lastAuto: 0, nextAuto: 0,
+              rhythm: 'none', tempo: opts.tempo ?? 1, phase: 0, ampS: 0, freqS: 0.3, lastPos: V(0, 0, 0), lift: 0, liftS: 0 };   // lift : elle est soulevée (portée, contre le mur), en m   // rhythm : none | thrust (elle reçoit) | ride (elle chevauche) | oral | lick
+  // partagé avec le partenaire (avatar-partner.js) : phase et amplitude du mouvement, décalage du corps de la femme, direction de la poussée
+  api.rhythm = { ph: 0, m: 0, g: 0, kind: 'none', stage: '', herOffset: V(0, 0, 0), dir: null };
   let cur = null, tgt = null, armW = 0, armSpec = null, groundRest = null, camPos = null, camLook = null, t0 = 0, groundY = null, centerX = 0, centerZ = 0;
 
   function flat(def, name) {                                            // pose -> nombres à interpoler
@@ -174,7 +185,7 @@ export function installPose(api, opts = {}) {
     return name;
   }
   function stop() {                                                     // retour exact au comportement d'origine
-    P.pose = null; scene.rotation.set(0, yaw0, 0, 'YXZ'); scene.position.set(0, 0, 0); scene.updateMatrixWorld(true);
+    P.pose = null; scene.rotation.set(0, yaw0, 0, 'YXZ'); scene.position.set(0, 0, 0); scene.updateMatrixWorld(true); P.lastPos.set(0, 0, 0);
     if (camera && camPos) { camPos = camLook = null; try { api.view(P.view); } catch (e) {} }
     api.headFrame = null;
   }
@@ -190,18 +201,23 @@ export function installPose(api, opts = {}) {
     return m;
   }
   const aim = (a, b, d) => { if (has(a) && has(b)) rig.aim(rig.bones[a], rig.bones[b], V(d[0], d[1], d[2])); };
+  try { scene.updateMatrixWorld(true); groundRest = lowest(); } catch (e) { groundRest = null; }   // sol = pieds du modèle debout, mesuré à l'installation (et non dans la première pose choisie)
 
   function arms(c) {
-    const w = armW; if (w < 0.02 || !armSpec) return;
+    let AT = null; try { AT = api.armTargets ? api.armTargets() : null; } catch (e) { AT = null; }   // mains posées sur le partenaire (points du monde, image précédente)
+    const w = armW; if (w < 0.02 || !(armSpec || AT)) return;
     const inv = scene.quaternion.clone().invert();
     for (const s of ['Left', 'Right']) {
       if (!(has(s + 'Arm') && has(s + 'ForeArm') && has(s + 'Hand'))) continue;
-      const o = rig.out[s] || (s === 'Left' ? 1 : -1), sp = armSpec, frame = sp.frame || 'world';
+      const at = AT && AT[s]; if (!at && !armSpec) continue;
+      const o = rig.out[s] || (s === 'Left' ? 1 : -1), sp = armSpec || { frame: 'body', dir: [0.2, -0.8, 0.4] }, frame = sp.frame || 'world';
       const p0 = wp(s + 'Hand');                                          // main telle que la pose de base (et le tronc) l'a laissée : point de départ de la transition
       rig.reset(s + 'Shoulder', s + 'Arm', s + 'ForeArm', s + 'Hand');
       const S0 = wp(s + 'Arm'), len = ((rig.l1[s] || 0.3) + (rig.l2[s] || 0.27)) * (sp.len || 0.9);
       const toW = (v) => (frame === 'body' ? v.clone().applyQuaternion(scene.quaternion) : v), mir = (a) => V(a[0] * o, a[1], a[2]);
-      const dirW = toW(mir(sp.dir)).normalize(), target = S0.clone().addScaledVector(dirW, len).lerp(p0, 1 - w);
+      const dirW = toW(mir(sp.dir)).normalize(), target = at ? at.clone().sub(P.lastPos).lerp(p0, 1 - w) : S0.clone().addScaledVector(dirW, len);
+      if (!at && sp.ground && groundY !== null) target.y = Math.min(target.y, 0.035 - groundY);   // mains posées à plat sur le lit (repère avant la mise au sol)
+      if (!at) target.lerp(p0, 1 - w);
       const poleB = toW(mir(sp.elbow || [1, 0, -0.25])).applyQuaternion(inv), fingB = toW(mir(sp.fing || [0, 0, 1])).applyQuaternion(inv), palmB = toW(mir(sp.palm || [0, -1, 0])).applyQuaternion(inv);
       rig.reach(s, scene.worldToLocal(target.clone()), poleB, 0, fingB, palmB);
     }
@@ -210,7 +226,8 @@ export function installPose(api, opts = {}) {
     if (!(has('Head') && has('Neck') && rig.restWQ && rig.restWQ.Head) || w < 0.01) return;
     const head = rig.bones.Head, neck = rig.bones.Neck;
     const fwdOf = () => V(0, 0, 1).applyQuaternion(head.getWorldQuaternion(new T.Quaternion()).multiply(rig.restWQ.Head.clone().invert()));
-    const want = camera.position.clone().sub(wp('Head')).normalize();
+    let lt = null; try { lt = api.lookTarget ? api.lookTarget() : null; } catch (e) { lt = null; }   // regard vers le partenaire (sinon vers la caméra)
+    const want = (lt ? lt.clone().sub(P.lastPos) : camera.position.clone()).sub(wp('Head')).normalize();
     let q = new T.Quaternion().setFromUnitVectors(fwdOf(), want);
     const ang = 2 * Math.acos(clamp(q.w, -1, 1)), maxA = 60 * D2R * w;
     if (ang > maxA) q = new T.Quaternion().slerp(q, maxA / ang);
@@ -229,7 +246,10 @@ export function installPose(api, opts = {}) {
     if (has('Head')) { const hu = V(0, 0.15, 0).applyQuaternion(rig.bones.Head.getWorldQuaternion(new T.Quaternion()).multiply(rig.restWQ.Head.clone().invert())); const h = wp('Head'); pts.push([h.x + hu.x, h.y + hu.y, h.z + hu.z, 0.04]); }
     if (!pts.length) return;
     const az = c.az * D2R, el = c.el * D2R;
-    const fit = fitCamera(pts, [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)], camera.fov || 28, camera.aspect || 0.75, VIEW_MARGIN[kind] || 1.15);
+    let toCam = [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)];
+    let ov = null; try { ov = api.poseCam ? api.poseCam(kind) : null; } catch (e) { ov = null; }   // partenaire visible : vue de côté du couple (et lui dans le cadre en vue « corps »)
+    if (ov) { if (ov.dir) toCam = ov.dir; if (ov.points) pts.push(...ov.points); }
+    const fit = fitCamera(pts, toCam, camera.fov || 28, camera.aspect || 0.75, VIEW_MARGIN[kind] || 1.15);
     const np = V(...fit.pos), nl = V(...fit.look);
     if (![np.x, np.y, np.z, nl.x, nl.y, nl.z].every(Number.isFinite)) return;
     if (!camPos) { camPos = camera.position.clone(); camLook = nl.clone(); }
@@ -241,12 +261,30 @@ export function installPose(api, opts = {}) {
     if (!P.pose || !tgt) return;
     try {
       if (!cur) cur = JSON.parse(JSON.stringify(tgt));
-      const kk = 1 - Math.exp(-dt * 2.3); cur = blend(cur, tgt, kk); armW += ((armSpec ? 1 : 0) - armW) * kk;
-      const stage = api.stage || {};
-      // mouvement rythmé selon l'étape (bassin et dos), proportionnel au curseur « mouvement »
-      const sheetStage = P.stage || '', amp = { erotic: 0.5, climax: 1, flirt: 0.12 }[sheetStage] || 0;
-      const ph = t * 2 * Math.PI * (sheetStage === 'climax' ? 0.95 : 0.55), m = P.motion * amp;
-      const mv = { hp: Math.sin(ph) * 3.2 * m, sp: -Math.sin(ph - 0.7) * 2.4 * m, hdp: Math.sin(ph - 1.2) * 1.6 * m, hr: Math.sin(ph * 0.5) * 2 * m };
+      const kk = 1 - Math.exp(-dt * 2.3); cur = blend(cur, tgt, kk); armW += (((armSpec || (api.armTargets && (() => { try { return api.armTargets(); } catch (e) { return null; } })())) ? 1 : 0) - armW) * kk;
+      // mouvement rythmé selon l'étape (#17) : fréquence et amplitude lissées, proportionnelles au curseur « mouvement »
+      const RT = RHYTHM[P.stage || ''] || RHYTHM.calm, kr = 1 - Math.exp(-dt * 1.2);
+      P.ampS += (RT.a - P.ampS) * kr; P.freqS += (RT.f * P.tempo - P.freqS) * kr;
+      P.phase = (P.phase + 2 * Math.PI * P.freqS * dt) % (2 * Math.PI * 1000);
+      const ph = P.phase, m = P.motion * P.ampS, kind = P.rhythm, g = Math.sin(ph) + 0.25 * Math.sin(2 * ph);   // g : aller plus vif que le retour
+      const mv = { hp: 0, sp: 0, hdp: 0, hr: 0, tf: 0, sf: 0, tr: 0, push: 0 };
+      if (kind === 'ride') {                                             // elle monte et descend : les cuisses plient (les genoux restent au sol)
+        const b = 0.5 - 0.5 * Math.cos(ph); mv.tf = 14 * m * b; mv.hp = 7 * m * Math.sin(ph + 0.6); mv.sp = -4 * m * Math.sin(ph + 0.9); mv.hdp = 3 * m * Math.sin(ph + 1.4);
+      } else if (kind === 'thrust') {                                    // elle reçoit les coups de reins : le corps est poussé puis revient
+        const gl = Math.sin(ph - 0.5) + 0.25 * Math.sin(2 * (ph - 0.5));
+        mv.push = 0.022 * m * gl; mv.hp = 3 * m * Math.sin(ph - 0.6); mv.sp = -2.2 * m * Math.sin(ph - 0.9); mv.hdp = 2.6 * m * Math.sin(ph - 1.3);
+      } else if (kind === 'oral') {                                      // va-et-vient de la tête vers lui
+        mv.push = -0.03 * m * (0.5 - 0.5 * Math.cos(ph)); mv.hdp = 7 * m * Math.sin(ph); mv.sp = 2.5 * m * Math.sin(ph - 0.4);
+      } else if (kind === 'lick') {                                      // elle reçoit : bassin qui ondule lentement
+        mv.hp = 4.5 * m * Math.sin(ph * 0.5); mv.sp = -3 * m * Math.sin(ph * 0.5 + 0.5); mv.hdp = -3 * m * Math.sin(ph * 0.5 + 0.9); mv.hr = 2 * m * Math.sin(ph * 0.25);
+      } else {                                                           // seule : léger balancement du bassin
+        mv.hp = 3.2 * m * Math.sin(ph); mv.sp = -2.4 * m * Math.sin(ph - 0.7); mv.hdp = 1.6 * m * Math.sin(ph - 1.2); mv.hr = 2 * m * Math.sin(ph * 0.5);
+      }
+      if (P.stage === 'climax') {                                        // tremblements par vagues, dos cambré, tête en arrière
+        const burst = Math.max(0, Math.sin(t * 0.55)) ** 2, n = Math.sin(t * 58.4) * 0.5 + Math.sin(t * 73.5 + 1) * 0.3 + Math.sin(t * 82.3 + 2) * 0.2;
+        mv.tr = n * 2.4 * P.motion * P.ampS * (0.3 + 0.7 * burst); mv.sp += -5 * m; mv.hdp += -7 * m * burst;
+      } else if (P.stage === 'aftermath') { mv.sp += 2.4 * m * Math.sin(ph); mv.hdp += 1.3 * m * Math.sin(ph - 0.4); }   // respiration profonde
+      Object.assign(api.rhythm, { ph, m, g, kind, stage: P.stage || '' });
 
       // 1) corps remis dans le repère du modèle, puis tronc et bassin
       scene.rotation.set(0, yaw0, 0, 'YXZ'); scene.position.set(0, 0, 0); scene.updateMatrixWorld(true);
@@ -260,8 +298,8 @@ export function installPose(api, opts = {}) {
       rig.turn('Head', AXX, D((cur.hdp + mv.hdp) * 0.5), true); rig.turn('Head', AXY, D(cur.hdy * 0.5), true); rig.turn('Head', AXZ, D(cur.hdr * 0.5), true);
       // 2) jambes : directions des segments
       for (const s of ['Left', 'Right']) {
-        const side = rig.out[s] || (s === 'Left' ? 1 : -1), p = s === 'Left' ? cur.L : cur.R;
-        const th = dirFrom(p.tf, p.ta, side), sh = dirFrom(p.sf, p.sa, side);
+        const side = rig.out[s] || (s === 'Left' ? 1 : -1), p = s === 'Left' ? cur.L : cur.R, tr = mv.tr * (s === 'Left' ? 1 : -0.8);
+        const th = dirFrom(p.tf + mv.tf + tr, p.ta + tr * 0.5, side), sh = dirFrom(p.sf + mv.sf + tr * 0.6, p.sa, side);
         aim(s + 'UpLeg', s + 'Leg', th); aim(s + 'Leg', s + 'Foot', sh); aim(s + 'Foot', s + 'ToeBase', toeDir(sh, p.ft));
       }
       // 3) orientation du corps entier
@@ -272,10 +310,13 @@ export function installPose(api, opts = {}) {
       // 5) pose sur le sol : le point le plus bas touche le plan (référence = pied debout, mesurée à l'installation) ; le corps reste centré
       if (groundRest === null) groundRest = lowest();
       const low = lowest() - groundRest, hip = wp('Hips');
-      const ty = -low + cur.dy;
-      groundY = groundY === null ? ty : lerp(groundY, ty, 1 - Math.exp(-dt * 8));
-      centerX = lerp(centerX, -hip.x, 1 - Math.exp(-dt * 6)); centerZ = lerp(centerZ, -hip.z, 1 - Math.exp(-dt * 6));
-      scene.position.set(centerX, groundY, centerZ); scene.updateMatrixWorld(true);
+      P.liftS += (P.lift - P.liftS) * (1 - Math.exp(-dt * 2));
+      const ty = -low + cur.dy + P.liftS;
+      const moving = m > 0.02, kc = 1 - Math.exp(-dt * (moving ? 0.5 : 6));   // en mouvement : sol suivi de près, recentrage très lent (les genoux ne glissent pas)
+      groundY = groundY === null ? ty : lerp(groundY, ty, 1 - Math.exp(-dt * (moving ? 22 : 8)));
+      centerX = lerp(centerX, -hip.x, kc); centerZ = lerp(centerZ, -hip.z, kc);
+      const off = api.rhythm.herOffset.set(0, 0, 0); if (mv.push && api.rhythm.dir) off.copy(api.rhythm.dir).multiplyScalar(mv.push);
+      scene.position.set(centerX, groundY, centerZ).add(off); scene.updateMatrixWorld(true); P.lastPos.copy(scene.position);
       const hf = rig.bones.Head ? rig.bones.Head.getWorldQuaternion(new T.Quaternion()).multiply(rig.restWQ.Head.clone().invert()) : null;
       api.headFrame = hf;                                                // repère de la tête : la vie au repos y accroche le regard
       // 6) caméra
@@ -313,6 +354,10 @@ export function installPose(api, opts = {}) {
     get motion() { return P.motion; }, set motion(v) { P.motion = clamp(+v || 0, 0, 1); },
     get maxGroup() { return P.maxGroup; }, set maxGroup(v) { if (RANK[v] !== undefined) P.maxGroup = v; },
     get error() { return P.error || ''; },
+    get rhythm() { return P.rhythm; }, set rhythm(v) { P.rhythm = ['thrust', 'ride', 'oral', 'lick'].includes(v) ? v : 'none'; },
+    get lift() { return P.lift; }, set lift(v) { P.lift = clamp(+v || 0, 0, 0.4); },
+    get tempo() { return P.tempo; }, set tempo(v) { P.tempo = clamp(+v || 1, 0.3, 2.5); },
+    get stage() { return P.stage || ''; }, set stage(v) { P.stage = String(v || ''); },
     set: setPose, stop, fromScene, list: poseList,
     lab: { get: () => JSON.parse(JSON.stringify(P.def || POSES.debout)), set: (def) => setPose(def, { snap: false }) },
     dispose() { const i = api.extras.indexOf(tick); if (i >= 0) api.extras.splice(i, 1); stop(); api.view = baseView; },

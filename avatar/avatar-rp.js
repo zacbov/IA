@@ -55,17 +55,32 @@ export function detect(text, mood = '') {
 }
 
 /* ---------- l'avatar ---------- */
-let A = null, starting = null, actx = null, LIFE = null, LOOK = {};
+let A = null, starting = null, actx = null, LIFE = null, LOOK = {}, POSE = null, PARTNER = null, JIGGLE = null, ANAT = null, LEGS = 'auto';
+
+/* ---------- [Humanoit] modèle .glb personnel, gardé dans ce navigateur (IndexedDB) : jamais publié sur le site ----------
+   PARAMÈTRES MODIFIABLES : fichiers essayés dans l'ordre quand aucun modèle n'est enregistré dans le navigateur. */
+export const MODEL_FILES = { petite: ['avatar/petite.glb'], glb: ['avatar/femme.glb', 'avatar/femme_base.glb'], partner: ['avatar/homme.glb'] };
+const idb = () => new Promise((ok, ko) => { const r = indexedDB.open('avatarGlb', 1); r.onupgradeneeded = () => r.result.createObjectStore('models'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+async function idbDo(mode, fn) { const db = await idb(); return new Promise((ok, ko) => { const tx = db.transaction('models', mode), rq = fn(tx.objectStore('models')); tx.oncomplete = () => ok(rq && rq.result); tx.onerror = () => ko(tx.error); }); }
+const modelGet = (key) => idbDo('readonly', (st) => st.get(key)).catch(() => null);
+const modelPut = (key, blob, name) => idbDo('readwrite', (st) => st.put({ blob, name, ts: Date.now() }, key));
+const modelDel = (key) => idbDo('readwrite', (st) => st.delete(key));
+let modelUrl = null;
 
 /* Modules facultatifs, chargés à part : si un fichier manque (ou est resté en cache), l'avatar démarre quand même, sans cette fonction.
    - avatar-life.js : vie au repos (clignements, regard, respiration, micro-mouvements)
    - avatar-look.js : apparence d'après le persona (cheveux, yeux, teint, corps) */
-let installLife = null, applyLook = null, inspectLook = null, extrasLoading = null;
+let installLife = null, applyLook = null, inspectLook = null, installPose = null, installPartner = null, installJiggle = null, installAnatomy = null, extrasLoading = null;
 const extrasMissing = [];
 function loadExtras() {
   if (!extrasLoading) extrasLoading = (async () => {
     try { ({ installLife } = await import('./avatar-life.js')); } catch (e) { extrasMissing.push('avatar-life.js'); console.warn('[Avatar] vie au repos indisponible (avatar-life.js) :', e); }
     try { ({ applyLook, inspect: inspectLook } = await import('./avatar-look.js')); } catch (e) { extrasMissing.push('avatar-look.js'); console.warn('[Avatar] apparence indisponible (avatar-look.js) :', e); }
+    // [Humanoit] poses du corps entier (#14), partenaire (#15), rythme (#17, dans avatar-pose.js), rebond (#18)
+    try { ({ installPose } = await import('./avatar-pose.js')); } catch (e) { extrasMissing.push('avatar-pose.js'); console.warn('[Avatar] poses indisponibles (avatar-pose.js) :', e); }
+    try { ({ installPartner } = await import('./avatar-partner.js')); } catch (e) { extrasMissing.push('avatar-partner.js'); console.warn('[Avatar] partenaire indisponible (avatar-partner.js) :', e); }
+    try { ({ installAnatomy } = await import('./avatar-anatomy.js')); } catch (e) { extrasMissing.push('avatar-anatomy.js'); console.warn('[Avatar] détails intimes indisponibles (avatar-anatomy.js) :', e); }
+    try { ({ installJiggle } = await import('./avatar-jiggle.js')); } catch (e) { extrasMissing.push('avatar-jiggle.js'); console.warn('[Avatar] rebond indisponible (avatar-jiggle.js) :', e); }
   })();
   return extrasLoading;
 }
@@ -74,7 +89,13 @@ async function start(stage, o = {}) {
   if (A) return A;
   if (starting) return starting;
   starting = (async () => {
-    const sources = [o.glb || 'avatar/femme.glb', o.fallback || 'avatar/femme_base.glb'];
+    let sources = [o.glb || 'avatar/femme.glb', o.fallback || 'avatar/femme_base.glb'];
+    if (!o.glb && o.kind === 'petite') {                         // modèle Humanoit : d'abord celui enregistré dans le navigateur, puis le fichier local, puis la femme d'origine
+      const rec = await modelGet('_');
+      if (modelUrl) { URL.revokeObjectURL(modelUrl); modelUrl = null; }
+      if (rec && rec.blob) modelUrl = URL.createObjectURL(rec.blob);
+      sources = [modelUrl, ...MODEL_FILES.petite, ...MODEL_FILES.glb].filter(Boolean);
+    }
     let err = null;
     for (const glb of sources) {
       try {
@@ -87,12 +108,32 @@ async function start(stage, o = {}) {
     await loadExtras();
     A.nu(true);                                  // sans vêtement (les couches restent dans le fichier mais cachées)
     A.emotion = 'neutre';
+    // ordre des modules (api.extras) : pose du corps -> vie au repos -> partenaire -> rebond (lit la pose finale)
+    try { POSE = installPose ? installPose(A, { auto: o.poseAuto !== false, motion: o.motion ?? 0.5, view: o.view || 'buste' }) : null; } catch (e) { POSE = null; console.warn('[Avatar] poses non installées :', e); }
     try { LIFE = installLife ? installLife(A, EMOTIONS, { enabled: o.life !== false }) : null; } catch (e) { LIFE = null; console.warn('[Avatar] vie au repos non installée :', e); }   // désactivable : AvatarRP.life = false
+    try { PARTNER = installPartner && POSE ? installPartner(A, POSE, o.partner || {}) : null; } catch (e) { PARTNER = null; console.warn('[Avatar] partenaire non installé :', e); }
+    if (PARTNER && o.partnerModel !== 'mannequin') loadPartnerModel();   // homme réaliste en arrière-plan : le mannequin s'affiche en attendant
+    // détails intimes + vêtements gardés : pour le modèle Humanoit (squelette Unreal) ; o.anatomy = true pour les autres modèles
+    try { ANAT = installAnatomy && (A.rig.ue || o.anatomy) ? installAnatomy(A, typeof o.anatomy === 'object' ? o.anatomy : {}) : null; if (ANAT) { ANAT.legs = LEGS; ANAT.setPersona(personaIntimate(LOOK)); } } catch (e) { ANAT = null; console.warn('[Avatar] détails intimes non installés :', e); }
+    try { JIGGLE = installJiggle ? installJiggle(A, o.jiggle || {}) : null; } catch (e) { JIGGLE = null; console.warn('[Avatar] rebond non installé :', e); }   // modèle sans corps détectable : pas de rebond
     try { if (applyLook && Object.keys(LOOK).length) A.lookReport = applyLook(A, LOOK); } catch (e) { console.warn('[Avatar] apparence non appliquée :', e); }   // apparence mémorisée avant l'ouverture du panneau
     return A;
   })();
   try { return await starting; } finally { starting = null; }
 }
+
+/* homme réaliste : d'abord celui enregistré dans le navigateur, puis avatar/homme.glb ; sinon le mannequin reste */
+let partnerLoading = null;
+function loadPartnerModel() {
+  if (!PARTNER) return Promise.resolve(null);
+  if (partnerLoading) return partnerLoading;
+  return (partnerLoading = (async () => {
+    const rec = await modelGet('partner'), urls = [rec && rec.blob ? URL.createObjectURL(rec.blob) : null, ...MODEL_FILES.partner].filter(Boolean);
+    for (const u of urls) { try { if (!PARTNER) return null; await PARTNER.loadModel(u); return u; } catch (e) { console.info('[Avatar] partenaire réaliste non chargé (' + u + ') :', e && e.message || e); } }
+    return null;
+  })().finally(() => { partnerLoading = null; }));
+}
+const personaIntimate = (look = {}) => ({ ...(look.intimate || {}), hair: look.hair, legs: look.legs });
 
 /* contrôleur de voix à partir d'un <audio> (ElevenLabs) : position() dans le texte, amp() = volume réel */
 function fromAudio(el) {
@@ -140,6 +181,7 @@ export const AvatarRP = {
   get missing() { return extrasMissing.slice(); },                                     // fichiers facultatifs introuvables
   setLook(look) {                                                                      // apparence d'après le persona : {hair, eyes, skin, body} ; {} = modèle d'origine
     LOOK = look || {};
+    if (ANAT) { try { ANAT.setPersona(personaIntimate(LOOK)); } catch (e) { console.warn('[Avatar] détails intimes :', e); } }
     if (!A || !applyLook) return null;                                                 // pas prêt ou avatar-look.js absent : mémorisée, appliquée au démarrage
     try { return (A.lookReport = applyLook(A, LOOK)); } catch (e) { console.warn('[Avatar] apparence non appliquée :', e); return null; }
   },
@@ -150,6 +192,49 @@ export const AvatarRP = {
   stop() { if (A) A.stop(); },
   view(kind) { if (A) A.view(kind); },
   resize() { if (A && A.resize) A.resize(); },
-  dispose() { if (LIFE) { LIFE.dispose(); LIFE = null; } if (A) { A.dispose(); A = null; } },
+  /* ---- [Humanoit] poses (#14), partenaire (#15), mouvement (#17), rebond (#18) ---- */
+  get pose() { return POSE; },                                                         // set(id), list(), motion, tempo, rhythm, stage, auto, maxGroup…
+  get partner() { return PARTNER; },                                                   // setScene(id), show ('auto'|'on'|'off'), tone, anatomy, bed…
+  get jiggle() { return JIGGLE; },                                                     // intensity (0 à 2)
+  get anatomy() { return ANAT; },                                                      // détails intimes (enabled) et jambes (legs)
+  legwear(id) { if (id !== undefined) { LEGS = id || 'auto'; if (ANAT) ANAT.legs = LEGS; } return ANAT ? ANAT.legsApplied : ''; },   // 'auto' | 'none' | 'collants' | 'ouverts' | 'bas' | 'resille' | 'jarretelles' | 'hautes' | 'chaussettes'
+  /* scène du chat -> corps : sheet = fiche de scène { position, stage, who, mood } ; o.positionId = id du catalogue POSITIONS (test4.html)
+     o.manual = id choisi à la main (catalogue ou pose seule) : prioritaire sur la scène */
+  scene(sheet = {}, o = {}) {
+    if (!POSE) return null;
+    if (ANAT) ANAT.sceneOutfit(sheet.outfit || '');                                   // bas, chaussettes… gardés d'après la tenue de la scène
+    POSE.stage = sheet.stage || '';
+    if (PARTNER) PARTNER.who = sheet.who || '';
+    const manual = o.manual || '';
+    if (manual) {
+      if (PARTNER && PARTNER.SCENES[manual]) return PARTNER.setScene(manual);
+      if (PARTNER) PARTNER.clear(); return POSE.set(manual);
+    }
+    if (!POSE.auto) return POSE.pose;
+    const id = o.positionId && PARTNER && PARTNER.SCENES[o.positionId] ? o.positionId : null;
+    const calm = !sheet.stage || sheet.stage === 'calm' || sheet.stage === 'flirt';
+    if (id && !calm) return PARTNER.setScene(id);
+    if (PARTNER) PARTNER.clear();
+    return POSE.fromScene(sheet, A ? A.emotion : 'neutre');
+  },
+  clothes(on) { if (A) A.nu(!on); },
+  async setPartnerFile(file) { await modelPut('partner', file, file.name || 'homme.glb'); return PARTNER ? loadPartnerModel() : null; },
+  async clearPartnerFile() { await modelDel('partner'); },
+  partnerModel(kind) {                                                                 // 'homme' (réaliste) | 'mannequin'
+    if (!PARTNER) return '';
+    if (kind === 'mannequin') PARTNER.useMannequin(); else if (kind === 'homme' && PARTNER.model !== 'homme') loadPartnerModel();
+    return PARTNER.model;
+  },                                                   // vêtements du modèle (collants…) : false = nue
+  async setModelFile(file) { await modelPut('_', file, file.name || 'modele.glb'); return true; },   // à recharger ensuite (dispose + start)
+  async clearModelFile() { await modelDel('_'); return true; },
+  async modelInfo() { const r = await modelGet('_'); return r ? { name: r.name, size: r.blob.size, date: new Date(r.ts) } : null; },
+  get modelUsed() { return A ? (A.glbUsed && A.glbUsed.startsWith('blob:') ? 'navigateur' : A.glbUsed) : ''; },
+  dispose() {
+    try { if (JIGGLE) JIGGLE.dispose(); } catch (e) {} JIGGLE = null;
+    try { if (ANAT) ANAT.dispose(); } catch (e) {} ANAT = null;
+    try { if (PARTNER) PARTNER.dispose(); } catch (e) {} PARTNER = null;
+    try { if (POSE) POSE.dispose(); } catch (e) {} POSE = null;
+    if (LIFE) { LIFE.dispose(); LIFE = null; } if (A) { A.dispose(); A = null; }
+  },
 };
 export default AvatarRP;

@@ -53,7 +53,8 @@ export function installLife(api, EMOTIONS, opts = {}) {
 
   // accès direct aux formes du visage utilisées (une entrée par maillage qui les possède)
   const slot = (name) => rig.morphs.map((mm) => ({ mm, ix: mm.morphTargetDictionary && mm.morphTargetDictionary[name] })).filter((s) => s.ix !== undefined);
-  const blinkSlots = { Left: slot('Blink_Left'), Right: slot('Blink_Right') };
+  const slotOr = (a, b) => { const x = slot(a); return x.length ? x : slot(b); };   // [Humanoit] paupières ARKit (eyeBlinkLeft)
+  const blinkSlots = { Left: slotOr('Blink_Left', 'eyeBlinkLeft'), Right: slotOr('Blink_Right', 'eyeBlinkRight') };
   const microSlots = MICRO.map((n) => ({ n, s: slot(n), ph: rnd(0, 6.28), f: rnd(0.15, 0.45), smile: /^Smile/.test(n) })).filter((m) => m.s.length);
 
   // état

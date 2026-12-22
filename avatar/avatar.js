@@ -89,6 +89,17 @@ export function resolveSpec(sp) {
   return { ...sp, w: sp.c.clone().add(n.clone().multiplyScalar(0.032)).sub(f.clone().multiplyScalar(0.07)), fing: f, palm: n.clone().negate() };
 }
 
+/* [Humanoit] squelette Unreal (pelvis, spine_01…, thigh_l…) : les mêmes os, sous les noms Mixamo attendus par tout le reste du code.
+   spine_02 et spine_04 restent à leur position de repos (le tronc plie sur 3 os sur 5). */
+export const UE_ALIAS = (() => {
+  const a = [['pelvis', 'Hips'], ['spine_01', 'Spine'], ['spine_03', 'Spine1'], ['spine_05', 'Spine2'], ['neck_01', 'Neck'], ['head', 'Head'], ['FACIAL_L_Eye', 'LeftEye'], ['FACIAL_R_Eye', 'RightEye']];
+  for (const [s, S] of [['l', 'Left'], ['r', 'Right']]) {
+    a.push([`clavicle_${s}`, S + 'Shoulder'], [`upperarm_${s}`, S + 'Arm'], [`lowerarm_${s}`, S + 'ForeArm'], [`hand_${s}`, S + 'Hand'], [`thigh_${s}`, S + 'UpLeg'], [`calf_${s}`, S + 'Leg'], [`foot_${s}`, S + 'Foot'], [`ball_${s}`, S + 'ToeBase']);
+    for (const [f, F] of [['thumb', 'Thumb'], ['index', 'Index'], ['middle', 'Middle'], ['ring', 'Ring'], ['pinky', 'Pinky']]) for (let k = 1; k <= 3; k++) a.push([`${f}_0${k}_${s}`, `${S}Hand${F}${k}`]);
+  }
+  return a;
+})();
+
 /* ---------- squelette : calcul géométrique pur (testable sans navigateur) ---------- */
 export class Rig {
   constructor(root) {
@@ -98,6 +109,10 @@ export class Rig {
       if (o.isSkinnedMesh) { o.frustumCulled = false; this.meshes.push(o); if (o.morphTargetDictionary) { this.body = o; this.dict = o.morphTargetDictionary; this.morphs.push(o); } }
     });
     if (!this.body) { this.body = this.meshes.find((m) => /^body/i.test(m.name)) || this.meshes[0]; this.dict = this.body && this.body.morphTargetDictionary || {}; }   // modèle sans expressions
+    this.ue = !this.bones.Hips && !!this.bones.pelvis;                                   // [Humanoit] squelette Unreal -> alias Mixamo
+    if (this.ue) for (const [ue, mx] of UE_ALIAS) if (this.bones[ue] && !this.bones[mx]) { this.bones[mx] = this.bones[ue]; this.tpose[mx] = this.tpose[ue]; }
+    { const bm = this.morphs.find((m) => /body|corps/i.test(m.name)); if (bm) { this.body = bm; this.dict = bm.morphTargetDictionary; } }   // plusieurs maillages à expressions (yeux, dents, cils…) : le corps d'abord
+    this.arkit = !!this.dict && this.dict.jawOpen !== undefined && this.dict.Jaw_Down === undefined;   // formes du visage au standard ARKit (jawOpen, mouthSmileLeft…)
     root.updateMatrixWorld(true);
     const wp = (n) => this.bones[n].getWorldPosition(V3(0, 0, 0)), wq = (b) => b.getWorldQuaternion(new THREE.Quaternion());
     this.restWQ = {}; for (const k in this.bones) this.restWQ[k] = wq(this.bones[k]);   // orientation de repos (repère du modèle) de chaque os
@@ -106,6 +121,7 @@ export class Rig {
       this.out[s] = A && F ? Math.sign(wp(s + 'ForeArm').x - wp(s + 'Arm').x) || 1 : 1;
       if (!A || !F || !H) continue;
       this.l1[s] = wp(s + 'Arm').distanceTo(wp(s + 'ForeArm')); this.l2[s] = wp(s + 'ForeArm').distanceTo(wp(s + 'Hand'));
+      if (this.ue && this.bones[s + 'Shoulder']) { this.clav = this.clav || {}; this.clav[s] = this.root.worldToLocal(wp(s + 'Arm')).sub(this.root.worldToLocal(wp(s + 'Shoulder'))).normalize(); }   // clavicule : direction de repos du modèle
       const hq = wq(H).invert(), f = wp(s + 'HandMiddle1').sub(wp(s + 'Hand')).normalize(), side = wp(s + 'HandIndex1').sub(wp(s + 'HandPinky1')).normalize();
       let pn = f.clone().cross(side).normalize(); if (pn.y > 0) pn.negate();                          // en pose en T, les paumes regardent vers le bas
       this.fingL[s] = f.clone().applyQuaternion(hq); this.palmL[s] = pn.clone().applyQuaternion(hq);
@@ -128,12 +144,13 @@ export class Rig {
     const L = (n) => this.local(n), hips = L('Hips'), neck = L('Neck'), head = L('Head'), A = L('LeftArm');
     const top = this.bones.HeadTop_End ? L('HeadTop_End') : head.clone().add(V3(0, 0.2, 0));
     const bins = {}, y0 = hips.y - 0.15, y1 = A.y + 0.05, step = 0.04, face = []; let neckFront = neck.z + 0.06;
+    const noCloth = !this.meshes.some((x) => /sweat|shirt|pants/i.test(x.name));          // [Humanoit] modèle nu : le tronc est lu sur le corps lui-même
     for (const m of this.meshes) {
-      const cloth = /sweat|shirt|pants/i.test(m.name), body = m === this.body || this.morphs.includes(m) || /^body/i.test(m.name); if (!cloth && !body) continue;
+      const cloth = /sweat|shirt|pants/i.test(m.name), body = m === this.body || (!this.ue && this.morphs.includes(m)) || /^body/i.test(m.name); if (!cloth && !body) continue;
       const p = V3(0, 0, 0), pos = m.geometry.attributes.position, n = pos.count;
       for (let i = 0; i < n; i += 2) { p.fromBufferAttribute(pos, i); const w = this.root.worldToLocal(m.localToWorld(p.clone()));
-        if (body) { if (Math.abs(w.x) < 0.02 && Math.abs(w.y - (neck.y - 0.03)) < 0.02) neckFront = Math.max(neckFront, w.z); if (w.y > neck.y + 0.02 && Math.abs(w.x) < 0.12) face.push(w); continue; }
-        if (Math.abs(w.x) > 0.23 || w.y < y0 || w.y > y1) continue;
+        if (body) { if (Math.abs(w.x) < 0.02 && Math.abs(w.y - (neck.y - 0.03)) < 0.02) neckFront = Math.max(neckFront, w.z); if (w.y > neck.y + 0.02 && Math.abs(w.x) < 0.12) face.push(w); if (!(noCloth && m === this.body)) continue; }
+        if (Math.abs(w.x) > (noCloth ? 0.2 : 0.23) || w.y < y0 || w.y > y1) continue;
         const k = Math.round((w.y - y0) / step), b = bins[k] || (bins[k] = { hx: 0, zf: -9, zb: 9 }); b.hx = Math.max(b.hx, Math.abs(w.x)); b.zf = Math.max(b.zf, w.z); b.zb = Math.min(b.zb, w.z); }
     }
     { const A0 = this.local('LeftArm'), E0 = this.local('LeftForeArm'), ax = E0.clone().sub(A0), L2 = ax.lengthSq(), ds = [];       // rayon du haut du bras (manche comprise)
@@ -175,7 +192,7 @@ export class Rig {
   reach(s, wModel, poleModel, shrug = 0, fingModel = null, palmModel = null) {   // cinématique inverse à deux os (poignet sur la cible, coude vers le pôle), puis orientation de la main
     const sh = this.bones[s + 'Shoulder'], A = this.bones[s + 'Arm'], F = this.bones[s + 'ForeArm'], H = this.bones[s + 'Hand']; if (!A || !F || !H) return;
     const M = this.root.matrixWorld; this.reset(s + 'Shoulder', s + 'Arm', s + 'ForeArm', s + 'Hand');
-    if (sh) this.aim(sh, A, V3(this.out[s], 0.12 + 0.4 * shrug, 0).transformDirection(M));
+    if (sh) this.aim(sh, A, (this.clav && this.clav[s] ? this.clav[s].clone().add(V3(0, 0.4 * shrug, 0)) : V3(this.out[s], 0.12 + 0.4 * shrug, 0)).transformDirection(M));
     const S = A.getWorldPosition(V3(0, 0, 0)), l1 = this.l1[s], l2 = this.l2[s], u = this.root.localToWorld(wModel.clone()).sub(S); let d = clamp(u.length(), Math.abs(l1 - l2) + 0.05, (l1 + l2) * 0.995); u.normalize();
     const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(l1 * l1 - a * a, 0)), pl = poleModel.clone().transformDirection(M), pp = pl.sub(u.clone().multiplyScalar(pl.dot(u))).normalize();
     const E = S.clone().add(u.clone().multiplyScalar(a)).add(pp.multiplyScalar(h)), W = S.clone().add(u.clone().multiplyScalar(d));
@@ -228,6 +245,25 @@ export function visemes(text) {
   return out;
 }
 
+/* [Humanoit] visage au standard ARKit (51 formes : jawOpen, mouthSmileLeft…) : chaque forme d'avatar.js devient un mélange de formes ARKit.
+   PARAMÈTRES MODIFIABLES : poids de 0 à 1 (plus haut = expression plus marquée sur ce modèle). */
+export const ARKIT_MAP = (() => {
+  const m = { Jaw_Down: { jawOpen: 0.85 }, MouthOpen: { mouthLowerDownLeft: 0.55, mouthLowerDownRight: 0.55, mouthUpperUpLeft: 0.3, mouthUpperUpRight: 0.3, jawOpen: 0.15 },
+    LowerLipOut: { mouthShrugLower: 0.6, mouthPucker: 0.2 }, LowerLipIn: { mouthRollLower: 1 }, UpperLipIn: { mouthRollUpper: 1 },
+    MouthDown: { mouthFrownLeft: 0.5, mouthFrownRight: 0.5, mouthLowerDownLeft: 0.2, mouthLowerDownRight: 0.2 }, Midmouth_Left: { mouthLeft: 1 }, Midmouth_Right: { mouthRight: 1 }, TongueUp: { jawOpen: 0.05 } };
+  for (const S of ['Left', 'Right']) Object.assign(m, {
+    ['Smile_' + S]: { ['mouthSmile' + S]: 1, ['cheekSquint' + S]: 0.35 }, ['Squint_' + S]: { ['eyeSquint' + S]: 1, ['cheekSquint' + S]: 0.2 }, ['Blink_' + S]: { ['eyeBlink' + S]: 1 },
+    ['BrowsUp_' + S]: { ['browOuterUp' + S]: 1, browInnerUp: 0.45 }, ['BrowsDown_' + S]: { ['browDown' + S]: 1 }, ['BrowsIn_' + S]: { browInnerUp: 0.5, ['browDown' + S]: 0.35 },
+    ['Frown_' + S]: { ['mouthFrown' + S]: 1 }, ['EyesWide_' + S]: { ['eyeWide' + S]: 1 }, ['NoseScrunch_' + S]: { ['noseSneer' + S]: 1 }, ['MouthNarrow_' + S]: { mouthPucker: 0.35 },
+    ['UpperLipUp_' + S]: { ['mouthUpperUp' + S]: 1 }, ['CheekPuff_' + S]: { cheekPuff: 0.5 }, [W + S]: { mouthPucker: 0.5, mouthFunnel: 0.25 } });
+  return m;
+})();
+function toArkit(tw) {
+  const o = {};
+  for (const n in tw) { const v = tw[n]; if (!v) continue; const map = ARKIT_MAP[n]; if (map) for (const k in map) o[k] = (o[k] || 0) + v * map[k]; else o[n] = (o[n] || 0) + v; }
+  return o;
+}
+
 const NEG = new Set(['tristesse', 'colere', 'peur', 'degout', 'douleur', 'fatigue', 'anxieux', 'presse', 'gene', 'doute']);
 export async function createAvatar(el, opts = {}) {
   const o = { glb: 'avatar/patient_homme.glb', background: 'avatar/decor_pharmacie.webp', tensio: 'avatar/tensiometre-draco.glb', draco: 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/', interactive: false, view: 'buste', ...opts };
@@ -273,7 +309,7 @@ export async function createAvatar(el, opts = {}) {
     API.tenue = on ? { jambes: true, buste: true, poitrine: true } : { jambes: false, buste: false, poitrine: false };
     if (!on) for (const n of [...API.porte]) if (!/Prothese|Mastectomie/.test(n)) API.porte.delete(n);
     API.applyTenue();
-    gltf.scene.traverse((o) => { if (/culotte|panties|underwear|slip|string|lingerie|^bra/i.test(o.name || '')) o.visible = !on; });
+    gltf.scene.traverse((o) => { if (/culotte|panties|underwear|slip|string|lingerie|^bra|tights|stocking|collant/i.test(o.name || '')) o.visible = !on; });   // [Humanoit] collants compris
     return API.tenue;
   };
   API.stop = () => { if (hasTTS) speechSynthesis.cancel(); if (ext && ext.stop) { try { ext.stop(); } catch (e) {} } ext = null; API.speaking = false; touchState = null; };
@@ -341,11 +377,12 @@ export async function createAvatar(el, opts = {}) {
       }
       for (const n of new Set([...Object.keys(E.face), ...Object.keys(emoW)])) emoW[n] = (emoW[n] || 0) + ((E.face[n] || 0) - (emoW[n] || 0)) * (1 - Math.exp(-dt * 6));
       for (const n in emoW) tw[n] = (tw[n] || 0) + emoW[n] * (API.speaking && MOUTH.test(n) ? 0.45 : 1);
+      const tv = rig.arkit ? toArkit(tw) : tw;                                          // [Humanoit] visage ARKit
       if (t > nextBlink) { blinkT = t; nextBlink = t + (2.5 + Math.random() * 3) / (E.blink || 1); }
       const x = (t - blinkT) / 0.18, bw = x >= 0 && x < 1 ? Math.sin(x * Math.PI) : 0;
       for (const n of names) {
-        const m = API.manual[n], goal = m !== undefined && m > 0 ? m : (tw[n] || 0); cur[n] = (cur[n] || 0) + (goal - (cur[n] || 0)) * (1 - Math.exp(-dt * 22));
-        let val = clamp(n.startsWith('Blink_') ? Math.max(cur[n], bw) : cur[n], 0, 1);
+        const m = API.manual[n], goal = m !== undefined && m > 0 ? m : (tv[n] || 0); cur[n] = (cur[n] || 0) + (goal - (cur[n] || 0)) * (1 - Math.exp(-dt * 22));
+        let val = clamp(n.startsWith('Blink_') || n.startsWith('eyeBlink') ? Math.max(cur[n], bw) : cur[n], 0, 1);
         if (API.asym && n.endsWith('_' + API.asym.side) && !/^Frown/.test(n) && !(API.asym.central && /^(Brows|Blink|Squint|EyesWide)/.test(n))) val *= 0.12;   // paralysie faciale : la moitié du visage ne bouge plus (le front reste mobile si l'atteinte est centrale)
         if (API.asym && n === 'Frown_' + API.asym.side) val = Math.max(val, 0.55);
         for (const mm of rig.morphs) { const ix = mm.morphTargetDictionary[n]; if (ix !== undefined) mm.morphTargetInfluences[ix] = val; }   // un visage à plusieurs matériaux = plusieurs maillages

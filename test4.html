@@ -205,6 +205,13 @@
   #avatarBar { display: flex; gap: 6px; align-items: center; padding: 6px 8px; background: rgba(var(--bg-rgb), .85); border-top: 1px solid var(--line); flex-wrap: wrap; }
   #avatarBar button, #avatarBar select { background: var(--bg-btn); border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 5px 8px; font-size: 11px; cursor: pointer; width: auto; margin: 0; }
   #avatarBar button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  /* [Humanoit] 2e rangée : pose / position, partenaire, mouvement, rebond */
+  #avatarBar2 { display: none; gap: 6px; align-items: center; padding: 4px 8px 6px; background: rgba(var(--bg-rgb), .85); flex-wrap: wrap; font-size: 11px; color: var(--soft2); }
+  #avatarBar2.on { display: flex; }
+  #avatarBar2 select, #avatarBar2 button { background: var(--bg-btn); border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 4px 7px; font-size: 11px; cursor: pointer; width: auto; margin: 0; max-width: 150px; }
+  #avatarBar2 button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  #avatarBar2 label { display: inline-flex; align-items: center; gap: 4px; }
+  #avatarBar2 input[type=range] { width: 64px; margin: 0; accent-color: var(--accent); }
   #avatarStatus { position: absolute; left: 0; right: 0; top: 40%; text-align: center; color: var(--soft2); font-size: 12px; padding: 0 16px; pointer-events: none; }
   #avatarClose { position: absolute; right: 6px; top: 6px; z-index: 2; background: rgba(var(--bg-rgb), .7); border: 1px solid var(--line); color: #fff; border-radius: 8px; padding: 3px 9px; cursor: pointer; width: auto; margin: 0; }
 
@@ -382,15 +389,14 @@
           <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:4px;">
             <label style="font-size:11px; color:#aaa;">Longueur max</label>
             <select id="pBudget" style="font-size:11px; padding:5px 6px;">
-              <option value="200">200 jetons (très court)</option>
-              <option value="250">250 jetons (recommandé)</option>
-              <option value="400">400 jetons</option>
+              <option value="250">250 jetons (si le test 🧪 montre une coupure)</option>
+              <option value="400">400 jetons (recommandé)</option>
+              <option value="550">550 jetons</option>
               <option value="0">sans limite</option>
             </select>
             <button type="button" id="pCutTest" style="font-size:11px; padding:5px 10px; width:auto; margin:0;" title="Envoie une image test : un canard jaune et un mur vert décrits APRÈS 270 jetons">🧪 Tester la coupure</button>
           </div>
           <div style="font-size:10px; color:#778; margin-top:3px;">🧪 : si le canard jaune et le mur vert n'apparaissent pas, Perchance coupe les prompts longs → garde 250. S'ils apparaissent, 400 est possible.</div>
-          <label style="display:flex; gap:6px; align-items:center; font-size:11px; cursor:pointer; margin-top:4px;"><input type="checkbox" id="pAbTest" style="width:auto;"> Test A/B : un message sur deux en prompt classique (A) ou compact (B), indiqué sous l'image</label>
           <div id="pStats" style="font-size:10px; color:#889; margin-top:6px; line-height:1.45;"></div>
           <!-- POSITIONS (tous les moteurs d'image) : chaque case active ou coupe une aide. Catalogue modifiable : constante POSITIONS dans le script. -->
           <div style="font-size:11px; color:#aaa; margin:10px 0 4px;">Positions (tous les moteurs)</div>
@@ -410,17 +416,36 @@
             <button type="button" id="pSeedRoll" title="Tirer une seed au hasard" style="font-size:11px; padding:5px 10px; width:auto; margin:0;">🎲</button>
           </div>
           <div style="font-size:10px; color:#778; margin-top:3px;">Dernière seed utilisée : <b id="pSeedLast">—</b> <button type="button" id="pSeedKeep" style="font-size:10px; padding:3px 8px; width:auto; margin:0 0 0 6px;" title="Fixer cette seed pour retrouver le même rendu">🔒 la garder</button> — avec 2 images par message, la 2ᵉ a la seed + 1. La seed de chaque image est aussi affichée dans la visionneuse (🎲 pour la réutiliser).</div>
-          <div style="font-size:11px; color:#aaa; margin:10px 0 4px;">Style</div>
-          <label style="display:flex; gap:6px; align-items:center; font-size:11px; cursor:pointer;"><input type="checkbox" id="pStyleOn" style="width:auto;"> Style « Casual Photo » (comme le menu de style du site Perchance, toujours appliqué)</label>
-          <div style="font-size:10px; color:#778; margin-top:2px;">Ajouté à l'envoi, séparément du préfixe et du suffixe ci-dessous. Décoché = « No style » (rendu dessin animé).</div>
-          <div style="font-size:11px; color:#aaa; margin:10px 0 4px;">Texte ajouté à ton prompt (facultatif, cocher = inclus)</div>
-          <label style="display:flex; gap:6px; align-items:center; font-size:11px; cursor:pointer;"><input type="checkbox" id="pPrefixOn" style="width:auto;"> Préfixe</label>
-          <textarea id="pPrefix" rows="1" placeholder="Vide par défaut" style="width:100%; font-size:11px;"></textarea>
-          <label style="display:flex; gap:6px; align-items:center; font-size:11px; cursor:pointer; margin-top:4px;"><input type="checkbox" id="pTagsOn" style="width:auto;"> Mots-clés fixes</label>
+          <!-- STYLE PHOTO : le préfixe (au tout début) est ce qui évite le rendu dessin ; le suffixe le renforce.
+               Listes modifiables : constantes PERCHANCE_PREFIXES et PERCHANCE_SUFFIXES dans le script. « Personnalisé » = ton propre texte. -->
+          <div style="font-size:11px; color:#aaa; margin:10px 0 4px;">Style photo (début et fin du prompt)</div>
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <label style="font-size:11px; color:#aaa; min-width:52px;">Préfixe</label>
+            <select id="pPrefixMode" style="font-size:11px; padding:5px 6px; flex:1; min-width:180px;"></select>
+          </div>
+          <textarea id="pPrefix" rows="2" placeholder="Ton préfixe" style="width:100%; font-size:11px; margin-top:3px;"></textarea>
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:6px;">
+            <label style="font-size:11px; color:#aaa; min-width:52px;">Suffixe</label>
+            <select id="pSuffixMode" style="font-size:11px; padding:5px 6px; flex:1; min-width:180px;"></select>
+          </div>
+          <textarea id="pSuffix" rows="3" placeholder="Ton suffixe" style="width:100%; font-size:11px; margin-top:3px;"></textarea>
+          <div id="pStylePreview" style="font-size:10px; color:#778; margin-top:3px; line-height:1.4;"></div>
+          <label style="display:flex; gap:6px; align-items:center; font-size:11px; cursor:pointer; margin-top:6px;"><input type="checkbox" id="pTagsOn" style="width:auto;"> Mots-clés fixes (avant le suffixe)</label>
           <textarea id="pTags" rows="1" style="width:100%; font-size:11px;"></textarea>
-          <label style="display:flex; gap:6px; align-items:center; font-size:11px; cursor:pointer; margin-top:4px;"><input type="checkbox" id="pSuffixOn" style="width:auto;"> Suffixe</label>
-          <textarea id="pSuffix" rows="3" placeholder="Vide par défaut" style="width:100%; font-size:11px;"></textarea>
-          <button type="button" id="pTextReset" style="font-size:10px; padding:4px 8px; width:auto; margin:2px 0 0;">↺ Remettre les textes par défaut</button>
+          <button type="button" id="pTextReset" style="font-size:10px; padding:4px 8px; width:auto; margin:2px 0 0;">↺ Remettre le style par défaut</button>
+          <!-- IMAGE 2 DU LOT : les deux images partent en même temps (pas plus lent) ; la 2e peut utiliser un autre style pour comparer -->
+          <div style="font-size:11px; color:#aaa; margin:10px 0 4px;">Image 2 du lot (comparaison, même seed + 1)</div>
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <select id="pVar2" style="font-size:11px; padding:5px 6px; width:auto;">
+              <option value="same">Même prompt</option>
+              <option value="suffix">Autre suffixe →</option>
+              <option value="prefix">Autre préfixe →</option>
+              <option value="mode">Autre construction (classique ↔ compact)</option>
+            </select>
+            <select id="pVar2Suffix" style="font-size:11px; padding:5px 6px; width:auto;"></select>
+            <select id="pVar2Prefix" style="font-size:11px; padding:5px 6px; width:auto;"></select>
+          </div>
+          <div style="font-size:10px; color:#778; margin-top:2px;">Demande le générateur Perchance v10 et le Worker v4.8 (sinon les deux images reçoivent le même prompt). La légende de chaque image indique A ou B.</div>
           <div style="font-size:11px; color:#aaa; margin:10px 0 4px;">Prompt négatif</div>
           <label style="display:flex; gap:6px; align-items:center; font-size:11px; cursor:pointer;"><input type="checkbox" id="pNegOn" style="width:auto;"> Envoyer un prompt négatif</label>
           <textarea id="pNeg" rows="2" style="width:100%; font-size:11px;"></textarea>
@@ -651,9 +676,24 @@
     <button type="button" id="avatarLife" class="on" title="Vie au repos : clignements, regard, respiration, petits mouvements">Vie</button>
     <button type="button" id="avatarTalk" title="Faire parler l'avatar (test de la voix et des lèvres)">▶ Parler</button>
     <!-- Type d'avatar : « glb » = la femme 3D d'origine (avatar/femme.glb) ; « vrm » = modèle VRM (VRoid…), apparence réglée d'après le persona -->
-    <select id="avatarKind" title="Type d'avatar"><option value="glb">Femme 3D</option><option value="vrm">VRM</option></select>
+    <!-- « petite » = ton modèle Humanoit (.glb « Animation rig » ou « Game-ready ») : choisi avec 📂, gardé dans CE navigateur, jamais mis en ligne -->
+    <select id="avatarKind" title="Type d'avatar"><option value="glb">Femme 3D</option><option value="petite">Mon modèle .glb (Humanoit)</option><option value="vrm">VRM</option></select>
     <button type="button" id="avatarVrmPick" title="Choisir un modèle .vrm (VRoid Studio, VRoid Hub…) — gardé dans ce navigateur" style="display:none;">📂 .vrm</button>
     <input type="file" id="avatarVrmFile" accept=".vrm,model/gltf-binary,application/octet-stream" style="display:none;">
+    <button type="button" id="avatarGlbPick" title="Choisir ton modèle .glb (export Humanoit) — gardé dans ce navigateur, jamais envoyé en ligne" style="display:none;">📂 .glb</button>
+    <input type="file" id="avatarGlbFile" accept=".glb,model/gltf-binary,application/octet-stream" style="display:none;">
+  </div>
+  <!-- [Humanoit] poses du corps entier, partenaire générique, mouvement selon l'étape de la scène, rebond poitrine/fesses -->
+  <div id="avatarBar2">
+    <select id="avatarPoseSel" title="Pose ou position : « Auto » suit la fiche de scène (position, étape)"><option value="">Pose : auto (scène)</option></select>
+    <!-- Partenaire des positions à deux : « Homme » = homme réaliste sans visage (avatar/homme.glb ou 📂♂), « Mannequin » = formes simples, « Caché » = elle seule -->
+    <select id="avatarPartnerSel" title="Partenaire dans les positions à deux (toujours anonyme, sans visage)"><option value="homme">♂ Homme</option><option value="mannequin">♂ Mannequin</option><option value="off">♂ Caché</option></select>
+    <button type="button" id="avatarManPick" title="Choisir le modèle de l'homme (.glb converti, ex. homme.glb) — gardé dans ce navigateur, jamais mis en ligne">📂♂</button>
+    <input type="file" id="avatarManFile" accept=".glb,model/gltf-binary,application/octet-stream" style="display:none;">
+    <!-- Tenue gardée : « Auto » suit la fiche de scène puis le persona (Bas / Collants) -->
+    <select id="avatarLegsSel" title="Vêtements qu'elle garde (jambes)"><option value="auto">Tenue : auto</option><option value="none">Nue</option><option value="collants">Collants</option><option value="ouverts">Collants ouverts</option><option value="bas">Bas</option><option value="resille">Bas résille</option><option value="jarretelles">Porte-jarretelles + bas</option><option value="hautes">Chaussettes hautes</option><option value="chaussettes">Chaussettes</option></select>
+    <label title="Mouvement selon l'étape de la scène (va-et-vient, chevauchée, tremblements…)">Mouv. <input type="range" id="avatarMotion" min="0" max="100" step="5" value="50"></label>
+    <label title="Rebond de la poitrine et des fesses">Rebond <input type="range" id="avatarJiggle" min="0" max="200" step="10" value="100"></label>
   </div>
 </div>
 <div id="personaEditor" class="hidden">
@@ -1284,12 +1324,16 @@ function addMessage(text, cls, ts) {
   return div;
 }
 
+const APPEARANCE_IN_SYSTEM = true;   // PARAMÈTRE : false = ne pas ajouter la description physique au prompt système
 function buildMessages(userText, isInit) {
   const recent = history.slice(-HISTORY_WINDOW);
   const messages = [];
   // Fiche de scène : rappel de continuité ajouté au message système
   const sheet = sceneOn() ? sceneSheetText() : '';
   let sys = systemPrompt || '';
+  // Description physique : l'IA sait à quoi ressemble son personnage (si le prompt système ne la contient pas déjà)
+  const look = (physicalDescription || '').trim();
+  if (APPEARANCE_IN_SYSTEM && look && !sys.includes(look.slice(0, 60))) sys += (sys ? '\n\n' : '') + '[Apparence physique de ton personnage — reste cohérente avec elle quand tu décris ton corps et tes vêtements] ' + look;
   if (sheet) sys += (sys ? '\n\n' : '') + '[Scene continuity — keep consistent unless the story changes it] ' + sheet;
   const lore = loreForCurrent(recent, isInit ? '' : userText);   // lorebook d'une fiche SillyTavern importée
   if (lore) sys += (sys ? '\n\n' : '') + '[Contexte du monde — à utiliser seulement si c\'est pertinent]\n' + lore;
@@ -2085,7 +2129,7 @@ function peCompose(v, addSuffix) {
   const plainSubject = art(core);
   // fin de la description : tenue (vêtements, lingerie, chaussures, accessoires) et bijoux. Habillée, les détails intimes (invisibles) passent après la tenue ;
   // nue ou presque, ils restent avant. L'ancre étant coupée par la fin, ce qui se voit le moins saute en premier.
-  const outfitTxt = peOutfit(v), intimate = pick(['areolas', 'nipples', 'pussy']), bareOutfit = /nude|^topless|^bottomless|only/.test(v['outfit-mode'] || '');
+  const outfitTxt = peOutfit(v), intimate = pick(['areolas', 'nipples', 'pussy', 'pussy-state']), bareOutfit = /nude|^topless|^bottomless|only/.test(v['outfit-mode'] || '');
   const tailTraits = outfitTxt && !bareOutfit ? [outfitTxt, ...pick(['jewelry']), ...intimate] : [...intimate, outfitTxt, ...pick(['jewelry'])];
   const persona = [plainSubject, ...mods, hair, ...pick(faceKeys), ...pick(['skin-tone', 'skin-blemish', 'skin-marks']), ...pick(['waist-shape', 'hips-shape', 'shoulders-neck']), ...pick(['breasts']), ...tailTraits].filter(Boolean);
   const desc = persona.join(', ');
@@ -2458,6 +2502,7 @@ function sceneSheetText() {
 function setSceneSheet(o) {
   localStorage.setItem('sceneSheet:' + (profileName || ''), JSON.stringify(o));
   refreshScenePanel();
+  try { if (typeof avatarScene === 'function') avatarScene(); } catch (e) {}   // [Humanoit] l'avatar prend la position et le rythme de la scène
 }
 function refreshScenePanel() {
   const sh = getSceneSheet();
@@ -3034,6 +3079,16 @@ function lbStep(d) {
 }
 document.getElementById('lbClose').onclick = closeLightbox;
 document.getElementById('lbPrev').onclick = () => lbStep(-1);
+// Glisser du doigt (téléphone) : à gauche = image suivante, à droite = précédente
+(function () {
+  const lb = document.getElementById('lightbox'); let x0 = null, y0 = 0, t0 = 0;
+  lb.addEventListener('touchstart', (e) => { if (e.touches.length !== 1) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); }, { passive: true });
+  lb.addEventListener('touchend', (e) => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3 && Date.now() - t0 < 800 && lbItems.length > 1) lbStep(dx < 0 ? 1 : -1);
+  }, { passive: true });
+})();
 document.getElementById('lbNext').onclick = () => lbStep(1);
 document.getElementById('lightbox').addEventListener('click', (e) => {
   if (e.target.id === 'lightbox') closeLightbox();
@@ -3341,10 +3396,20 @@ async function generatePerchanceViaDaemon(botText) {
   const prompt = buildPerchancePrompt(botText, 1300);
   const variant = perchanceVariant, tm = perchTiming; let tapAt = 0, postedAt = 0;
   const baseSeed = perchanceSeed();   // les images de ce message : baseSeed, baseSeed + 1…
-  console.log('[Perchance permanent] prompt :', prompt, '| envoyé avec style :', perchanceStyled(prompt), '| seed', baseSeed, '| négatif :', perchanceNegative());
   const token = perchanceToken();
   const id = hex24();
   const N = perchanceCount();
+  // Prompt de chaque image du lot. Image 2 : même prompt, ou autre suffixe / préfixe / construction, pour comparer
+  // dans le MÊME lot (les deux images sont générées en parallèle : pas plus lent).
+  const po2 = perchanceOpts(), sentPrompts = [perchanceStyled(prompt)], tags2 = [''];
+  if (N >= 2 && po2.variant2 !== 'same' && !rawPromptOverride) {
+    if (po2.variant2 === 'suffix') { sentPrompts[1] = perchanceStyled(prompt, { suffixMode: po2.variant2Suffix }); tags2[1] = 'B · ' + PERCHANCE_SUFFIXES[po2.variant2Suffix].label.replace(/\s*\(.*$/, ''); }
+    else if (po2.variant2 === 'prefix') { sentPrompts[1] = perchanceStyled(prompt, { prefixMode: po2.variant2Prefix }); tags2[1] = 'B · ' + PERCHANCE_PREFIXES[po2.variant2Prefix].label.replace(/\s*\(.*$/, ''); }
+    else if (po2.variant2 === 'mode') { const other = po2.compactOn ? 'classic' : 'compact'; sentPrompts[1] = perchanceStyled(buildPerchancePrompt(botText, 1300, false, other)); tags2[1] = 'B · ' + (other === 'compact' ? 'compact' : 'classique'); }
+    if (sentPrompts[1]) tags2[0] = 'A';
+  }
+  const sentFor = (i) => sentPrompts[i] || sentPrompts[0];
+  console.log('[Perchance permanent] prompts envoyés :', sentPrompts, '| seed', baseSeed, '| négatif :', perchanceNegative());
   const ids = Array.from({ length: N }, (_, i) => id + String.fromCharCode(97 + i)); // …a, …b
   const headers = { 'Content-Type': 'application/json', 'X-App-Secret': password };
   const sleep = (ms) => new Promise(r => setTimeout(r, ms));
@@ -3353,7 +3418,7 @@ async function generatePerchanceViaDaemon(botText) {
     const res = await fetch(WORKER_BASE + 'perchance-job', {
       method: 'POST', headers,
       body: JSON.stringify({
-        token, id, prompt: perchanceStyled(prompt), count: N, seed: baseSeed,
+        token, id, prompt: sentPrompts[0], prompts: sentPrompts.length > 1 ? Array.from({ length: N }, (_, i) => sentFor(i)) : undefined, count: N, seed: baseSeed,
         resolution: imageSize().w + 'x' + imageSize().h, guidanceScale: perchanceOpts().guidance, replace: true, // le dernier message prime
         negativePrompt: perchanceNegative()
       })
@@ -3399,13 +3464,13 @@ async function generatePerchanceViaDaemon(botText) {
             console.log('[Perchance permanent] image ' + (i + 1) + ' reçue :', d.url);
             const now = performance.now(), gen = (now - Math.max(postedAt, tapAt || 0)) / 1000, total = tm ? (now - tm.t0) / 1000 : null;
             if (i === 0 || got.size === 1) pushPerchanceTiming({ scene: tm ? +tm.scene.toFixed(1) : null, trans: tm ? +tm.trans.toFixed(1) : null, gen: +gen.toFixed(1), total: total == null ? null : +total.toFixed(1), mode: variant || (compactPrompts.has(prompt) ? 'compact' : 'classique') });
-            const src = 'Perchance #' + (i + 1) + (variant ? ' · ' + variant : '') + ' · ' + Math.round(gen) + ' s';
+            const src = 'Perchance #' + (i + 1) + (tags2[i] ? ' · ' + tags2[i] : '') + ' · ' + Math.round(gen) + ' s';
             // Livraison rapide (générateur v9 + Worker v4.7) : l'image arrive elle-même (data:), sans attendre son hébergement.
             // Elle est rangée tout de suite dans la galerie ; le lien public (⭐ référence) est ajouté quand l'hébergement arrive (id + « h »).
             const fast = /^data:image\//.test(d.url), inCompare = compareSession && compareSession.accepts(src);
-            showGeneratedImage({ url: d.url, source: src, prompt, epoch, profile, seed: baseSeed + i, noArchive: fast && !inCompare });
+            showGeneratedImage({ url: d.url, source: src, prompt: sentFor(i), epoch, profile, seed: baseSeed + i, noArchive: fast && !inCompare });
             if (fast && !inCompare) (async () => {
-              const gid = await archiveImage({ url: d.url, source: src, prompt, profile, seed: baseSeed + i });
+              const gid = await archiveImage({ url: d.url, source: src, prompt: sentFor(i), profile, seed: baseSeed + i });
               for (let k = 0; k < 3 && gid != null; k++) {                  // l'hébergement suit en général de quelques secondes
                 try {
                   const rh = await fetch(WORKER_BASE + 'relay-get?id=' + ids[i] + 'h&token=' + token + '&wait=20', { headers });
@@ -3458,7 +3523,16 @@ const SHOT_PHRASES = {
   side:     'side profile shot',
   behind:   'shot from behind, rear view'
 };
-function shotPhrase() { return SHOT_PHRASES[localStorage.getItem('shotPreset') || ''] || ''; }
+// « Par derrière » avec un homme dans la scène : la caméra est derrière LUI, pour voir les deux personnages en action
+// (formulation de tes prompts réussis : « Viewed from behind the man … with his back to the camera »). PARAMÈTRE MODIFIABLE.
+const SHOT_BEHIND_MAN = 'viewed from behind the man, his back to the camera, both of them visible in action';
+const FACE_SHOTS = ['closeup', 'portrait'];           // cadrages centrés sur le visage
+function sceneHasMan(t) { return /\b(he|him|his|man|men)\b/i.test(String(t || '')); }
+function shotPhrase(actionText) {
+  const k = localStorage.getItem('shotPreset') || '';
+  if (k === 'behind' && sceneHasMan(actionText)) return SHOT_BEHIND_MAN;
+  return SHOT_PHRASES[k] || '';
+}
 // Retire du résumé de scène les cadrages que le modèle y a glissés (« Low angle shot »…) pour
 // qu'ils ne contredisent pas le préréglage choisi.
 function stripFraming(a) {
@@ -3520,7 +3594,7 @@ async function generateNSFWImage(botText, popup) {
   function addImageMessage(url) {
     const total = tm ? (performance.now() - tm.t0) / 1000 : null;
     if (tm) pushPerchanceTiming({ scene: +tm.scene.toFixed(1), trans: +tm.trans.toFixed(1), gen: +(total - tm.scene - tm.trans).toFixed(1), total: +total.toFixed(1), mode: variant || (compactPrompts.has(prompt) ? 'compact' : 'classique') });
-    showGeneratedImage({ url, source: 'Perchance' + (variant ? ' · ' + variant : ''), prompt, epoch, profile, seed: popupSeed });
+    showGeneratedImage({ url, source: 'Perchance', prompt: perchanceStyled(prompt), epoch, profile, seed: popupSeed });
   }
 
   // L'URL peut arriver sous plusieurs noms selon la version de l'API Perchance
@@ -3753,6 +3827,9 @@ Style rules:
 - Name the contact: penis in her pussy, fingers rubbing her clitoris, fist in her anus, ejaculating onto her face — not vague "touching herself" or only "thrusting into her".
 - If arms are held, wrists gripped, leg raised, back arched — say so when the messages show it.
 - No hair color, ethnicity, body type, breast size (character lock has that).
+- The man stays generic: never describe his clothes, hair, face or body beyond "a man". Clothing words always belong to the woman.
+- More than two people: first say where each person is, naming each by ONE visible trait (the redhead, the blonde, the man), then the acts, one person at a time.
+- Futanari or trans woman: write "a woman with breasts and an erect penis" and say exactly whose penis goes where.
 - No dialogue, names, quotes, dashes.`;
 
 // Exemples de positions dans le résumé de scène : désactivables (le modèle les recopie parfois au lieu de suivre le message)
@@ -3924,8 +4001,27 @@ const PERCHANCE_TAGS = ' detailed anatomy, cinematic lighting';
 // et jamais mélangée au préfixe / suffixe ci-dessous (qui sont des ajouts facultatifs, vides par défaut).
 const CASUAL_PHOTO_PREFIX = 'A casual real-life photograph, ';
 const CASUAL_PHOTO_SUFFIX = ". (((actual, actual photo))) 2020s Western-style porn film screencap. Kodak 400 film, natural colors, raw unedited aesthetic, shallow depth of field, skin pores visible, no retouching, muted color grading, 8K resolution, documentary realism, HDR, professional lighting, taken with Canon EOS R1, DSLR, 50mm lens. It's a casual photo. Overall it's an actual real-life photograph";
-const PERCHANCE_PREFIX = '';   // texte facultatif ajouté AVANT le prompt (en plus du style)
-const PERCHANCE_SUFFIX = '';   // texte facultatif ajouté APRÈS le prompt (en plus du style)
+// ===== STYLE PHOTO : listes de préfixes et de suffixes (PARAMÈTRES MODIFIABLES) =====
+// Tes prompts réussis commencent tous par la phrase « casual photo » répétée : placée AU DÉBUT, elle est lue en premier par le
+// modèle et c'est elle qui évite le rendu dessin. Ajoute tes propres variantes : { label: 'nom affiché', text: 'texte envoyé' }.
+const PERCHANCE_PREFIXES = {
+  casual2: { label: 'Casual photo ×2 (recommandé)', text: 'A casual real-life photograph. A casual photo of A casual real-life photograph. A casual photo of' },
+  casual1: { label: 'Casual photo ×1', text: 'A casual real-life photograph. A casual photo of' },
+  casual3: { label: 'Casual photo ×3 (anti-dessin renforcé)', text: 'A casual real-life photograph. A casual photo of A casual real-life photograph. A casual photo of A casual real-life photograph. A casual photo of' },
+  flash: { label: 'Photo au smartphone avec flash', text: 'A casual real-life photograph. A casual photo of this is an amateur candid photo taken from smartphone with flash.' },
+  none: { label: 'Aucun', text: '' },
+  custom: { label: 'Personnalisé…', text: null },
+};
+const PERCHANCE_SUFFIXES = {
+  film: { label: 'Film amateur + casual (recommandé)', text: "Actual photo, 2020s amateur porn film screencap, Kodak 400 film, natural colors, raw unedited, visible skin pores, shallow depth of field. It's a casual photo. Overall it's an actual real-life photograph." },
+  casual: { label: 'Casual seul (court)', text: "It's a casual photo. Overall it's an actual real-life photograph." },
+  long: { label: 'Long « Canon EOS R1 » (tes anciens prompts)', text: "(((actual, actual photo))) 2020s Western-style porn film screencap. Kodak 400 film, natural colors, raw unedited aesthetic, shallow depth of field, skin pores visible, no retouching, muted color grading, 8K resolution, documentary realism, HDR, professional lighting, taken with Canon EOS R1, DSLR, 50mm lens. It's a casual photo. Overall it's an actual real-life photograph." },
+  raw: { label: 'Peau brute (réalisme, flash)', text: "Authentic features, raw skin texture, sharp focus, photorealistic. It's a casual photo. Overall it's an actual real-life photograph." },
+  none: { label: 'Aucun', text: '' },
+  custom: { label: 'Personnalisé…', text: null },
+};
+function perchancePrefixText(mode) { const o = perchanceOpts(), m = mode || o.prefixMode; return (m === 'custom' ? (o.prefix || '') : PERCHANCE_PREFIXES[m].text).trim(); }
+function perchanceSuffixText(mode) { const o = perchanceOpts(), m = mode || o.suffixMode; return (m === 'custom' ? (o.suffix || '') : PERCHANCE_SUFFIXES[m].text).trim(); }
 
 // Découpe un texte en expressions courtes, retire la ponctuation parasite (« exertion., futanari »)
 // et les doublons. L'ordre est conservé : la première expression est la plus importante.
@@ -4087,8 +4183,11 @@ function compactSuffix(sfx) {
 // POSITION n'arrive qu'après ~220 jetons de visage et de coiffure : elle risque d'être coupée ou noyée. Ici, l'ordre de priorité est :
 // style court > sujet > position / action > traits clés (cheveux, yeux, peau, silhouette, poitrine) > tenue > lieu > autres détails.
 // PARAMÈTRES MODIFIABLES :
-const COMPACT_LEAD = 'Casual real-life photograph';   // ouverture : garde le rendu « photo » (sans elle : risque de rendu dessin)
-const COMPACT_TAIL = 'actual photo, 2020s amateur porn film screencap, Kodak 400 film, natural colors, raw unedited, visible skin pores, shallow depth of field';   // style final (coupé par la fin si la place manque)
+// Le style (préfixe / suffixe) vient UNIQUEMENT des deux listes des réglages : rien n'est ajouté en dur ici.
+// Phrase ajoutée quand un homme est dans la scène : il reste neutre, toute l'attention va à elle (vide = rien ajouté). PARAMÈTRE MODIFIABLE.
+const MAN_NOTE = 'the man is generic and anonymous, all the attention is on her';
+const PIERCINGS_FACE_ONLY = true;   // piercings du visage seulement en gros plan / portrait (en plan large ils deviennent du métal au hasard)
+const COMPACT_PERSONA_SHARE = 0.25;  // part réservée aux traits du personnage (cheveux, yeux, peau, silhouette, poitrine)
 const COMPACT_ACTION_SHARE = 0.55;   // part maximale du budget pour la position / l'action (0.4 = plus de persona, 0.7 = plus de scène)
 const CHARS_PER_TOKEN = 3.6;         // ≈ caractères par jeton T5 (mesuré à 3,66 sur ces prompts anglais)
 const estTokens = (t) => Math.ceil(String(t || '').length / CHARS_PER_TOKEN);
@@ -4100,53 +4199,53 @@ const estTokens = (t) => Math.ceil(String(t || '').length / CHARS_PER_TOKEN);
 // PARAMÈTRES MODIFIABLES : ajoute, retire ou réécris des entrées. L'ordre compte : la première qui correspond gagne
 // (les plus précises avant les plus générales, ex. « cowgirl inversée » avant « cowgirl »).
 const POSITIONS = [
-  { id: 'blowjob_kneel', fr: 'à genoux, fellation', re: /blowjob|sucking (his )?(penis|cock)|deepthroat|penis (deep )?in her mouth|fellation|\bsuce/i,
+  { id: 'blowjob_kneel', en: 'Blowjob', fr: 'à genoux, fellation', re: /blowjob|sucking (his )?(penis|cock)|deepthroat|penis (deep )?in her mouth|fellation|\bsuce/i,
     desc: 'she kneels on the floor in front of the standing man, her face at the height of his hips, her lips around his penis, looking up at him', shot: 'POV shot from above, close-up on her face', orient: 'portrait' },
-  { id: 'facial', fr: 'éjaculation sur le visage', re: /cum on (her )?face|ejaculat\w* (onto|on) her face|\bfacial\b/i,
+  { id: 'facial', en: 'Facial', fr: 'éjaculation sur le visage', re: /cum on (her )?face|ejaculat\w* (onto|on) her face|\bfacial\b/i,
     desc: 'close-up of her face tilted up, eyes looking at the camera, semen on her cheeks and lips', shot: 'close-up on her face', orient: 'portrait' },
-  { id: 'sixtynine', fr: 'en 69', re: /\b69\b|sixty-?nine|soixante-neuf/i,
+  { id: 'sixtynine', en: '69 position', fr: 'en 69', re: /\b69\b|sixty-?nine|soixante-neuf/i,
     desc: "he lies on his back, she lies on top of him in the opposite direction, her face at his hips and her hips over his face, both mouths on each other's genitals", shot: 'side view, both full bodies visible', orient: 'landscape' },
-  { id: 'facesit', fr: 'assise sur son visage', re: /face-?sitting|sits? on his face|assise sur son visage/i,
+  { id: 'facesit', en: 'Face-sitting', fr: 'assise sur son visage', re: /face-?sitting|sits? on his face|assise sur son visage/i,
     desc: 'he lies on his back, she kneels astride his head facing his feet, her pussy lowered onto his mouth, her hands on his chest', shot: 'low angle shot from his chest', orient: 'portrait' },
-  { id: 'cunnilingus', fr: 'cunnilingus', re: /cunnilingus|mouth on her pussy|licking her pussy|lèche sa chatte/i,
+  { id: 'cunnilingus', en: 'Cunnilingus', fr: 'cunnilingus', re: /cunnilingus|mouth on her pussy|licking her pussy|lèche sa chatte/i,
     desc: 'she lies on her back with her thighs spread wide, his head between her thighs, his mouth on her pussy, her hands in his hair', shot: 'POV shot from between her thighs', orient: 'landscape' },
-  { id: 'reverse_cowgirl', fr: 'cowgirl inversée', re: /reverse cowgirl|facing away from him|cowgirl invers/i,
+  { id: 'reverse_cowgirl', en: 'Reverse cowgirl', fr: 'cowgirl inversée', re: /reverse cowgirl|facing away from him|cowgirl invers/i,
     desc: 'he lies on his back, she sits astride his hips facing away from him toward his feet, her back and ass toward his face, his penis inside her from below', shot: 'shot from behind, low angle', orient: 'portrait' },
-  { id: 'cowgirl', fr: 'elle sur lui (cowgirl)', re: /cowgirl|straddl\w*|riding him|on top of him|elle sur lui|chevauche/i,
+  { id: 'cowgirl', en: 'Cowgirl', fr: 'elle sur lui (cowgirl)', re: /cowgirl|straddl\w*|riding him|on top of him|elle sur lui|chevauche/i,
     desc: 'he lies on his back, she sits upright astride his hips facing him, knees on the bed on each side of him, his penis inside her from below, her hands on his chest', shot: 'POV shot from below, low angle', orient: 'portrait' },
-  { id: 'prone_bone', fr: 'à plat ventre (prone bone)', re: /prone bone|flat on her (stomach|belly)|lying face down|à plat ventre/i,
+  { id: 'prone_bone', en: 'Prone bone', fr: 'à plat ventre (prone bone)', re: /prone bone|flat on her (stomach|belly)|lying face down|à plat ventre/i,
     desc: 'she lies flat on her stomach on the bed, legs together, he lies on top of her back, his penis entering her from behind between her buttocks', shot: 'side view, both full bodies visible', orient: 'landscape' },
-  { id: 'standing_doggy', fr: 'levrette debout', re: /standing doggy|bent over|penchée|levrette debout/i,
+  { id: 'standing_doggy', en: 'Standing doggy style', fr: 'levrette debout', re: /standing doggy|bent over|penchée|levrette debout/i,
     desc: 'she stands bent forward at the waist with her hands on the furniture, back arched, he stands behind her holding her hips, his penis entering her from behind', shot: 'side view, both full bodies visible', orient: 'landscape' },
-  { id: 'doggy', fr: 'levrette (à quatre pattes)', re: /doggy|all fours|from behind|hands and knees|levrette|quatre pattes/i,
+  { id: 'doggy', en: 'Doggy style', fr: 'levrette (à quatre pattes)', re: /doggy|all fours|from behind|hands and knees|levrette|quatre pattes/i,
     desc: 'she is on her hands and knees on the bed, back arched, ass raised, he kneels upright behind her holding her hips, his penis entering her from behind', shot: 'side view, both full bodies visible', orient: 'landscape' },
-  { id: 'mating_press', fr: 'jambes contre la poitrine (mating press)', re: /mating press|knees (pressed )?to (her )?chest|jambes relevées contre sa poitrine/i,
+  { id: 'mating_press', en: 'Mating press', fr: 'jambes contre la poitrine (mating press)', re: /mating press|knees (pressed )?to (her )?chest|jambes relevées contre sa poitrine/i,
     desc: 'she lies on her back with her knees pressed to her chest, he leans over her with his weight on his arms, his hips pressed down between her thighs, his penis deep inside her', shot: 'side view, both full bodies visible', orient: 'landscape' },
-  { id: 'legs_shoulders', fr: 'jambes sur ses épaules', re: /legs (up )?(on|over) his shoulders|ankles on his shoulders|jambes sur ses épaules/i,
+  { id: 'legs_shoulders', en: 'Legs on his shoulders', fr: 'jambes sur ses épaules', re: /legs (up )?(on|over) his shoulders|ankles on his shoulders|jambes sur ses épaules/i,
     desc: 'she lies on her back at the edge of the bed, her legs raised straight up resting on his shoulders, he kneels upright between her thighs, his penis inside her', shot: 'side view, both full bodies visible', orient: 'landscape' },
-  { id: 'edge_bed', fr: 'au bord du lit, lui debout', re: /edge of the bed|bord du lit/i,
+  { id: 'edge_bed', en: 'Edge of the bed', fr: 'au bord du lit, lui debout', re: /edge of the bed|bord du lit/i,
     desc: 'she lies on her back with her hips at the edge of the bed, legs spread, he stands on the floor between her thighs holding her legs, his penis inside her', shot: 'side view, both full bodies visible', orient: 'landscape' },
-  { id: 'missionary', fr: 'missionnaire', re: /missionary|on her back|lying on (her )?back|missionnaire|sur le dos/i,
+  { id: 'missionary', en: 'Missionary', fr: 'missionnaire', re: /missionary|on her back|lying on (her )?back|missionnaire|sur le dos/i,
     desc: 'she lies on her back on the bed, legs spread and wrapped around his waist, he lies on top of her between her thighs, face to face, his penis inside her', shot: 'high angle shot from above, both full bodies visible', orient: 'landscape' },
-  { id: 'spooning', fr: 'sur le côté (cuillère)', re: /spoon\w*|on (her|their) side|cuillère|sur le côté/i,
+  { id: 'spooning', en: 'Spooning', fr: 'sur le côté (cuillère)', re: /spoon\w*|on (her|their) side|cuillère|sur le côté/i,
     desc: 'both lie on their sides on the bed, he lies behind her pressed against her back, her upper leg raised, his penis entering her from behind', shot: 'side view, both full bodies visible', orient: 'landscape' },
-  { id: 'standing_carry', fr: 'portée debout', re: /carr(y|ies|ied) her|lifted her|portée/i,
+  { id: 'standing_carry', en: 'Standing carry', fr: 'portée debout', re: /carr(y|ies|ied) her|lifted her|portée/i,
     desc: 'he stands holding her up by her thighs, she wraps her legs around his waist and her arms around his neck, his penis inside her', shot: 'full body side view', orient: 'portrait' },
-  { id: 'against_wall', fr: 'debout contre le mur', re: /against (the|a) wall|contre le mur/i,
+  { id: 'against_wall', en: 'Against the wall', fr: 'debout contre le mur', re: /against (the|a) wall|contre le mur/i,
     desc: 'she stands with her back against the wall, one leg lifted and held at his hip, he stands pressed against her facing her, his penis inside her', shot: 'full body side view', orient: 'portrait' },
-  { id: 'ballerina', fr: 'ballerine (une jambe levée)', re: /ballerina|one leg raised high|standing splits|ballerine/i,
+  { id: 'ballerina', en: 'Ballerina position', fr: 'ballerine (une jambe levée)', re: /ballerina|one leg raised high|standing splits|ballerine/i,
     desc: 'she stands on one leg, her other leg raised high and resting on his shoulder, he stands facing her holding her raised leg, his penis inside her', shot: 'full body side view', orient: 'portrait' },
-  { id: 'lap_face', fr: 'assise sur lui, face à face', re: /on his lap|sitting on (him|his lap) facing|assise sur lui/i,
+  { id: 'lap_face', en: 'Lap sitting face to face', fr: 'assise sur lui, face à face', re: /on his lap|sitting on (him|his lap) facing|assise sur lui/i,
     desc: 'he sits on the edge of the bed, she sits on his lap facing him with her legs around him, chests pressed together, his penis inside her', shot: 'side view, medium shot', orient: 'portrait' },
-  { id: 'titjob', fr: 'entre ses seins', re: /titjob|titfuck|between her breasts|entre ses seins/i,
+  { id: 'titjob', en: 'Titjob', fr: 'entre ses seins', re: /titjob|titfuck|between her breasts|entre ses seins/i,
     desc: 'she kneels in front of him pressing her breasts together around his penis with her hands, looking up at him', shot: 'POV shot from above', orient: 'portrait' },
-  { id: 'handjob', fr: 'avec la main', re: /handjob|stroking his penis|branle/i,
+  { id: 'handjob', en: 'Handjob', fr: 'avec la main', re: /handjob|stroking his penis|branle/i,
     desc: 'she sits beside him, her hand wrapped around his erect penis, stroking it, looking at his face', shot: 'medium shot', orient: 'portrait' },
-  { id: 'solo', fr: 'seule, elle se caresse', re: /masturbat\w*|fingers rubbing|touching herself|se caresse|se touche/i,
+  { id: 'solo', en: 'Solo masturbation', fr: 'seule, elle se caresse', re: /masturbat\w*|fingers rubbing|touching herself|se caresse|se touche/i,
     desc: 'she lies alone on her back on the bed, thighs spread, one hand between her legs rubbing her clitoris, the other on her breast', shot: 'front view, full body', orient: 'portrait' },
-  { id: 'kneeling', fr: 'à genoux devant lui', re: /kneel\w*|on her knees|à genoux/i,
+  { id: 'kneeling', en: 'Kneeling', fr: 'à genoux devant lui', re: /kneel\w*|on her knees|à genoux/i,
     desc: 'she kneels on the floor in front of him, looking up at him', shot: 'medium shot from slightly above', orient: 'portrait' },
-  { id: 'standing', fr: 'debout', re: /\bstanding\b|debout/i,
+  { id: 'standing', en: 'Standing', fr: 'debout', re: /\bstanding\b|debout/i,
     desc: '', shot: 'full body shot', orient: 'portrait' },
 ];
 // Réglages des positions (cases dans « ⚙️ Prompt, seed et négatif ») — par défaut tout est activé
@@ -4160,12 +4259,19 @@ function savePosOpts(patch) { localStorage.setItem('posOpts', JSON.stringify({ .
 function positionFor(text) { const t = String(text || ''); for (const p of POSITIONS) if (p.re.test(t)) return p; return null; }
 function autoShotFor(text) { if (!posOpts().autoShot) return null; const p = positionFor(text); return p ? { shot: p.shot, orient: p.orient } : null; }
 // Description géométrique de la position du message (ou de la fiche) ; les expressions du résumé qui la répètent sont retirées
+// Forme « Nom: géométrie » (tes prompts réussis : « Reverse cowgirl: she straddling him facing away, … »).
+// Gros plan sur le visage : seulement le nom de la position (la géométrie du corps entier ferait reculer la caméra).
 function withPositionDetail(actionList, actionText, sh) {
   const po = posOpts();
   const p = positionFor(actionText) || (po.sheet && sh && sh.position ? positionFor(sh.position) : null);
   if (p) posHistPush(p.id);
   if (!po.detail || !p || !p.desc) return actionList;
-  return dedupePhrases([...toPhrases(p.desc), ...actionList.filter((x) => phraseOverlap(x, p.desc) < 0.75)]);
+  const label = p.en ? p.en + ': ' : '';
+  if (FACE_SHOTS.includes(localStorage.getItem('shotPreset') || '')) {
+    return actionList.length ? [label + actionList[0], ...actionList.slice(1)] : actionList;
+  }
+  const d = toPhrases(p.desc);
+  return dedupePhrases([label + d[0], ...d.slice(1), ...actionList.filter((x) => phraseOverlap(x, p.desc) < 0.75)]);
 }
 // Historique des positions (par profil) : les suggestions évitent les dernières utilisées → plus de diversité
 function posHistPush(id) {
@@ -4184,7 +4290,7 @@ function buildCompactPerchancePrompt(botText) {
   const po = perchanceOpts(), budget = po.budget > 0 ? po.budget : 2000;
   const sh = sceneOn() ? getSceneSheet() : {};
   let action = extractAction(botText);
-  const preset = shotPhrase(), auto = preset ? null : autoShotFor(action + ', ' + (sh.position || ''));
+  const preset = shotPhrase(action), auto = preset ? null : autoShotFor(action + ', ' + (sh.position || ''));
   autoOrient = auto ? auto.orient : '';
   const shot = preset || (auto ? auto.shot : '');
   if (shot) action = stripFraming(action);
@@ -4193,23 +4299,29 @@ function buildCompactPerchancePrompt(botText) {
   // traits clés (gardés en priorité) : couleur / longueur des cheveux, couleur des yeux, peau, silhouette, poitrine, hanches
   const KEY = /\b(hair|skin|build|figure|physique|body|breasts|waist|hips|ass|tall|petite|curvy|slender|chubby|thick|plus-size|athletic|freckles)\b|\b(brown|blue|green|hazel|gr[ae]y|amber|black) eyes\b/i;
   let hairN = 0;
-  const isKey = (x) => KEY.test(x) && !(/\bhair\b/i.test(x) && ++hairN > 2) && !/makeup|lashes|eyelashes|piercing|tattoo/i.test(x);
+  const isKey = (x) => KEY.test(x) && !(/\bhair\b/i.test(x) && ++hairN > 3) && !/makeup|lashes|eyelashes|piercing|tattoo/i.test(x);
   const key = [], other = [];
   subj.slice(1).forEach((x) => (isKey(x) ? key : other).push(x));
   const outfit = dedupePhrases(toPhrases(outfitForPrompt(sh)));
   const loc = sceneLocationPhrases(sh, action);
-  const prefix = po.prefixOn && po.prefix ? po.prefix.trim() : '', suffix = po.suffixOn && po.suffix ? po.suffix.trim() : '';
-  // sélection par priorité, dans la limite du budget (chaque expression est gardée entière ou laissée de côté)
-  let used = estTokens([COMPACT_LEAD, prefix, suffix, core].join(' ')) + 6;
+  const faceShot = FACE_SHOTS.includes(localStorage.getItem('shotPreset') || '');
+  const details = other.filter((x) => !(PIERCINGS_FACE_ONLY && !faceShot && /pierc/i.test(x)));
+  const man = MAN_NOTE && sceneHasMan(action) ? MAN_NOTE : '';
+  const tags = po.tagsOn ? (po.tags ?? PERCHANCE_TAGS).replace(/^[\s,]+|[\s,]+$/g, '') : '';
+  // sélection par priorité, dans la limite du budget ; le préfixe et le suffixe choisis comptent dans le budget
+  let used = estTokens([perchancePrefixText(), perchanceSuffixText(), core, shot, man, tags].join(' ')) + 8;
   const take = (list, cap) => { const out = []; for (const x of list) { const c = estTokens(x) + 1; if (used + c > budget || (cap && c + out.reduce((a, y) => a + estTokens(y) + 1, 0) > cap)) continue; out.push(x); used += c; } return out; };
+  // le personnage d'abord (une part réservée : sinon l'action prend toute la place et le persona disparaît), puis sa tenue, puis l'action
+  const K = take(key, Math.floor(budget * COMPACT_PERSONA_SHARE)), O = take(outfit, Math.floor(budget * 0.12));
   const A = take(actionL, Math.floor(budget * COMPACT_ACTION_SHARE));
-  const S = shot ? take([shot]) : [];
-  const T1 = take(toPhrases(COMPACT_TAIL).slice(0, 3));        // le début du style photo est prioritaire
-  const K = take(key), O = take(outfit), L = take(loc), D = take(other), T2 = take(toPhrases(COMPACT_TAIL).slice(3));
+  const K2 = take(key.filter((x) => !K.includes(x)));            // reste de la place : traits restants
+  const L = take(loc), D = take(details);
+  K.push(...K2);
   const sent = (list) => (list.length ? capFirst(list.join(', ')) + '.' : '');
+  // ordre : cadrage. ELLE (sujet, traits, puis « she wears … » : la tenue reste attachée à elle, pas à l'homme). Action. Homme neutre. Lieu. Détails.
+  const wears = O.length ? (/nude|naked/i.test(O.join(' ')) ? O.join(', ') : 'she wears ' + O.join(', ')) : '';
   const out = [
-    prefix, COMPACT_LEAD + (S.length ? ', ' + S.join(', ') : '') + '.',
-    sent([core, ...K]), sent(A), sent(O), sent(L), sent(D), sent([...T1, ...T2]), suffix,
+    shot ? capFirst(shot) + '.' : '', sent([core, ...K, wears].filter(Boolean)), sent(A), man ? capFirst(man) + '.' : '', sent(L), sent(D), tags ? capFirst(tags) + '.' : '',
   ].filter(Boolean).join(' ').replace(/\s{2,}/g, ' ').replace(/\.\./g, '.').trim();
   console.log('[Perchance compact] ≈' + estTokens(out) + ' jetons / budget ' + budget + (auto ? ' | cadrage auto : ' + auto.shot + ' (' + auto.orient + ')' : ''));
   return out;
@@ -4247,29 +4359,23 @@ function perchanceCutTest() {
   showMediaToast('🧪 Test envoyé (≈' + estTokens(test) + ' jetons) : le résultat arrive dans la conversation. Canard jaune + mur vert visibles = pas de coupure.');
 }
 
-function buildPerchancePrompt(botText, maxLen, compact) {
-  if (rawPromptOverride) { perchanceVariant = ''; return rawPromptOverride; }
-  const po0 = perchanceOpts();
-  let useCompact = po0.compactOn;
-  if (po0.abTest) {                                     // A/B : alternance message par message (A = classique, B = compact)
-    const n = (parseInt(localStorage.getItem('perchanceAbN') || '0', 10) || 0) + 1;
-    localStorage.setItem('perchanceAbN', String(n));
-    useCompact = n % 2 === 0;
-    perchanceVariant = useCompact ? 'B compact' : 'A classique';
-  } else perchanceVariant = '';
+// mode : 'compact' / 'classic' pour forcer une construction (2e image du lot) ; sinon celle des réglages
+function buildPerchancePrompt(botText, maxLen, compact, mode) {
+  perchanceVariant = '';
+  if (rawPromptOverride) return rawPromptOverride;
+  const useCompact = mode ? mode === 'compact' : perchanceOpts().compactOn;
   if (useCompact) { const p = buildCompactPerchancePrompt(botText); compactPrompts.add(p); return p; }
-  const shot = shotPhrase();
+  const rawAction = extractAction(botText), shot = shotPhrase(rawAction);
   // action d'abord, décor ensuite ; aucune expression n'est coupée en son milieu
-  const actionText = shot ? stripFraming(extractAction(botText)) : extractAction(botText);
+  const actionText = shot ? stripFraming(rawAction) : rawAction;
   const sh = sceneOn() ? getSceneSheet() : {};
   const actionAll = withPositionDetail(dedupePhrases([...prioritizePhrases(dedupePhrases(toPhrases(actionText))), ...scenePositionPhrases(sh, actionText), ...sceneLocationPhrases(sh, actionText)]), actionText, sh);
-  const outfitPart = fitPhrases(dedupePhrases(toPhrases(outfitForPrompt(sh))), 320).join(', ');   // tenue : toujours présente
+  const outfit0 = fitPhrases(dedupePhrases(toPhrases(outfitForPrompt(sh))), 320).join(', ');   // tenue : toujours présente, attachée à elle
+  const outfitPart = outfit0 && !/nude|naked/i.test(outfit0) ? 'she wears ' + outfit0 : outfit0;
+  if (MAN_NOTE && sceneHasMan(actionText)) actionAll.push(MAN_NOTE);
   const po = perchanceOpts();
   const tags = po.tagsOn ? (po.tags ?? PERCHANCE_TAGS) : '';
-  let prefix = po.prefixOn ? (po.prefix ?? PERCHANCE_PREFIX) : '';
-  if (prefix && !/\s$/.test(prefix)) prefix += ' ';
-  const suffixFull = po.suffixOn ? (po.suffix ?? PERCHANCE_SUFFIX) : '';
-  const suffix = compact ? compactSuffix(suffixFull) : suffixFull;
+  const prefix = perchancePrefixText() ? perchancePrefixText() + ' ' : '', suffix = perchanceSuffixText();   // comptés dans la longueur ; ajoutés à l'envoi
   const budget = Math.max((maxLen || 1300) - prefix.length - suffix.length - tags.length - 2 - (shot ? shot.length + 2 : 0) - (outfitPart ? outfitPart.length + 2 : 0), 0);
   // Avec une ancre visuelle, c'est elle qu'on garde entière (elle fait le visage) ; sinon la
   // description reçoit au moins 30 % de la place (avant : l'action pouvait tout prendre, et la
@@ -4285,15 +4391,45 @@ function buildPerchancePrompt(botText, maxLen, compact) {
     descPart = fitText(d0, Math.max(budget - actionPart.length - 2, 0));
   }
   const middle = [shot, descPart, outfitPart, actionPart, tags.replace(/^[\s,]+|[\s,]+$/g, '')].filter(Boolean).join(', ');
-  return (prefix + middle + suffix).replace(/ {2,}/g, ' ').trim();
+  return middle.replace(/ {2,}/g, ' ').trim();
 }
 
-// Style « Casual Photo » appliqué à l'ENVOI (comme le menu de style du site Perchance). Le prompt gardé
-// dans la galerie reste sans style : coller ce prompt sur le site avec ce style donne la même image.
-function perchanceStyled(prompt) {
-  if (compactPrompts.has(prompt)) return prompt;        // le prompt compact contient déjà son style court
-  if (!perchanceOpts().styleOn) return prompt;
-  return (CASUAL_PHOTO_PREFIX + prompt + CASUAL_PHOTO_SUFFIX).replace(/ {2,}/g, ' ').trim();
+// Prompt réellement envoyé : préfixe choisi + corps (nettoyé) + suffixe choisi. Plus rien n'est ajouté « en dur » :
+// « Aucun » dans les deux listes = le corps seul. o = { prefixMode, suffixMode } pour la 2e image du lot.
+// Le prompt gardé dans la galerie est ce texte complet : sur le site Perchance, colle-le avec le style « No style ».
+function perchanceStyled(prompt, o = {}) {
+  const pre = perchancePrefixText(o.prefixMode), suf = perchanceSuffixText(o.suffixMode);
+  const body = rawPromptOverride === prompt ? prompt : refineForPhoto(prompt);
+  return [pre, body.replace(/[\s.,]+$/, '') + '.', suf].filter(Boolean).join(' ').replace(/ {2,}/g, ' ').replace(/\.\.+/g, '.').trim();
+}
+// ===== Nettoyage du corps du prompt (PARAMÈTRES MODIFIABLES) =====
+// Mots « beauté / rendu 3D » : dans tes prompts ratés (rendu dessin), on trouvait « light natural sheen on the skin »,
+// « glossy lips », « well-defined eyebrows », « hyper round »… Ils poussent le modèle vers un rendu lisse de jeu vidéo.
+const RENDER_WORDS = [
+  [/,?\s*(?:a )?(?:light |subtle |soft )?(?:natural )?sheen on (?:the |her )?skin/gi, ''],
+  [/\b(?:glossy|flawless|well-defined|perfectly|perfect)\s+/gi, ''],
+  [/\bhyper[- ]/gi, 'very '],
+  [/\bporcelain skin\b/gi, 'very pale skin'], [/\bsmooth skin\b/gi, 'natural skin'],
+  [/,?\s*\b(?:masterpiece|best quality|3d render|cgi|octane render|unreal engine)\b/gi, ''],
+];
+// Piercings : les noms techniques (snakebite, medusa, monroe…) sont mal connus du modèle → métal au hasard.
+// On les remplace par une description précise et UNIQUE (un bijou, un endroit).
+const PIERCING_TEXT = [
+  [/snakebite piercings?/gi, 'two small silver rings on her lower lip, one at each corner'],
+  [/septum piercing/gi, 'a small silver ring through her nasal septum'],
+  [/\bnose ring\b/gi, 'a small silver hoop in one nostril'],
+  [/nostril piercing/gi, 'a tiny silver stud on one nostril'],
+  [/labret piercing/gi, 'a small silver stud just below her lower lip'],
+  [/eyebrow piercing/gi, 'a small silver barbell through one eyebrow'],
+  [/monroe piercing/gi, 'a small silver stud above the left corner of her upper lip'],
+  [/medusa piercing/gi, 'a small silver stud in the groove above her upper lip'],
+  [/bridge piercing/gi, 'a small silver barbell across the top of her nose'],
+];
+function refineForPhoto(t) {
+  let out = String(t || '');
+  for (const [re, by] of RENDER_WORDS) out = out.replace(re, by);
+  for (const [re, by] of PIERCING_TEXT) out = out.replace(re, by);
+  return out.replace(/\s+,/g, ',').replace(/,\s*,+/g, ',').replace(/ {2,}/g, ' ').trim();
 }
 
 // ----- Réglages Perchance : seed, prompt négatif, préfixe / suffixe -----
@@ -4309,14 +4445,17 @@ const PERCHANCE_NEG_CHIPS = {
 function perchanceOpts() {
   let o = {}; try { o = JSON.parse(localStorage.getItem('perchanceOpts') || '{}') || {}; } catch (e) {}
   return {
-    styleOn: o.styleOn !== false, prefixOn: o.prefixOn !== false, tagsOn: o.tagsOn !== false, suffixOn: o.suffixOn !== false,
+    tagsOn: o.tagsOn !== false,
+    prefixMode: PERCHANCE_PREFIXES[o.prefixMode] ? o.prefixMode : 'casual2', suffixMode: PERCHANCE_SUFFIXES[o.suffixMode] ? o.suffixMode : 'film',
+    variant2: ['same', 'suffix', 'prefix', 'mode'].includes(o.variant2) ? o.variant2 : 'same',
+    variant2Suffix: PERCHANCE_SUFFIXES[o.variant2Suffix] ? o.variant2Suffix : 'casual', variant2Prefix: PERCHANCE_PREFIXES[o.variant2Prefix] ? o.variant2Prefix : 'casual3',
     prefix: typeof o.prefix === 'string' ? o.prefix : null, tags: typeof o.tags === 'string' ? o.tags : null, suffix: typeof o.suffix === 'string' ? o.suffix : null,   // null = texte par défaut
     negOn: o.negOn !== false, neg: typeof o.neg === 'string' ? o.neg : PERCHANCE_NEG_DEFAULT,
     guidance: Number(o.guidance) > 0 ? Math.min(Number(o.guidance), 30) : 7,
     seedMode: ['char', 'random', 'fixed'].includes(o.seedMode) ? o.seedMode : 'char', seed: o.seed ?? '',
     compactOn: o.compactOn !== false,                                          // prompt compact activé par défaut
-    budget: [0, 200, 250, 400].includes(Number(o.budget)) ? Number(o.budget) : 250,
-    abTest: !!o.abTest
+    budget2: [0, 250, 400, 550].includes(Number(o.budget2)) ? Number(o.budget2) : 400,   // « budget2 » : nouveau défaut 400 (tes prompts réussis dépassent 300 jetons)
+    get budget() { return this.budget2; }
   };
 }
 function savePerchanceOpts(patch) { localStorage.setItem('perchanceOpts', JSON.stringify({ ...perchanceOpts(), ...patch })); }
@@ -4334,17 +4473,22 @@ function syncPerchanceUI() {
   const o = perchanceOpts(), g = (id) => document.getElementById(id);
   g('pSeedMode').value = o.seedMode; g('pSeed').value = o.seed; g('pSeed').disabled = o.seedMode !== 'fixed';
   g('pSeedLast').textContent = localStorage.getItem('perchanceLastSeed') || '—';
-  g('pStyleOn').checked = o.styleOn; g('pPrefixOn').checked = o.prefixOn; g('pTagsOn').checked = o.tagsOn; g('pSuffixOn').checked = o.suffixOn;
-  g('pPrefix').value = o.prefix ?? PERCHANCE_PREFIX; g('pTags').value = (o.tags ?? PERCHANCE_TAGS).trim(); g('pSuffix').value = o.suffix ?? PERCHANCE_SUFFIX;
-  g('pPrefix').disabled = !o.prefixOn; g('pTags').disabled = !o.tagsOn; g('pSuffix').disabled = !o.suffixOn;
+  const fill = (id, list, val) => { const el = g(id); if (!el.options.length) el.innerHTML = Object.entries(list).map(([k, x]) => '<option value="' + k + '">' + x.label + '</option>').join(''); el.value = val; };
+  fill('pPrefixMode', PERCHANCE_PREFIXES, o.prefixMode); fill('pSuffixMode', PERCHANCE_SUFFIXES, o.suffixMode);
+  fill('pVar2Suffix', PERCHANCE_SUFFIXES, o.variant2Suffix); fill('pVar2Prefix', PERCHANCE_PREFIXES, o.variant2Prefix); g('pVar2').value = o.variant2;
+  g('pVar2Suffix').style.display = o.variant2 === 'suffix' ? '' : 'none'; g('pVar2Prefix').style.display = o.variant2 === 'prefix' ? '' : 'none';
+  g('pPrefix').value = o.prefix ?? ''; g('pSuffix').value = o.suffix ?? '';
+  g('pPrefix').style.display = o.prefixMode === 'custom' ? '' : 'none'; g('pSuffix').style.display = o.suffixMode === 'custom' ? '' : 'none';
+  g('pStylePreview').textContent = 'Envoyé : « ' + (perchancePrefixText() || '—') + ' … ' + (perchanceSuffixText() || '—') + ' »';
+  g('pTagsOn').checked = o.tagsOn; g('pTags').value = (o.tags ?? PERCHANCE_TAGS).trim(); g('pTags').disabled = !o.tagsOn;
   g('pNegOn').checked = o.negOn; g('pNeg').value = o.neg; g('pNeg').disabled = !o.negOn; g('pGuidance').value = o.guidance;
-  g('pCompactOn').checked = o.compactOn; g('pBudget').value = String(o.budget); g('pBudget').disabled = !o.compactOn; g('pAbTest').checked = o.abTest;
+  g('pCompactOn').checked = o.compactOn; g('pBudget').value = String(o.budget); g('pBudget').disabled = !o.compactOn;
   renderPerchanceStats();
   const ps = posOpts(); g('posExamples').checked = ps.examples; g('posDetail').checked = ps.detail; g('posAutoShot').checked = ps.autoShot; g('posSheet').checked = ps.sheet; g('posSuggest').checked = ps.suggest;
 }
 (function bindPerchanceUI() {
   const g = (id) => document.getElementById(id);
-  const dflt = { pPrefix: PERCHANCE_PREFIX, pTags: PERCHANCE_TAGS.trim(), pSuffix: PERCHANCE_SUFFIX };
+  const dflt = { pTags: PERCHANCE_TAGS.trim() };
   g('pSeedMode').addEventListener('change', () => { savePerchanceOpts({ seedMode: g('pSeedMode').value }); syncPerchanceUI(); });
   g('pSeed').addEventListener('input', () => savePerchanceOpts({ seed: g('pSeed').value.trim() }));
   g('pSeedRoll').addEventListener('click', () => { savePerchanceOpts({ seedMode: 'fixed', seed: Math.floor(Math.random() * 1e9) }); syncPerchanceUI(); });
@@ -4352,15 +4496,16 @@ function syncPerchanceUI() {
     const last = localStorage.getItem('perchanceLastSeed'); if (!last) return;
     savePerchanceOpts({ seedMode: 'fixed', seed: last }); syncPerchanceUI(); showMediaToast('🔒 Seed ' + last + ' fixée');
   });
-  [['pStyleOn', 'styleOn'], ['pPrefixOn', 'prefixOn'], ['pTagsOn', 'tagsOn'], ['pSuffixOn', 'suffixOn'], ['pNegOn', 'negOn']].forEach(([id, k]) =>
+  [['pTagsOn', 'tagsOn'], ['pNegOn', 'negOn']].forEach(([id, k]) =>
     g(id).addEventListener('change', () => { savePerchanceOpts({ [k]: g(id).checked }); syncPerchanceUI(); }));
-  [['pPrefix', 'prefix'], ['pTags', 'tags'], ['pSuffix', 'suffix']].forEach(([id, k]) =>   // un texte identique au défaut n'est pas mémorisé comme « modifié »
-    g(id).addEventListener('input', () => savePerchanceOpts({ [k]: g(id).value === dflt[id] ? null : g(id).value })));
-  g('pTextReset').addEventListener('click', () => { savePerchanceOpts({ prefix: null, tags: null, suffix: null }); syncPerchanceUI(); });
+  [['pPrefixMode', 'prefixMode'], ['pSuffixMode', 'suffixMode'], ['pVar2', 'variant2'], ['pVar2Suffix', 'variant2Suffix'], ['pVar2Prefix', 'variant2Prefix']].forEach(([id, k]) =>
+    g(id).addEventListener('change', () => { savePerchanceOpts({ [k]: g(id).value }); syncPerchanceUI(); }));
+  g('pTags').addEventListener('input', () => savePerchanceOpts({ tags: g('pTags').value === dflt.pTags ? null : g('pTags').value }));
+  [['pPrefix', 'prefix'], ['pSuffix', 'suffix']].forEach(([id, k]) => g(id).addEventListener('input', () => { savePerchanceOpts({ [k]: g(id).value }); g('pStylePreview').textContent = 'Envoyé : « ' + (perchancePrefixText() || '—') + ' … ' + (perchanceSuffixText() || '—') + ' »'; }));
+  g('pTextReset').addEventListener('click', () => { savePerchanceOpts({ prefixMode: 'casual2', suffixMode: 'film', tags: null, tagsOn: true }); syncPerchanceUI(); });
   g('pNeg').addEventListener('input', () => savePerchanceOpts({ neg: g('pNeg').value }));
   g('pCompactOn').addEventListener('change', () => { savePerchanceOpts({ compactOn: g('pCompactOn').checked }); syncPerchanceUI(); });
-  g('pBudget').addEventListener('change', () => savePerchanceOpts({ budget: Number(g('pBudget').value) }));
-  g('pAbTest').addEventListener('change', () => savePerchanceOpts({ abTest: g('pAbTest').checked }));
+  g('pBudget').addEventListener('change', () => savePerchanceOpts({ budget2: Number(g('pBudget').value) }));
   g('pCutTest').addEventListener('click', perchanceCutTest);
   [['posExamples', 'examples'], ['posDetail', 'detail'], ['posAutoShot', 'autoShot'], ['posSheet', 'sheet'], ['posSuggest', 'suggest']].forEach(([id, k]) =>
     g(id).addEventListener('change', () => savePosOpts({ [k]: g(id).checked })));
@@ -5431,9 +5576,12 @@ async function openAvatar() {
       : await import('./avatar/avatar-rp.js');
     const sel = avEl('avatarEmoSel');
     if (sel.options.length < 2) Object.keys(avatarMod.AvatarRP.EMOTIONS).forEach(k => sel.add(new Option(k, k)));
-    await avatarMod.AvatarRP.start(avEl('avatarStage'), { profile: profileName || '' });
+    await avatarMod.AvatarRP.start(avEl('avatarStage'), { profile: profileName || '', kind: avatarKind() });
     avatarMod.AvatarRP.life = localStorage.getItem('avatarLife') !== '0';
     avatarApplyPersona();
+    avatarBodySetup();                                   // [Humanoit] poses, partenaire, mouvement, rebond
+    if (avatarKind() === 'petite' && avatarMod.AvatarRP.modelUsed && !/navigateur|petite/.test(avatarMod.AvatarRP.modelUsed))
+      showMediaToast('🧍 Aucun modèle .glb enregistré : choisis ton fichier Humanoit avec 📂 .glb (la femme d\'origine est affichée en attendant).');
     avatarStatus('');
     avatarMod.AvatarRP.resize();
   } catch (e) {
@@ -5469,6 +5617,8 @@ function personaLookFrom(v) {
     'muscular lean physique': ['muscle', .8], 'curvy hourglass figure': ['hips', .5], 'thick hourglass': ['hips', .6], 'pear-shaped body': ['hips', .6] }[v['body-shape']]; if (S) up(S[0], S[1]);
   if (Object.keys(body).length) look.body = body;
   const HT = { 'petite height': 0.95, 'short and curvy': 0.96, 'tall statuesque height': 1.04 }[v['height-proportion']]; if (HT) look.height = HT;   // utilisé par l'avatar VRM
+  look.intimate = { areolas: v.areolas || '', nipples: v.nipples || '', pubic: v.pussy || '' };   // [Humanoit] aréoles, tétons, pilosité (avatar-anatomy.js)
+  if (v['outfit-legs']) look.legs = v['outfit-legs'];                                            // bas, collants, chaussettes gardés
   return look;
 }
 let avatarLookWarned = false;
@@ -5492,7 +5642,7 @@ async function avatarApplyPersona() {
   if (!Object.keys(look.body).length) delete look.body;
   const rep = await AV.setLook(look);
   if (rep) console.log('[Avatar] apparence appliquée :', rep);
-  if (rep && rep.absent && rep.absent.length && !avatarLookWarned) {
+  if (rep && rep.absent && rep.absent.length && !avatarLookWarned && avatarKind() !== 'petite') {   // modèle Humanoit : les proportions viennent du modèle lui-même
     avatarLookWarned = true;
     showMediaToast('⚠️ Avatar : non reconnu dans le modèle : ' + rep.absent.join(', ') + ' (console : avatarInspect())');
   }
@@ -5507,16 +5657,17 @@ avEl('avatarLife').addEventListener('click', () => avatarLifeSet(localStorage.ge
 const EMO_OK = (e) => [...avEl('avatarEmoSel').options].some(o => o.value === e) ? e : '';
 avEl('avatarBtn').addEventListener('click', () => (avatarOn ? closeAvatar() : openAvatar()));
 // ----- type d'avatar (GLB d'origine ou VRM) et choix du fichier .vrm -----
-function avatarKind() { return localStorage.getItem('avatarKind') === 'vrm' ? 'vrm' : 'glb'; }
+function avatarKind() { const k = localStorage.getItem('avatarKind'); return k === 'vrm' || k === 'petite' ? k : 'glb'; }
 (function () {
   const sel = avEl('avatarKind'), pick = avEl('avatarVrmPick'), file = avEl('avatarVrmFile');
-  const sync = window.avatarKindSync = () => { sel.value = avatarKind(); pick.style.display = avatarKind() === 'vrm' ? '' : 'none'; };
+  const sync = window.avatarKindSync = () => { sel.value = avatarKind(); pick.style.display = avatarKind() === 'vrm' ? '' : 'none'; avEl('avatarGlbPick').style.display = avatarKind() === 'petite' ? '' : 'none'; };
   sync();
   sel.addEventListener('change', async () => {
     localStorage.setItem('avatarKind', sel.value); sync();
     if (avatarMod) { try { avatarMod.AvatarRP.stop(); avatarMod.AvatarRP.dispose(); } catch (e) {} }
     avatarMod = null;                                   // l'autre module sera chargé à l'ouverture
     const emo = avEl('avatarEmoSel'); while (emo.options.length > 1) emo.remove(1);
+    avEl('avatarBar2').classList.remove('on');
     if (avatarOn) openAvatar();
   });
   pick.addEventListener('click', () => file.click());
@@ -5529,6 +5680,66 @@ function avatarKind() { return localStorage.getItem('avatarKind') === 'vrm' ? 'v
     catch (e) { avatarStatus(''); showMediaToast('⚠️ Modèle VRM illisible : ' + (e && e.message || e)); }
   });
 })();
+// ----- [Humanoit] modèle .glb personnel : gardé dans IndexedDB (ce navigateur seulement), jamais publié -----
+avEl('avatarGlbPick').addEventListener('click', () => avEl('avatarGlbFile').click());
+avEl('avatarGlbFile').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  avatarStatus('Enregistrement du modèle dans le navigateur… (' + Math.round(f.size / 1e6) + ' Mo)');
+  try {
+    const mod = avatarMod && avatarMod.AvatarRP.setModelFile ? avatarMod : await import('./avatar/avatar-rp.js');
+    await mod.AvatarRP.setModelFile(f);
+    localStorage.setItem('avatarKind', 'petite'); if (window.avatarKindSync) window.avatarKindSync();
+    if (avatarMod) { try { avatarMod.AvatarRP.stop(); avatarMod.AvatarRP.dispose(); } catch (err) {} }
+    avatarMod = null; avatarStatus('');
+    showMediaToast('🧍 Modèle enregistré : ' + f.name);
+    if (avatarOn) openAvatar();
+  } catch (err) { avatarStatus(''); showMediaToast('⚠️ Modèle non enregistré : ' + (err && err.message || err)); }
+});
+// ----- [Humanoit] corps : pose / position, partenaire, mouvement selon l'étape, rebond -----
+// PARAMÈTRES MODIFIABLES : réglages gardés dans le navigateur (avatarPose = id choisi à la main, '' = auto ; avatarPartner = 'auto' | 'off').
+function avatarBodySetup() {
+  const AV = avatarLive(), bar = avEl('avatarBar2');
+  if (!AV || !AV.pose) { bar.classList.remove('on'); return; }
+  bar.classList.add('on');
+  const sel = avEl('avatarPoseSel');
+  if (sel.options.length < 2) {
+    if (AV.partner) { const g = document.createElement('optgroup'); g.label = 'À deux'; AV.partner.list().filter((x) => x.duo).forEach((x) => g.appendChild(new Option(x.label, x.id))); sel.appendChild(g); }
+    const g2 = document.createElement('optgroup'); g2.label = 'Seule'; AV.pose.list().forEach((x) => g2.appendChild(new Option(x.label, x.id))); sel.appendChild(g2);
+  }
+  sel.value = localStorage.getItem('avatarPose') || '';
+  let pv = localStorage.getItem('avatarPartner') || 'homme'; if (pv === 'auto') pv = 'homme';
+  if (AV.partner) { AV.partner.show = pv === 'off' ? 'off' : 'auto'; if (pv !== 'off' && AV.partnerModel) AV.partnerModel(pv); }
+  avEl('avatarPartnerSel').value = pv; avEl('avatarPartnerSel').style.display = avEl('avatarManPick').style.display = AV.partner ? '' : 'none';
+  const lg = localStorage.getItem('avatarLegs') || 'auto';
+  avEl('avatarLegsSel').value = lg; avEl('avatarLegsSel').style.display = AV.anatomy && AV.anatomy.hasLegwear ? '' : 'none'; if (AV.legwear) AV.legwear(lg);
+  const mo = +(localStorage.getItem('avatarMotion') ?? 50), jg = +(localStorage.getItem('avatarJiggle') ?? 100);
+  avEl('avatarMotion').value = mo; AV.pose.motion = mo / 100;
+  avEl('avatarJiggle').value = jg; avEl('avatarJiggle').parentElement.style.display = AV.jiggle ? '' : 'none'; if (AV.jiggle) AV.jiggle.intensity = jg / 100;
+  avatarScene();
+}
+function avatarScene() {                               // fiche de scène -> pose, partenaire, rythme (appelé à chaque mise à jour de la fiche)
+  const AV = avatarLive(); if (!AV || !AV.scene) return;
+  const sh = getSceneSheet(), p = sh.position && typeof positionFor === 'function' ? positionFor(sh.position) : null;
+  try { AV.scene(sh, { positionId: p ? p.id : '', manual: localStorage.getItem('avatarPose') || '' }); } catch (e) { console.warn('[Avatar] scène :', e); }
+}
+avEl('avatarPoseSel').addEventListener('change', (e) => { localStorage.setItem('avatarPose', e.target.value); avatarScene(); });
+avEl('avatarPartnerSel').addEventListener('change', (e) => {
+  const v = e.target.value; localStorage.setItem('avatarPartner', v);
+  const AV = avatarLive(); if (!AV || !AV.partner) return;
+  AV.partner.show = v === 'off' ? 'off' : 'auto'; if (v !== 'off' && AV.partnerModel) AV.partnerModel(v);
+});
+avEl('avatarLegsSel').addEventListener('change', (e) => { localStorage.setItem('avatarLegs', e.target.value); const AV = avatarLive(); if (AV && AV.legwear) AV.legwear(e.target.value); });
+avEl('avatarManPick').addEventListener('click', () => avEl('avatarManFile').click());
+avEl('avatarManFile').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const AV = avatarLive(); if (!AV || !AV.setPartnerFile) { showMediaToast('Ouvre d\'abord l\'avatar (mode « Mon modèle .glb » ou « Femme 3D »).'); return; }
+  avatarStatus('Chargement de l\'homme…');
+  try { localStorage.setItem('avatarPartner', 'homme'); avEl('avatarPartnerSel').value = 'homme'; AV.partner.show = 'auto';
+    const ok = await AV.setPartnerFile(f); avatarStatus(''); showMediaToast(ok ? '♂ Partenaire : ' + f.name : '⚠️ Ce fichier n\'est pas un partenaire compatible (voir la console)'); }
+  catch (err) { avatarStatus(''); showMediaToast('⚠️ Partenaire non chargé : ' + (err && err.message || err)); }
+});
+avEl('avatarMotion').addEventListener('input', (e) => { localStorage.setItem('avatarMotion', e.target.value); const AV = avatarLive(); if (AV && AV.pose) AV.pose.motion = e.target.value / 100; });
+avEl('avatarJiggle').addEventListener('input', (e) => { localStorage.setItem('avatarJiggle', e.target.value); const AV = avatarLive(); if (AV && AV.jiggle) AV.jiggle.intensity = e.target.value / 100; });
 avEl('avatarClose').addEventListener('click', closeAvatar);
 avEl('avatarBar').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-view]'); if (!b || !avatarLive()) return;

@@ -16,7 +16,7 @@ const RX = {
   eye: /eye|oeil|œil|iris/i,
   eyeSkip: /lid|shadow|liner|cornea|cornée|occlusion|tear|larme|lens|wet/i,
   skin: /skin|peau|body|corps|head|tete|tête|face|visage|arm|bras|leg|jambe|torso|hand|main|foot|pied/i,
-  skip: /shirt|pants|sweat|shoe|chauss|cloth|dress|robe|\bbra\b|soutien|culotte|panties|lingerie|teeth|dent|tongue|langue|gum|nail|ongle/i,
+  skip: /shirt|pants|sweat|shoe|chauss|cloth|dress|robe|\bbra\b|soutien|culotte|panties|lingerie|teeth|dent|tongue|langue|gum|nail|ongle|tights|collant|stocking|cuticle|enamel/i,
 };
 
 /* teint : multiplicateur (espace linéaire) appliqué à la couleur du matériau de peau, par rapport au modèle d'origine */
