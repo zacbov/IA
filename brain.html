@@ -688,6 +688,7 @@
         .lyrics-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 3px; }
         .lyrics-source { font-family: var(--font-mono); font-size: 10px; color: var(--amber); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .lyrics-lines { font-family: var(--font-sans); text-align: center; min-height: 64px; }
+        .lyrics-lines .lyr[data-lk] { cursor: pointer; }
         .lyrics-lines .lyr { font-size: 11.5px; color: var(--text-muted); min-height: 1.3em; transition: color .2s; }
         .lyrics-lines .lyr.cur { font-size: 14px; color: #fff8eb; font-weight: 600; }
         .lyrics-plain { font-size: 11.5px; white-space: pre-wrap; max-height: 120px; overflow-y: auto; text-align: left; color: var(--text-main); }
@@ -710,7 +711,7 @@
         body.lyrics-mode .lyrics-overlay .ov.cur { font-size: clamp(28px, 5vw, 64px); }
         body.lyrics-mode .lyrics-overlay .ov.prev, body.lyrics-mode .lyrics-overlay .ov.next { font-size: clamp(16px, 2.2vw, 28px); }
         body.lyrics-mode .lyrics-mode-bar {
-            display: flex; align-items: center; gap: 8px; position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 60;
+            display: flex; align-items: center; gap: 8px; position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 60; width: max-content;
             background: rgba(11, 13, 16, .62); border: 1px solid rgba(201,162,75,.35); border-radius: 999px; padding: 6px 12px;
             backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); max-width: 94vw; flex-wrap: wrap; justify-content: center;
         }
@@ -721,15 +722,39 @@
         .lm-veil { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-muted); }
         .lm-veil input { width: 70px; accent-color: var(--amber); }
         /* Cartel d'œuvre façon musée (Photo du jour · Art) */
+        .art-pick { display: flex; gap: 6px; flex-wrap: wrap; flex: 1 1 100%; margin-top: 4px; }
+        .art-pick select { flex: 0 1 210px; }
+        .art-pick form { display: flex; gap: 6px; flex: 1 1 240px; }
+        .art-pick input { flex: 1; min-width: 0; }
+        .art-strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+        .art-strip button { flex: 0 0 auto; width: 74px; height: 74px; padding: 0; border: 1px solid var(--border-strong); border-radius: 7px; overflow: hidden; background: #0b0d10; opacity: .7; }
+        .art-strip button.on, .art-strip button:hover { opacity: 1; border-color: var(--amber); }
+        .art-strip img { width: 100%; height: 100%; object-fit: cover; display: block; }
         .art-cartel { border-left: 3px solid var(--amber); padding: 4px 10px; margin: 6px 0; background: rgba(201,162,75,.06); border-radius: 0 6px 6px 0; }
         .cartel-artist { font-family: var(--font-sans); font-weight: 700; font-size: 14px; letter-spacing: .02em; }
         .cartel-work { font-family: var(--font-serif); font-size: 15px; }
         .cartel-meta { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); margin-top: 2px; }
         .now-info { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .dj-source { display: flex; gap: 0; margin-bottom: 5px; border: 1px solid var(--border-strong); border-radius: 7px; overflow: hidden; }
+        .dj-source button { flex: 1; justify-content: center; border: none; border-radius: 0; padding: 4px 6px; font-size: 0.7rem; background: transparent; color: var(--text-muted); }
+        .dj-source button[aria-checked="true"] { background: rgba(201,162,75,.2); color: #ffe7b0; font-weight: 600; }
         .music-mode { font-size: 10px; padding: 1px 4px; max-width: 150px; }
         .live-dot { cursor: help; }
         .cfg-section { border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 10px; }
         .header-actions .status-pill { font-size: 11px; }
+        /* Ordinateur portable : la colonne centrale se resserre pour que les widgets Audio et Radar ne cachent plus son contenu
+           ⚙️ 680px = largeur réservée aux deux widgets (2 × 340). Replier le widget Audio (—) rend toute la largeur. */
+        @media (min-width: 1360px) { body:has(#corner-audio-body:not([style*="none"])) .main-stage { max-width: min(1180px, calc(100vw - 680px)); } }
+        /* Téléphone : en-tête sur une seule ligne */
+        @media (max-width: 720px) {
+            header { padding: 7px 10px; }
+            .top-bar { flex-wrap: nowrap; gap: 6px; }
+            .brand-title, .header-actions .lbl { display: none; }
+            .header-actions { flex-wrap: nowrap; gap: 5px; margin-left: auto; min-width: 0; }
+            .header-actions .status-pill, .brand-cluster .status-pill { font-size: 10px; padding: 3px 7px; white-space: nowrap; }
+            .header-actions button { padding: 4px 8px; white-space: nowrap; }
+            .center-view, #photo-kind-bar { scroll-margin-top: 60px; }
+        }
         .now-rating-bar { display: none; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
         .now-rating-bar.active { display: flex; }
         .stars { display: inline-flex; gap: 1px; }
@@ -888,10 +913,10 @@
                 <span id="drive-header-badge" class="status-pill" title="Livres Drive">📚 …</span>
                 <span id="pantry-header-badge" class="status-pill" title="Garde-manger">🥫 …</span>
                 <button type="button" class="btn-brass" onclick="openTastesModal()">
-                    🎧 Goûts <span class="mono-chip" id="header-tastes-badge" style="padding:1px 5px;">0</span>
+                    🎧 <span class="lbl">Goûts</span> <span class="mono-chip" id="header-tastes-badge" style="padding:1px 5px;">0</span>
                 </button>
-                <button type="button" class="btn-cyan" onclick="openConfigModal()">
-                    ⚙️ Config
+                <button type="button" class="btn-cyan" onclick="openConfigModal()" aria-label="Configuration">
+                    ⚙️ <span class="lbl">Config</span>
                 </button>
             </div>
         </div>
@@ -1059,7 +1084,7 @@
         <div id="cview-photojour" class="center-view">
             <section class="panel">
                 <div class="panel-head">
-                    <h2 class="panel-title">🖼️ Photo du jour — Découverte inspirée par tes goûts</h2>
+                    <h2 class="panel-title">🖼️ Photo du jour</h2>
                     <div style="display:flex; gap:6px; flex-wrap:wrap;">
                         <button type="button" class="btn-amber" onclick="loadPhotoOfTheDay(true)">🎲 Nouveau tirage</button>
                         <button type="button" class="btn-emerald" onclick="saveDailyPhotoToMoodboard()">🎨 Envoyer au Moodboard</button>
@@ -1336,10 +1361,18 @@
         <div id="corner-audio-body">
             <div style="display:flex; gap:4px; margin-bottom:5px; flex-wrap:wrap;">
                 <button type="button" id="btn-ai-dj" class="btn-brass" style="flex:1; justify-content:center; padding:4px 6px; font-size:0.7rem;" onclick="aiPickRadioFromTastes()" title="Un titre de ta bibliothèque, tiré au sort selon tes étoiles et tes lectures">
-                    🎲 DJ Goûts
+                    🎲 DJ
                 </button>
-                <button type="button" id="btn-yt-album" class="btn-amber" style="flex:1; justify-content:center; padding:4px 6px; font-size:0.7rem;" onclick="playLatestAlbumYouTubeFromTastes()" title="Lire le dernier album d'un artiste de gouts.json via YouTube">💿 Dernier Album</button>
+                <button type="button" id="btn-yt-album" class="btn-amber" style="flex:1; justify-content:center; padding:4px 6px; font-size:0.7rem;" onclick="playLatestAlbumYouTubeFromTastes()" title="Dernier album d'un artiste de ta bibliothèque (date vérifiée sur Deezer, iTunes et MusicBrainz)">💿 Dernier Album</button>
                 <button type="button" class="btn-cyan" style="padding:4px 7px; font-size:0.7rem;" onclick="aiDiscoverWebRadiosFromTastes(this)" title="Trouver des radios du genre musical sur Radio-Browser">🌐 + Radios</button>
+            </div>
+
+            <!-- ⚙️ Source du DJ et de l'enchaînement automatique (choix mémorisé) :
+                 « Mon fichier » = uniquement les titres du classeur ; « + Découvertes » = le classeur, et 1 titre sur DISCOVERY_EVERY
+                 est un nouveau morceau du même style (réglage dans le script). -->
+            <div class="dj-source" role="radiogroup" aria-label="Source du DJ">
+                <button type="button" role="radio" data-dj-source="fichier" onclick="setDjSource('fichier')" title="Uniquement les morceaux de ton classeur">📚 Mon fichier</button>
+                <button type="button" role="radio" data-dj-source="mix" onclick="setDjSource('mix')" title="Ton classeur, avec de temps en temps un nouveau morceau du même style">✨ + Découvertes</button>
             </div>
 
             <!-- Emplacement du lecteur : la vidéo réelle (#yt-player-wrap) vit hors du widget et se cale sur cette zone -->
@@ -1358,6 +1391,10 @@
             <div id="lyrics-panel" class="lyrics-panel" hidden>
                 <div class="lyrics-head">
                     <span id="lyrics-source" class="lyrics-source">Paroles</span>
+                    <!-- Calage mémorisé pour chaque vidéo ; pas réglable dans le script (LYRICS_NUDGE_S) -->
+                    <button type="button" class="btn-xs" onclick="nudgeLyrics(-1)" title="Paroles en avance : les retarder" aria-label="Retarder les paroles">−</button>
+                    <button type="button" class="btn-xs" onclick="nudgeLyrics(1)" title="Paroles en retard : les avancer" aria-label="Avancer les paroles">+</button>
+                    <button type="button" class="btn-xs" onclick="reloadLyrics()" title="Rechercher à nouveau les paroles" aria-label="Rechercher à nouveau les paroles">⟳</button>
                     <button type="button" class="btn-xs" onclick="sendSongToIdeas()" title="Envoyer ce morceau comme source d'inspiration">💡</button>
                 </div>
                 <div id="lyrics-lines" class="lyrics-lines" aria-live="off"></div>
@@ -1391,8 +1428,8 @@
                     <!-- ⚙️ Mode de la lecture automatique : tous les goûts, ou un style gardé -->
                     <select id="music-mode" class="music-mode" onchange="onMusicModeChange(this.value)" aria-label="Mode de lecture"></select>
                     <div style="display:flex; gap:3px;">
-                        <!-- ⚙️ Suite IA : quand la file est vide, l'IA choisit le morceau suivant (réglage mémorisé) -->
-                        <button type="button" id="btn-ai-next" style="padding:1px 6px; font-size:10px;" onclick="toggleAiNext()" title="Quand la file est vide, l'IA choisit la suite">🤖</button>
+                        <!-- ⚙️ Suite automatique : quand la file est vide, le DJ prépare le morceau suivant (réglage mémorisé) -->
+                        <button type="button" id="btn-ai-next" style="padding:1px 6px; font-size:10px;" onclick="toggleAiNext()" title="Enchaînement automatique : le DJ prépare le morceau suivant">🔁</button>
                         <button type="button" style="padding:1px 6px; font-size:10px;" onclick="enqueueCurrentPrompt()" title="Ajouter à la file">➕</button>
                         <button type="button" style="padding:1px 6px; font-size:10px;" onclick="playNextInYtQueue(true)" title="Suivant">⏭</button>
                         <button type="button" style="padding:1px 6px; font-size:10px;" onclick="state.ytQueue=[]; saveYtQueue(); renderYtQueue();" title="Vider la file">🗑</button>
@@ -1784,6 +1821,8 @@
         <span id="lyrics-mode-stars" class="lm-stars"></span>
         <button type="button" onclick="ytCommand(ytPlayer && ytPlayer.getPlayerState && ytPlayer.getPlayerState() === 1 ? 'pause' : 'play')" aria-label="Pause ou lecture">⏯</button>
         <button type="button" onclick="playNextInYtQueue(true)" aria-label="Morceau suivant">⏭</button>
+        <button type="button" onclick="nudgeLyrics(-1)" title="Paroles en avance : les retarder" aria-label="Retarder les paroles">🎤−</button>
+        <button type="button" onclick="nudgeLyrics(1)" title="Paroles en retard : les avancer" aria-label="Avancer les paroles">🎤+</button>
         <label class="lm-veil" title="Voile">◐ <input type="range" min="0" max="0.9" step="0.05" oninput="setImmersiveVeil(this.value); document.getElementById('immersive-veil').value = this.value"></label>
         <button type="button" onclick="toggleLyricsMode(false)" aria-label="Quitter le mode Paroles">✕</button>
     </div>
@@ -1792,7 +1831,7 @@
 
 <script>
         // ⚙️ Version du fichier : affichée au survol du logo Æ et dans la console (pour vérifier que la bonne version est chargée)
-        const APP_VERSION = "v13.0 — 15/12/2026 23:55";
+        const APP_VERSION = "v14.0 — 22/12/2026";
         console.info("CERVEAU", APP_VERSION);
         // =====================================================================
         // CLÉS DE STOCKAGE (localStorage) — une seule table, migration automatique des anciennes clés
@@ -1835,7 +1874,16 @@
             MUSIC_MODE: "cerveau.audio.mode",
             TEXT_MODELS: "cerveau.ai.textModels",
             YT_IDS: "cerveau.audio.ytIds.v2",   // v2 : l'ancienne mémoire (polluée par la vidéo « à la une ») est abandonnée
-            PHOTO_KIND: "cerveau.dailyPhoto.kind"
+            PHOTO_KIND: "cerveau.dailyPhoto.kind",
+            PHOTO_STYLE: "cerveau.dailyPhoto.style",      // esthétique choisie pour l'art (vide = surprise)
+            ART_HISTORY: "cerveau.dailyPhoto.artists",    // artistes déjà montrés (jamais reproposés)
+            ART_RESERVE: "cerveau.dailyPhoto.reserve",    // propositions d'artistes d'avance (économise le quota IA)
+            DJ_SOURCE: "cerveau.audio.djSource",          // « fichier » ou « mix »
+            DJ_RECENT: "cerveau.audio.djRecent",          // derniers titres tirés (pas de répétition d'un jour à l'autre)
+            DJ_FOUND: "cerveau.audio.djDiscoveries",      // découvertes déjà proposées
+            YT_BAD: "cerveau.audio.ytBlocked",            // vidéos non lisibles hors de YouTube
+            LYRICS_CACHE: "cerveau.lyrics.cache",
+            LYRICS_OFFSETS: "cerveau.lyrics.offsets"
         };
         try { localStorage.removeItem("cerveau.audio.ytIds"); } catch (_) {}
         (function migrateStorageKeys() {   // anciennes clés v5/v6/v9/v10 → nouvelles, une seule fois
@@ -1937,16 +1985,19 @@
         const DEFAULT_LIVE_CASCADE = [
             "gemini-4-live",
             "gemini-3.8-live",
-            "gemini-3.8-live-extended-thinking",
-            "gemini-3.1-flash-live",
-            "gemini-2.5-flash-native-audio-preview-12-2025"   // filet de sécurité : toujours en DERNIER
+            "gemini-3.8-live-extended-thinking"   // filet de sécurité : toujours en DERNIER
         ];
+        // Modèles dont Google a annoncé l'arrêt au 17/11/2026 : essayés en tout dernier s'ils traînent dans ta liste enregistrée
+        const RETIRED_LIVE_MODELS = /^(gemini-3\.1-flash-live(-preview)?|gemini-2\.5-flash-native-audio.*)$/;
         const LIVE_CASCADE_KEY = STORE.LIVE_CASCADE;   // cascade éditée
         const LIVE_WINNER_KEY = STORE.LIVE_WINNER;     // { modèle: forme de setup qui a marché }
         function loadLiveCascade() {
             try {
                 const arr = JSON.parse(localStorage.getItem(LIVE_CASCADE_KEY) || "null");
-                if (Array.isArray(arr) && arr.length) return arr.map(m => String(m).trim().replace(/^models\//, "")).filter(Boolean);
+                if (Array.isArray(arr) && arr.length) {
+                    const l = arr.map(m => String(m).trim().replace(/^models\//, "")).filter(Boolean);
+                    return [...l.filter(m => !RETIRED_LIVE_MODELS.test(m)), ...l.filter(m => RETIRED_LIVE_MODELS.test(m))];
+                }
             } catch (_) {}
             return DEFAULT_LIVE_CASCADE.slice();
         }
@@ -2002,6 +2053,7 @@ Tu es mon second cerveau : un ami cultivé qui connaît mes goûts par cœur, qu
 
 ## Musique
 - Quand je demande d'écouter quelque chose : trouve le titre exact, lance-le tout de suite avec play_youtube_music, puis parle par-dessus (la musique baisse sous ta voix).
+- « Le dernier morceau / album de X » : jouer_derniere_sortie, directement, sans rien chercher avant.
 - « Ensuite », « après », plusieurs albums : when = queue. Suivant, pause, file : music_control.
 - Pendant que la musique joue, reste bref sauf si je relance la conversation.
 
@@ -2527,7 +2579,8 @@ function jsonResponse(obj) {
             document.getElementById("now-rating").innerHTML = starsHtml(0);
             document.getElementById("now-rating").addEventListener("click", (e) => { const st = e.target.closest("[data-star]"); if (st) rateCurrentTrack(+st.dataset.star); });
             document.getElementById("lyrics-mode-stars").addEventListener("click", (e) => { const st = e.target.closest("[data-star]"); if (st) rateCurrentTrack(+st.dataset.star); });
-            renderMusicModeSelect();
+            document.getElementById("lyrics-lines").addEventListener("click", (e) => { const l = e.target.closest("[data-lk]"); if (l) syncLyricsTo(+l.dataset.lk); });
+            renderMusicModeSelect(); renderDjSource();
             document.getElementById("reminiscence-alerts").addEventListener("click", onTasteAction);
             document.getElementById("taste-constellation").addEventListener("click", onTasteAction);
             document.getElementById("yt-queue-list").addEventListener("click", (e) => {
@@ -2552,15 +2605,17 @@ function jsonResponse(obj) {
         });
 
         // Badges Drive / Stock de l'en-tête : version courte, texte complet au survol
-        new MutationObserver(() => {
-            ["drive-header-badge", "pantry-header-badge"].forEach(id => {
-                const b = document.getElementById(id); if (!b || b.dataset.busy) return;
+        // (chaque badge est surveillé seul : surveiller toute la page coûtait un calcul à chaque mot affiché)
+        ["drive-header-badge", "pantry-header-badge"].forEach(id => {
+            const b = document.getElementById(id); if (!b) return;
+            const shorten = () => {
                 const full = b.textContent; if (!/:/.test(full)) return;
-                b.dataset.busy = "1"; b.title = full;
+                b.title = full;
                 b.textContent = full.replace(/Drive API\s*:\s*/i, "").replace(/Drive\s*:\s*/i, "").replace(/Stock\s*:\s*/i, "");
-                delete b.dataset.busy;
-            });
-        }).observe(document.documentElement, { subtree: true, childList: true, characterData: true });
+            };
+            new MutationObserver(shorten).observe(b, { childList: true, characterData: true, subtree: true });
+            shorten();
+        });
 
         function syncConfigUiBadges() {
             const wsUrl = getLiveWsUrl();
@@ -2653,29 +2708,65 @@ function jsonResponse(obj) {
         // ⚙️ Types proposés et type par défaut
         const PHOTO_KINDS = { art: "🎨 Art", music: "💿 Musique", cinema: "🎬 Film", book: "📖 Livre" };
         const PHOTO_DEFAULT_KIND = "art";
-        // Artistes de secours si l'IA est indisponible (choisis pour des goûts sombres, fantastiques et botaniques)
-        const ART_FALLBACK = [
-            { artist: "Zdzisław Beksiński", artwork: "Untitled (Beksiński)", wiki: "Zdzisław Beksiński" },
-            { artist: "Caspar David Friedrich", artwork: "Wanderer above the Sea of Fog", wiki: "Wanderer above the Sea of Fog" },
-            { artist: "Arnold Böcklin", artwork: "Isle of the Dead", wiki: "Isle of the Dead (painting)" },
-            { artist: "Gustave Doré", artwork: "The Raven illustrations", wiki: "Gustave Doré" },
-            { artist: "Theodor Kittelsen", artwork: "Pesta i trappen", wiki: "Theodor Kittelsen" },
-            { artist: "Odilon Redon", artwork: "The Cyclops", wiki: "The Cyclops (Redon)" },
-            { artist: "Ernst Haeckel", artwork: "Kunstformen der Natur", wiki: "Kunstformen der Natur" },
-            { artist: "Katsushika Hokusai", artwork: "The Great Wave off Kanagawa", wiki: "The Great Wave off Kanagawa" }
+        // ---------- ART : artistes vivants compris, jamais deux fois le même ----------
+        // ⚙️ Esthétiques proposées (menu) et tirées au sort en mode « Surprise ». Ajoute, retire ou reformule librement :
+        //    [nom affiché, description donnée à l'IA]. Le nom seul suffit si l'esthétique est connue.
+        const ART_STYLES = [
+            ["Cassette futurism", "cassette futurism : technologie analogique, terminaux CRT, boutons, bandes magnétiques, SF des années 1975-1989, intérieurs de vaisseaux usés"],
+            ["SF 70-80, couvertures de livres", "illustration de science-fiction des années 1970-1980, aérographe, couvertures de poche"],
+            ["Rétrofuturisme mélancolique", "machines et robots abandonnés dans des paysages du quotidien, nostalgie, SF rurale ou nordique"],
+            ["Dieselpunk et uchronies", "uchronies mécaniques, entre-deux-guerres, mechas dans la campagne"],
+            ["Cyberpunk nocturne", "mégapoles de nuit, néons, câbles, densité"],
+            ["Cosmisme et futur soviétique", "rétrofuturisme soviétique, cosmisme, affiches spatiales de l'Est"],
+            ["Dark fantasy", "dark fantasy, grimoires, ruines, créatures"],
+            ["Biomécanique et horreur cosmique", "biomécanique, organique et machine, horreur cosmique"],
+            ["Botanique étrange", "botanique fantastique, herbiers imaginaires, plantes toxiques, naturalisme bizarre"],
+            ["Gravure et encre sombres", "gravure, eau-forte, encre, noir et blanc dense"],
+            ["Architectures impossibles", "brutalisme, mégastructures, architecture visionnaire ou de papier"]
         ];
+        // ⚙️ Secours si l'IA est indisponible : artistes dont le site affiche leurs œuvres (sites vérifiés en décembre 2026)
+        const ART_FALLBACK = [
+            { artist: "Syd Mead", style: "Cassette futurism", movement: "Design futuriste", medium: "Gouache", pages: ["https://sydmead.com/"], why: "Le regard derrière Blade Runner, Tron et Aliens : le futur vu depuis 1980." },
+            { artist: "Simon Stålenhag", style: "Rétrofuturisme mélancolique", movement: "Rétrofuturisme", medium: "Peinture numérique", pages: ["https://www.simonstalenhag.se/"], why: "Des machines oubliées dans la campagne suédoise des années 80." },
+            { artist: "Bruce Pennington", style: "SF 70-80, couvertures de livres", movement: "Illustration de SF", medium: "Gouache", pages: ["https://www.brucepennington.co.uk/"], why: "Les couvertures de Dune et de Gene Wolfe, entre désert et apocalypse." },
+            { artist: "Peter Elson", style: "SF 70-80, couvertures de livres", movement: "Illustration de SF", medium: "Aérographe", pages: ["https://www.peterelson.co.uk/"], why: "Vaisseaux massifs et ciels saturés, l'âge d'or du poche de SF." },
+            { artist: "Wayne Barlowe", style: "Dark fantasy", movement: "Art fantastique", medium: "Acrylique", pages: ["https://waynebarlowe.com/"], why: "Une vision de l'Enfer et de créatures aliens d'une précision de naturaliste." },
+            { artist: "Roger Dean", style: "Architectures impossibles", movement: "Art fantastique", medium: "Aquarelle et gouache", pages: ["https://www.rogerdean.com/"], why: "Îles flottantes et arches de pierre : les pochettes de Yes." },
+            { artist: "Jakub Różalski", style: "Dieselpunk et uchronies", movement: "Uchronie", medium: "Peinture numérique", pages: ["https://jrozalski.com/"], why: "Des mechas dans la campagne polonaise des années 1920." },
+            { artist: "Arnold Böcklin", artwork: "Isle of the Dead", style: "Dark fantasy", year: "1880-1886", movement: "Symbolisme", medium: "Huile sur toile", wiki: "Isle of the Dead (painting)", why: "Le silence et les cyprès : une image qui a hanté tout le XXe siècle." },
+            { artist: "Theodor Kittelsen", artwork: "Pesta i trappen", style: "Gravure et encre sombres", year: "1896", movement: "Art nouveau norvégien", medium: "Encre et lavis", wiki: "Theodor Kittelsen", why: "Le folklore noir qui a nourri les pochettes de black metal." }
+        ];
+        // ⚙️ Nombre d'artistes mémorisés pour ne pas les reproposer
+        const ART_HISTORY_MAX = 150;
+        // ⚙️ Nombre d'images montrées pour un même artiste (l'image principale + les vignettes)
+        const ART_GALLERY_MAX = 6;
+
+        function getArtStyle() { return localStorage.getItem(STORE.PHOTO_STYLE) || ""; }
+        function setArtStyle(v) { localStorage.setItem(STORE.PHOTO_STYLE, v); loadPhotoOfTheDay(true); }
+        function artStyleLabel(v) { return v.startsWith("libre:") ? v.slice(6) : v; }
 
         function getPhotoKind() { return localStorage.getItem(STORE.PHOTO_KIND) || PHOTO_DEFAULT_KIND; }
         function setPhotoKind(k) {
             localStorage.setItem(STORE.PHOTO_KIND, k);
-            renderPhotoKindBar();
-            loadPhotoOfTheDay(true);
+            loadPhotoOfTheDay(false);   // le visuel du jour de chaque type est gardé : changer d'onglet ne relance pas de tirage
         }
         function renderPhotoKindBar() {
             const bar = document.getElementById("photo-kind-bar"); if (!bar) return;
-            const cur = getPhotoKind();
+            const cur = getPhotoKind(), st = getArtStyle();
             bar.innerHTML = Object.entries(PHOTO_KINDS).map(([k, l]) =>
-                `<button type="button" class="radar-tab ${k === cur ? "active" : ""}" aria-pressed="${k === cur}" onclick="setPhotoKind(${jsArg(k)})">${l}</button>`).join("");
+                `<button type="button" class="radar-tab ${k === cur ? "active" : ""}" aria-pressed="${k === cur}" onclick="setPhotoKind(${jsArg(k)})">${l}</button>`).join("") +
+                (cur !== "art" ? "" : `
+                <div class="art-pick">
+                    <select aria-label="Esthétique" onchange="setArtStyle(this.value)">
+                        <option value="">🎲 Surprise</option>
+                        ${ART_STYLES.map(([n]) => `<option value="${escapeAttr(n)}" ${n === st ? "selected" : ""}>${escapeHtml(n)}</option>`).join("")}
+                        ${st.startsWith("libre:") ? `<option value="${escapeAttr(st)}" selected>✏️ ${escapeHtml(artStyleLabel(st))}</option>` : ""}
+                    </select>
+                    <form onsubmit="event.preventDefault(); const v = this.q.value.trim(); if (v) setArtStyle('libre:' + v);">
+                        <input type="text" name="q" placeholder="…ou décris une esthétique, un artiste" aria-label="Esthétique ou artiste libre">
+                        <button type="submit" class="btn-amber">Chercher</button>
+                    </form>
+                </div>`);
         }
 
         function detectTasteDomain(tasteObj) {
@@ -2827,128 +2918,250 @@ function jsonResponse(obj) {
             return null;
         }
 
-        // Œuvre d'art : page Wikipedia de l'œuvre, puis Art Institute of Chicago, puis Wikimedia Commons, puis page de l'artiste
-        async function fetchArtworkVisual(rec) {
-            const surname = (rec.artist || "").split(/\s+/).pop() || "";
-            const viaWiki = rec.wiki && await fetchWikipediaImage(rec.wiki, [], "")
-                || await fetchWikipediaImage(rec.artwork || "", [rec.artist], surname);
-            if (viaWiki && tasteKey(viaWiki.title + " " + viaWiki.description).includes(tasteKey(surname))) return { ...viaWiki, sourceBadge: "🎨 Œuvre · Wikipedia" };
+        // Pages web → images d'œuvres, lues par le Worker (/proxy/page-images) ; seules les pages qui citent l'artiste sont gardées
+        async function pageImages(urls, artist) {
+            urls = [...new Set(urls.filter(Boolean))].slice(0, 6);
+            if (!urls.length || !getWorkerSecret()) return [];
             try {
-                const data = await (await fetch(`https://api.artic.edu/api/v1/artworks/search?q=${encodeURIComponent(rec.artist + " " + (rec.artwork || ""))}&fields=id,title,artist_title,image_id,date_display&limit=12`)).json();
-                const hit = (data.data || []).find(a => a.image_id && tasteKey(a.artist_title || "").includes(tasteKey(surname)));
-                if (hit) return { title: `${hit.title} — ${hit.artist_title}`, imageUrl: `https://www.artic.edu/iiif/2/${hit.image_id}/full/843,/0/default.jpg`,
-                                  pageUrl: `https://www.artic.edu/artworks/${hit.id}`, sourceBadge: "🎨 Art Institute of Chicago", description: hit.date_display || "" };
-            } catch (_) {}
-            try {
-                const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(rec.artist + " " + (rec.artwork || ""))}&gsrlimit=10&prop=imageinfo&iiprop=url&iiurlwidth=1200&format=json&origin=*`;
-                const data = await (await fetch(url)).json();
-                const hit = Object.values(data?.query?.pages || {}).find(p => p.imageinfo?.[0]?.thumburl && tasteKey(p.title).includes(tasteKey(surname)) && !/\.(svg|pdf|tif)/i.test(p.title));
-                if (hit) return { title: hit.title.replace(/^File:|\.\w+$/g, ""), imageUrl: hit.imageinfo[0].thumburl, pageUrl: hit.imageinfo[0].descriptionurl || "", sourceBadge: "🎨 Wikimedia Commons", description: "" };
-            } catch (_) {}
-            const artistPage = await fetchWikipediaImage(rec.artist, ["peintre", "artist"]);
-            return artistPage ? { ...artistPage, sourceBadge: "🎨 Artiste · Wikipedia" } : null;
+                const res = await fetchT(getWorkerUrl() + "/proxy/page-images", { method: "POST", headers: { "Content-Type": "application/json", "X-App-Secret": getWorkerSecret() }, body: JSON.stringify({ urls, hint: artist }) }, 20000);
+                if (!res.ok) return [];
+                return ((await res.json()).images || []).map(i => ({ imageUrl: i.image, title: cleanArtTitle(i.title, artist), pageUrl: i.page, sourceBadge: "🎨 " + (i.site || "Site web") }));
+            } catch (_) { return []; }
+        }
+        // « Megacoach, by Syd Mead » → « Megacoach » ; nom de fichier ou mot technique → ""
+        function cleanArtTitle(t, artist = "") {
+            t = String(t || "").replace(/\.(jpe?g|png|webp)\b.*$/i, "").replace(/[_]+/g, " ").trim();
+            const esc = artist.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            if (artist) t = t.replace(new RegExp(`[\\s,–—|-]*(by|par|von|©)?\\s*${esc}\\b[\\s,:–—|-]*`, "i"), " ").trim();
+            if (t.length < 3 || /^(img|image|dsc|screenshot|photo|untitled|unnamed|cropped|thumbnail|home|gallery|portfolio)\b/i.test(t) || /^[\d\s-]+$/.test(t) || (t.match(/\d/g) || []).length > 6) return "";
+            return t.replace(/\s+(copy|edited|flat|final|web|small|large)\b/gi, "").slice(0, 120);
         }
 
-        // L'IA choisit un artiste visuel à faire découvrir, à partir de goûts tirés au hasard (goûts oubliés favorisés)
-        async function pickArtFromTastes() {
-            const sample = pickWeightedTastes(state.tastes, 14);
-            const lines = sample.map(t => `- ${t.word} (${t.category})`).join("\n");
-            if (getWorkerSecret()) {
-                try {
-                    const r = await askGeminiJson(`Voici quelques goûts de l'utilisateur :\n${lines}\n\nPropose UN artiste visuel (peintre, illustrateur, graveur, photographe, artiste conceptuel…) que l'utilisateur ne connaît probablement pas encore, dont l'univers prolonge un ou deux de ces goûts. Choisis une œuvre précise et célèbre de cet artiste, qui a sa propre page Wikipedia si possible.
-Réponds en JSON : {"artist":"Nom complet","artwork":"Titre exact de l'œuvre (langue d'origine ou anglais)","year":"année ou période","movement":"mouvement / courant","medium":"technique (huile sur toile, gravure…)","wiki":"Titre exact de la page Wikipedia de l'œuvre (ou de l'artiste)","why":"une phrase en français : pourquoi ça me parlera","inspired_by":["goût 1","goût 2"]}`, { temperature: 0.9 });
-                    if (r && r.artist) return { ...r, sample };
-                } catch (_) {}
+        // Images d'un artiste → [{ imageUrl, title, pageUrl, sourceBadge, description }], la meilleure en premier
+        async function fetchArtworkGallery(rec) {
+            const surname = tasteKey((rec.artist || "").split(/\s+/).pop() || "");
+            const exact = [], museum = [];
+            const jobs = [
+                (async () => {   // page Wikipedia de l'œuvre elle-même
+                    const w = (rec.wiki && await fetchWikipediaImage(rec.wiki)) || (rec.artwork && await fetchWikipediaImage(rec.artwork, [rec.artist], rec.artist.split(/\s+/).pop()));
+                    if (w && tasteKey(w.title + " " + w.description).includes(surname)) (rec.artwork && titleMatches(w.title, rec.artwork) ? exact : museum).push({ ...w, sourceBadge: "🎨 Œuvre · Wikipedia" });
+                })(),
+                (async () => {
+                    const data = await (await fetchT(`https://api.artic.edu/api/v1/artworks/search?q=${encodeURIComponent(rec.artist + " " + (rec.artwork || ""))}&fields=id,title,artist_title,image_id,date_display&limit=20`)).json();
+                    (data.data || []).filter(a => a.image_id && tasteKey(a.artist_title || "").includes(tasteKey(rec.artist))).slice(0, 4).forEach(h => museum.push({ title: h.title, imageUrl: `https://www.artic.edu/iiif/2/${h.image_id}/full/843,/0/default.jpg`,
+                        pageUrl: `https://www.artic.edu/artworks/${h.id}`, sourceBadge: "🎨 Art Institute of Chicago", description: h.date_display || "" }));
+                })(),
+                (async () => {
+                    const data = await (await fetchT(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent('"' + rec.artist + '" ' + (rec.artwork || ""))}&gsrlimit=12&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=1200&format=json&origin=*`)).json();
+                    Object.values(data?.query?.pages || {}).filter(p => p.imageinfo?.[0]?.thumburl && !/\.(svg|pdf|tif|webm|ogv)/i.test(p.title)
+                            && tasteKey(p.title + " " + (p.imageinfo[0].extmetadata?.Artist?.value || "").replace(/<[^>]+>/g, " ")).includes(surname)
+                            && !/portrait|photo of|signature|grave|tomb|exhibition|museum|statue/i.test(p.title)).slice(0, 4)
+                        .forEach(p => museum.push({ title: cleanArtTitle(p.title.replace(/^File:/, ""), rec.artist), imageUrl: p.imageinfo[0].thumburl, pageUrl: p.imageinfo[0].descriptionurl || "", sourceBadge: "🎨 Wikimedia Commons", description: "" }));
+                })()
+            ];
+            let web = [];
+            jobs.push((async () => {   // site officiel, portfolio, articles illustrés : seule source pour la plupart des artistes vivants
+                const known = ART_FALLBACK.find(f => tasteKey(f.artist) === tasteKey(rec.artist));
+                web = await pageImages([...(known?.pages || []), ...(rec.pages || []), rec.site], rec.artist);
+                if (web.length < 3) {
+                    const q = `${rec.artist} artist official website portfolio artwork ${rec.artwork || ""}`;
+                    const r = await askGeminiSearch(`Trouve des pages web qui MONTRENT des œuvres de l'artiste visuel « ${rec.artist} »${rec.movement ? ` (${rec.movement})` : ""} : son site officiel, un portfolio, un article illustré, une galerie. Cite chaque page en une ligne.`, q).catch(() => null);
+                    if (r) web = [...web, ...await pageImages(r.sources.map(x => x.uri), rec.artist)];
+                }
+            })());
+            await Promise.all(jobs.map(j => j.catch(() => {})));
+            const seen = new Set();
+            const all = [...exact, ...web.filter(w => rec.artwork && w.title && titleMatches(w.title, rec.artwork)), ...(web.length ? web : museum), ...(web.length ? museum : [])]
+                .filter(x => x.imageUrl && !seen.has(x.imageUrl) && seen.add(x.imageUrl));
+            return all.slice(0, ART_GALLERY_MAX + 4);   // quelques-unes de plus : certaines images peuvent refuser l'affichage
+        }
+
+        // Propose des artistes : 6 par requête, gardés en réserve par esthétique → la plupart des tirages ne consomment pas de quota IA
+        async function nextArtist(request = {}) {
+            const history = new Set(loadList(STORE.ART_HISTORY));
+            const known = new Set(state.tastes.map(t => tasteKey(t.word)));   // un artiste déjà dans tes goûts n'est pas une découverte
+            if (request.artist) return { artist: request.artist, artwork: request.artwork || "", why: request.why || "", style: request.style || "" };
+            let style = request.style || getArtStyle();
+            if (!style) {   // surprise : une esthétique au hasard, différente des dernières
+                const used = loadList(STORE.ART_HISTORY + ".styles").slice(-4);
+                const free = ART_STYLES.map(x => x[0]).filter(n => !used.includes(n));
+                style = free[Math.floor(Math.random() * free.length)];
+                pushList(STORE.ART_HISTORY + ".styles", style, 6);
             }
-            const f = ART_FALLBACK[Math.floor(Math.random() * ART_FALLBACK.length)];
-            return { ...f, why: f.why || "Sélection hors ligne (IA indisponible).", inspired_by: [], sample };
+            const label = artStyleLabel(style), desc = (ART_STYLES.find(x => x[0] === label) || [])[1] || label;
+            const fresh = (r) => r && r.artist && !history.has(tasteKey(r.artist)) && !known.has(tasteKey(r.artist));
+            const reserve = readMap(STORE.ART_RESERVE);
+            let pool = (reserve[label] || []).filter(fresh);
+            if (!pool.length && getWorkerSecret()) {
+                const tastes = pickWeightedTastes(state.tastes, 12).map(t => `${t.word} (${t.category})`).join(", ");
+                const avoid = [...loadList(STORE.ART_HISTORY).slice(-60), ...state.tastes.filter(t => detectTasteDomain(t) === "art").map(t => t.word).slice(0, 40), "Zdzisław Beksiński"];
+                try {
+                    const r = await askGeminiJson(`Tu es curateur d'art visuel. Esthétique demandée : ${desc}.
+Propose 6 artistes visuels (illustrateurs, concept artists, peintres, designers, photographes) qui l'incarnent. Artistes VIVANTS et contemporains bienvenus : au moins 4 sur 6, dont 3 peu connus du grand public. Si l'esthétique demandée est en fait le nom d'un artiste, mets cet artiste en premier, puis 5 artistes proches.
+Mes goûts, pour orienter le choix : ${tastes}.
+Artistes déjà vus ou déjà connus, interdits : ${avoid.join(", ")}.
+Uniquement des personnes réelles dont tu es sûr. Laisse un champ vide plutôt que d'inventer.
+JSON : [{"artist":"Nom complet","artwork":"titre exact d'une œuvre ou série, vide si pas sûr","year":"","movement":"courant","medium":"technique","site":"URL du site officiel ou portfolio, vide si pas sûr","why":"une phrase en français : ce qui va me frapper dans ses images","inspired_by":["un de mes goûts lié, facultatif"]}]`, { temperature: 1 });
+                    pool = (Array.isArray(r) ? r : r.artists || r.artistes || []).filter(x => x && x.artist).map(x => ({ ...x, artist: String(x.artist).trim(), style: label, site: /^https?:\/\//.test(x.site || "") ? x.site : "" }))
+                        .filter((x, i) => fresh(x) || (i === 0 && tasteKey(x.artist) === tasteKey(label)));
+                } catch (err) { console.warn("Artistes :", err.message); }
+            }
+            const pick = pool.shift();
+            reserve[label] = pool; writeMap(STORE.ART_RESERVE, reserve, 20);
+            if (pick) return pick;
+            // IA indisponible : la liste de secours, dans l'esthétique demandée si possible, sans répétition
+            const left = ART_FALLBACK.filter(f => !history.has(tasteKey(f.artist)));
+            const f = left.filter(x => x.style === label)[0] || left[Math.floor(Math.random() * left.length)];
+            return f ? { ...f, offline: true } : null;
         }
 
+        // Cherche un artiste + ses images ; request (facultatif) : { artist, artwork, style, why }
+        async function findArt(request = {}) {
+            for (let attempt = 0; attempt < 5; attempt++) {
+                const rec = await nextArtist(request);
+                if (!rec) break;
+                const gallery = await fetchArtworkGallery(rec);
+                if (!request.artist || gallery.length) pushList(STORE.ART_HISTORY, tasteKey(rec.artist), ART_HISTORY_MAX);
+                if (gallery.length) {
+                    return { kind: "art", gallery, pick: 0, artist: rec.artist, artwork: rec.artwork || "", year: rec.year || "", movement: rec.movement || "", medium: rec.medium || "", why: rec.why || "",
+                             style: rec.style || "", tasteWord: (rec.inspired_by || []).filter(Boolean).join(", "), offline: !!rec.offline };
+                }
+                if (request.artist) return null;
+            }
+            return null;
+        }
+        // Outil Live « montrer_oeuvre » : ce que Gemini te fait découvrir à l'oral s'affiche dans la Photo du jour
+        async function showArtFromLive(a) {
+            const req = { artist: String(a.artiste || "").trim(), artwork: String(a.oeuvre || "").trim(), style: a.esthetique ? "libre:" + String(a.esthetique).trim() : "", why: a.pourquoi || "" };
+            const art = await findArt(req);
+            if (!art) return { erreur: req.artist ? `aucune image trouvée pour ${req.artist} : propose un autre artiste` : "aucune image trouvée" };
+            localStorage.setItem(STORE.PHOTO_KIND, "art");
+            storeDailyPhoto(art);
+            switchCenterTab("photojour"); renderPhotoKindBar(); renderDailyPhoto();
+            const g = art.gallery[0];
+            return { affiche: true, artiste: art.artist, oeuvre_affichee: g.title || "titre non précisé par la source", nombre_images: Math.min(art.gallery.length, ART_GALLERY_MAX), courant: art.movement || undefined, consigne: "L'image est à l'écran : parles-en en deux ou trois phrases, sans inventer le titre s'il n'est pas précisé." };
+        }
+
+        // Visuel du jour gardé PAR TYPE (art, musique, film, livre)
+        function storeDailyPhoto(p) {
+            const date = new Date().toLocaleDateString("sv-SE");   // AAAA-MM-JJ, heure locale
+            state.dailyPhoto = { ...p, date };
+            let all = readMap(STORE.DAILY_PHOTO); if (all.date !== date) all = { date, kinds: {} };
+            all.kinds[p.kind] = state.dailyPhoto;
+            try { localStorage.setItem(STORE.DAILY_PHOTO, JSON.stringify(all)); } catch (_) {}
+        }
+        let _photoToken = 0;
         async function loadPhotoOfTheDay(forceNew = false) {
-            const box = document.getElementById("daily-photo-container");
+            const box = document.getElementById("daily-photo-container"), token = ++_photoToken;
             renderPhotoKindBar();
-            const kind = getPhotoKind(), todayKey = new Date().toISOString().slice(0, 10);
+            const kind = getPhotoKind(), todayKey = new Date().toLocaleDateString("sv-SE");
             if (!forceNew) {
-                try {
-                    const cached = JSON.parse(localStorage.getItem(STORE.DAILY_PHOTO) || "null");
-                    if (cached && cached.date === todayKey && cached.kind === kind && cached.imageUrl) { state.dailyPhoto = cached; renderDailyPhoto(); return; }
-                } catch (_) {}
+                const all = readMap(STORE.DAILY_PHOTO), cached = all.date === todayKey && all.kinds ? all.kinds[kind] : null;
+                if (cached && (cached.imageUrl || cached.gallery?.length)) { state.dailyPhoto = cached; renderDailyPhoto(); return; }
             }
-            if (!state.tastes.length) {
+            if (!state.tastes.length && kind !== "art") {
                 box.innerHTML = `<div class="hint-text">⚠️ Aucun goût chargé. Ouvre <strong>🎧 Goûts → ☁️ Charger Drive</strong>.</div>`;
                 return;
             }
-            box.innerHTML = `<div class="hint-text">⏳ ${kind === "art" ? "L'IA cherche un artiste à te faire découvrir…" : "Recherche d'un visuel cohérent avec tes goûts…"}</div>`;
+            box.innerHTML = `<div class="hint-text">⏳ ${kind === "art" ? `Recherche d'un artiste${getArtStyle() ? ` · ${escapeHtml(artStyleLabel(getArtStyle()))}` : ""}, puis de ses images…` : "Recherche d'un visuel cohérent avec tes goûts…"}</div>`;
             try {
-                let visual = null, meta = {};
+                let photo = null;
                 if (kind === "art") {
-                    for (let attempt = 0; attempt < 3 && !visual; attempt++) {
-                        const rec = await pickArtFromTastes();
-                        visual = await fetchArtworkVisual(rec);
-                        meta = { tasteWord: (rec.inspired_by || []).join(", ") || rec.sample.map(t => t.word).slice(0, 3).join(", "), tasteCategory: "Art", why: rec.why,
-                                 artist: rec.artist, artwork: rec.artwork || "", year: rec.year || "", movement: rec.movement || "", medium: rec.medium || "" };
-                    }
+                    photo = await findArt();
                 } else {
                     let pool = state.tastes.filter(t => detectTasteDomain(t) === kind);
                     if (kind === "music") {   // musique : artistes de ta bibliothèque notée en priorité
                         await ensureLibrary();
-                        const lib = pickLibraryArtists(4).map(a => ({ word: a.artist, category: a.style || "Musique" }));
+                        const lib = pickLibraryArtists(5).map(a => ({ word: a.artist, category: a.style || "Musique" }));
                         if (lib.length) pool = lib;
                     }
                     if (!pool.length) throw new Error(`Aucun goût de type « ${PHOTO_KINDS[kind]} » trouvé`);
                     const fetcher = kind === "music" ? fetchAlbumCoverVisual : kind === "cinema" ? fetchMoviePosterVisual : fetchBookOrComicFirstCover;
-                    for (const t of (kind === "music" ? pool : pickWeightedTastes(pool, 4))) {   // jusqu'à 4 goûts essayés : on garde le premier résultat cohérent
-                        visual = await fetcher(t.word, t.category || "");
-                        if (visual) { meta = { tasteWord: t.word, tasteCategory: t.category }; break; }
+                    const seen = new Set(loadList(STORE.ART_HISTORY + "." + kind));
+                    const order = kind === "music" ? pool : pickWeightedTastes(pool, 8);
+                    for (const t of [...order.filter(t => !seen.has(tasteKey(t.word))), ...order.filter(t => seen.has(tasteKey(t.word)))].slice(0, 5)) {   // déjà vus : en dernier
+                        const v = await fetcher(t.word, t.category || "");
+                        if (v) { photo = { kind, ...v, tasteWord: t.word, tasteCategory: t.category }; pushList(STORE.ART_HISTORY + "." + kind, tasteKey(t.word), 40); break; }
                     }
                 }
-                if (!visual) throw new Error("Aucun visuel cohérent trouvé");
-                state.dailyPhoto = { date: todayKey, kind, ...visual, ...meta, title: visual.title, sourceTitle: visual.title };
-                localStorage.setItem(STORE.DAILY_PHOTO, JSON.stringify(state.dailyPhoto));
+                if (token !== _photoToken) return;   // un autre tirage a été demandé entre-temps
+                if (!photo) throw new Error(kind === "art" ? "Aucune image trouvée pour les artistes proposés" + (getWorkerSecret() ? " (le Worker v4.7 est-il en ligne ?)" : " : secret Worker manquant") : "Aucun visuel cohérent trouvé");
+                storeDailyPhoto(photo);
                 renderDailyPhoto();
             } catch (err) {
-                box.innerHTML = `<div class="hint-text">⚠️ ${escapeHtml(err.message)} — clique sur « 🎲 Nouveau tirage ».</div>`;
+                if (token === _photoToken) box.innerHTML = `<div class="hint-text">⚠️ ${escapeHtml(err.message)} — clique sur « 🎲 Nouveau tirage ».</div>`;
             }
         }
 
-        function renderDailyPhoto() {
+        function pickArtImage(i) { const p = state.dailyPhoto; if (p?.gallery?.[i]) { p.pick = i; renderDailyPhoto(); } }
+        // Image refusée par son site : elle est retirée et la suivante la remplace
+        function dropArtImage(url) {
             const p = state.dailyPhoto; if (!p) return;
+            if (p.gallery) {
+                p.gallery = p.gallery.filter(g => g.imageUrl !== url); p.pick = 0;
+                if (p.gallery.length) { storeDailyPhoto(p); renderDailyPhoto(); return; }
+            }
+            document.getElementById("daily-photo-container").innerHTML = `<div class="hint-text">⚠️ Le site d'origine refuse d'afficher cette image ici. ${p.pageUrl ? `<a class="radar-link" href="${escapeAttr(safeUrl(p.pageUrl))}" target="_blank" rel="noopener">La voir sur le site ↗</a> ou ` : ""}clique sur « 🎲 Nouveau tirage ».</div>`;
+        }
+        // Image affichée en ce moment (galerie d'art, ou visuel unique pour musique / film / livre)
+        function currentVisual() {
+            const p = state.dailyPhoto; if (!p) return null;
+            const g = p.gallery ? (p.gallery[p.pick || 0] || p.gallery[0]) : p;
+            const shown = p.artist ? (g.title && p.artwork && titleMatches(g.title, p.artwork) ? p.artwork : g.title || "") : p.title;
+            return { ...g, work: shown, title: p.artist ? `${shown || "Œuvre"} — ${p.artist}` : p.title };
+        }
+        function renderDailyPhoto() {
+            const p = state.dailyPhoto, v = currentVisual(); if (!p || !v) return;
+            const isMain = p.artist && p.artwork && v.work === p.artwork;   // l'année et la technique ne valent que pour l'œuvre citée
             document.getElementById("daily-photo-container").innerHTML = `
                 <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
                     <span class="tag-badge amber">📅 ${escapeHtml(p.date)}</span>
-                    <span class="tag-badge">${escapeHtml(p.sourceBadge || "Visuel")}</span>
-                    <span class="tag-badge fusion">✨ D'après : ${escapeHtml(p.tasteWord || "")}</span>
-                    ${p.pageUrl ? `<a class="radar-link" href="${escapeAttr(safeUrl(p.pageUrl))}" target="_blank" rel="noopener">Source ↗</a>` : ""}
+                    <span class="tag-badge">${escapeHtml(v.sourceBadge || "Visuel")}</span>
+                    ${p.style ? `<span class="tag-badge fusion">${escapeHtml(p.style)}</span>` : ""}
+                    ${p.tasteWord ? `<span class="tag-badge fusion">✨ D'après : ${escapeHtml(p.tasteWord)}</span>` : ""}
+                    ${v.pageUrl ? `<a class="radar-link" href="${escapeAttr(safeUrl(v.pageUrl))}" target="_blank" rel="noopener">Source ↗</a>` : ""}
                 </div>
                 <figure class="daily-figure">
-                    <img src="${escapeAttr(safeUrl(p.imageUrl))}" alt="${escapeAttr(p.title)}" referrerpolicy="no-referrer">
+                    <img src="${escapeAttr(safeUrl(v.imageUrl))}" alt="${escapeAttr(v.title)}" referrerpolicy="no-referrer" onerror="dropArtImage(${jsArg(v.imageUrl)})">
                 </figure>
+                ${p.gallery && p.gallery.length > 1 ? `<div class="art-strip" role="group" aria-label="Autres images de cet artiste">${p.gallery.slice(0, ART_GALLERY_MAX).map((g, i) =>
+                    `<button type="button" class="${i === (p.pick || 0) ? "on" : ""}" onclick="pickArtImage(${i})" aria-label="Image ${i + 1}${g.title ? " : " + escapeAttr(g.title) : ""}"><img src="${escapeAttr(safeUrl(g.imageUrl))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentElement.remove()"></button>`).join("")}</div>` : ""}
                 ${p.artist ? `
                 <div class="art-cartel">
                     <div class="cartel-artist">${escapeHtml(p.artist)}</div>
-                    <div class="cartel-work"><em>${escapeHtml(p.artwork || p.title)}</em>${p.year ? `, ${escapeHtml(p.year)}` : ""}</div>
-                    ${(p.medium || p.movement) ? `<div class="cartel-meta">${escapeHtml([p.medium, p.movement].filter(Boolean).join(" · "))}</div>` : ""}
-                    ${(p.artwork && p.sourceTitle && !titleMatches(p.sourceTitle, p.artwork)) ? `<div class="cartel-meta">Image trouvée : ${escapeHtml(p.sourceTitle)}</div>` : ""}
+                    <div class="cartel-work">${v.work ? `<em>${escapeHtml(v.work)}</em>` : "Titre non précisé par la source"}${isMain && p.year ? `, ${escapeHtml(p.year)}` : ""}</div>
+                    ${(p.medium || p.movement) ? `<div class="cartel-meta">${escapeHtml([isMain || !p.gallery ? p.medium : "", p.movement].filter(Boolean).join(" · "))}</div>` : ""}
+                    ${p.artwork && !isMain ? `<div class="cartel-meta">À voir aussi : ${escapeHtml(p.artwork)}${p.year ? " (" + escapeHtml(p.year) + ")" : ""}</div>` : ""}
                 </div>` : ""}
                 <div>
                     ${p.artist ? "" : `<strong class="daily-title">${escapeHtml(p.title)}</strong>`}
                     ${p.why ? `<p class="daily-why">${escapeHtml(p.why)}</p>` : ""}
-                    ${p.description ? `<p class="hint-text" style="margin-top:4px;">${escapeHtml(p.description)}</p>` : ""}
+                    ${v.description ? `<p class="hint-text" style="margin-top:4px;">${escapeHtml(v.description)}</p>` : ""}
+                    ${p.artist ? `<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
+                        <button type="button" class="btn-brass" onclick="keepDailyArtist()">❤️ J'aime cet artiste</button>
+                        <button type="button" onclick="moreLikeDailyArt()">🎨 Dans le même esprit</button></div>` : ""}
                 </div>`;
         }
+        // ❤️ : l'artiste entre dans gouts.json (il oriente les tirages suivants et n'est plus reproposé comme découverte)
+        function keepDailyArtist() {
+            const p = state.dailyPhoto; if (!p?.artist) return;
+            upsertTaste(p.artist, { category: "Art & Illustration", keywords: [p.style, p.movement].filter(Boolean) });
+            showToast(`❤️ ${p.artist} ajouté à tes goûts`);
+        }
+        function moreLikeDailyArt() { const p = state.dailyPhoto; if (p?.artist) setArtStyle(`libre:dans l'esprit de ${p.artist}`); }
 
         async function saveDailyPhotoToMoodboard() {
-            const p = state.dailyPhoto; if (!p) return;
+            const v = currentVisual(); if (!v) return;
             showToast("Palette et analyse en cours…");
-            await addMoodCardFromSource({ kind: "web", url: p.imageUrl, title: p.title, pageUrl: p.pageUrl, credit: p.sourceBadge });
+            await addMoodCardFromSource({ kind: "web", url: v.imageUrl, title: v.title, pageUrl: v.pageUrl, credit: v.sourceBadge });
             switchCenterTab("design");
         }
 
         function discussDailyPhotoInLive() {
-            const p = state.dailyPhoto; if (!p) return;
+            const p = state.dailyPhoto, v = currentVisual(); if (!p || !v) return;
             sendInstructionToLive(
-                `Mon visuel du jour : « ${p.title} »${p.artist ? ` de ${p.artist}` : ""}, choisi d'après mes goûts (${p.tasteWord}). ${p.why || p.description || ""} ` +
-                `Parle-moi de cette œuvre et de son auteur en quelques phrases vivantes, puis propose-moi un ou deux artistes ou œuvres voisines à découvrir.`,
+                `Mon visuel du jour : ${p.artist ? `une œuvre de ${p.artist}${v.work ? ` (« ${v.work} »)` : ""}` : `« ${p.title} »`}${p.style ? `, esthétique ${p.style}` : ""}. ${p.why || v.description || ""} ` +
+                `Parle-moi de cette œuvre et de son auteur en quelques phrases vivantes, puis propose-moi un artiste voisin et affiche-le avec montrer_oeuvre si je suis d'accord.`,
                 "Visuel du jour envoyé à Gemini Live"
             );
         }
@@ -3079,15 +3292,22 @@ Réponds en JSON : {"artist":"Nom complet","artwork":"Titre exact de l'œuvre (l
             return blocks.join("\n\n");
         }
 
-        function buildLiveSystemInstruction(maxChars = LIVE_MAX_PROMPT) {
+        // form : forme de setup envoyée ; elle décide des outils que Gemini possède vraiment
+        function buildLiveSystemInstruction(maxChars = LIVE_MAX_PROMPT, form = "complet") {
+            const hasTools = form !== "minimal";
+            const nativeSearch = form === "complet" && !!document.getElementById("live-ctx-web")?.checked;
             const baseRules = document.getElementById("claude-md-box").value.trim();
             const now = new Date();
             let parts = [
                 "Tu es le Cerveau IA vocal de l'utilisateur. Suis le NOYAU ci-dessous (personnalité, goûts, idées, voix) : il prime sur tout le reste.",
-                "UNIVERS : quand je demande une musique qui fait penser à un univers de mes goûts (jeu, film, livre, franchise — ex. Wizards of the Coast = Donjons & Dragons), appelle `music_univers`, jamais `play_youtube_music` avec le nom de l'univers.",
-                "ACCÈS INTERNET : tu as l'outil `recherche_web` (et parfois `googleSearch`). Pour toute info récente (dernières sorties, actualité, dates), appelle-le au lieu de dire que tu n'as pas accès à Internet.",
+                ...(hasTools ? [
+                    "RECHERCHE : tu ES connecté à Internet, par l'outil `recherche_web`" + (nativeSearch ? " et par ta recherche Google intégrée" : "") + ". Dès qu'une réponse dépend d'une info récente ou que tu n'es pas sûr, appelle l'outil TOUT DE SUITE, sans demander la permission et sans prévenir longuement. Il est interdit de répondre que tu ne peux pas faire de recherche : si l'outil renvoie une erreur, dis en une phrase laquelle.",
+                    "DERNIÈRE SORTIE : « le dernier morceau / single / album de X », « la nouveauté de X » → appelle directement `jouer_derniere_sortie` (artist, type). L'outil trouve la sortie ET la lance : ne cherche rien avant, ne devine pas le titre.",
+                    "UNIVERS : quand je demande une musique qui fait penser à un univers de mes goûts (jeu, film, livre, franchise — ex. Wizards of the Coast = Donjons & Dragons), appelle `music_univers`, jamais `play_youtube_music` avec le nom de l'univers.",
+                    "ART : quand tu me fais découvrir un artiste visuel, ou que je demande à voir une œuvre ou une esthétique (ex. cassette futurism), appelle `montrer_oeuvre` pour l'afficher à l'écran pendant que tu en parles."
+                ] : ["Dans cette session de secours tu n'as aucun outil (ni recherche, ni musique). Si je demande l'un ou l'autre, dis-le en une phrase."]),
                 `Nous sommes le ${now.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}, il est ${now.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} (fuseau ${Intl.DateTimeFormat().resolvedOptions().timeZone}). Pour l'agenda, convertis « demain », « vendredi »… en date AAAA-MM-JJ.`,
-                "LECTEUR YOUTUBE INTÉGRÉ & RECHERCHE DU DERNIER ALBUM : Dès que l'utilisateur te demande de lancer, jouer, mettre ou écouter un morceau, un album ou le DERNIER ALBUM d'un artiste (ou dès qu'il clique sur le bouton Dernier Album), tu DOIS d'abord utiliser la recherche Google intégrée (`googleSearch`, ou l'outil `recherche_web` si elle n'est pas disponible) pour vérifier quel est réellement le DERNIER album studio / sortie la plus récente de cet artiste (titre exact de l'album et année), puis appeler l'outil `play_youtube_music` DÈS que tu connais le titre exact, AVANT de présenter l'album (la musique démarre pendant que tu parles et baisse automatiquement sous ta voix), avec `artist`, `album`, `year` et `query` sous la forme `Artiste - Nom Exact de l'Album full album`. N'utilise JAMAIS 'Artiste latest album'. Si l'utilisateur demande plusieurs albums ou « ensuite / après », mets `when`=\"queue\" pour les suivants. Pour passer au suivant, mettre en pause ou voir la file : outil `music_control`.",
+                ...(hasTools ? ["LECTEUR YOUTUBE INTÉGRÉ : pour un morceau ou un album PRÉCIS, appelle `play_youtube_music` dès que tu connais le titre exact, AVANT d'en parler (la musique démarre pendant que tu parles et baisse sous ta voix), avec `artist`, `album` ou `title`, et `query` sous la forme `Artiste - Titre exact` (ajoute `full album` seulement pour un album). Plusieurs demandes ou « ensuite / après » : `when`=\"queue\" pour les suivantes. Suivant, pause, file : outil `music_control`."] : []),
                 baseRules
             ];
 
@@ -3194,12 +3414,13 @@ Réponds en JSON : {"artist":"Nom complet","artwork":"Titre exact de l'œuvre (l
                         appendTranscript("sys", "⏸ Lecture interrompue — marque-page conservé.");
                     }
                 }
-                if (sc.inputTranscription?.text) { state.lastUserSpeechAt = Date.now(); appendTranscript("user", sc.inputTranscription.text, true); }
+                if (sc.inputTranscription?.text) { state.lastUserSpeechAt = Date.now(); state._toolsThisTurn = 0; appendTranscript("user", sc.inputTranscription.text, true); }
                 if (sc.outputTranscription?.text) {
                     appendTranscript("ai", sc.outputTranscription.text, true);
                 }
 
                 const parts = sc.modelTurn?.parts || [];
+                if (parts.length) state._modelBusyUntil = Date.now() + 6000;   // Gemini est en train de répondre
                 for (const p of parts) {
                     if (p.thought) continue;   // bloc de réflexion : jamais affiché ni lu
                     if (p.text && !sc.outputTranscription) {
@@ -3214,10 +3435,14 @@ Réponds en JSON : {"artist":"Nom complet","artwork":"Titre exact de l'œuvre (l
 
                 if (sc.turnComplete || sc.generationComplete) {
                     state.dropLiveAudio = false;   // le tour coupé est terminé : le suivant sera joué normalement
+                    const said = liveTurnBuffers.ai;
                     finalizeLiveTranscriptTurn("ai");
+                    if (sc.turnComplete) state._modelBusyUntil = 0;
+                    if (said && !state.continuousReading) nudgeIfSearchRefused(said);
                 }
 
-                if ((sc.turnComplete || sc.generationComplete) && state.continuousReading && state.activeBookId && !state._advancingBookSegment) {
+                // Un seul signal fait avancer la lecture : « turnComplete ». Avec « generationComplete » en plus, un segment pouvait être sauté.
+                if (sc.turnComplete && state.continuousReading && state.activeBookId && !state._advancingBookSegment) {
                     state._advancingBookSegment = true;
                     const book = state.books.find(b => b.id === state.activeBookId);
                     if (book) {
@@ -3325,7 +3550,7 @@ Réponds en JSON : {"artist":"Nom complet","artwork":"Titre exact de l'œuvre (l
             const probe = await probeLiveCascade(finalWsUrl, protocols);
             if (!state.liveRunning) { if (probe && probe.ws) try { probe.ws.close(); } catch (_) {} return; }
             if (!probe) {
-                appendTranscript("sys", "Aucun modèle Live n'a accepté la connexion. Détail des essais : onglet 🔀 Cascade (survol des modèles barrés).");
+                appendTranscript("sys", "Aucun modèle Live n'a accepté la connexion. Détail des essais : ⚙️ Config → Cascade (survol des modèles barrés).");
                 stopGeminiLiveSession(true);
                 renderCascadePipeline();
                 return;
@@ -3403,7 +3628,8 @@ Réponds en JSON : {"artist":"Nom complet","artwork":"Titre exact de l'œuvre (l
                 setLiveBadge(`🎙️ Live : ${state.activeLiveModel}`);
                 const resumed = !!(probe.usedHandle);
                 appendTranscript("sys", `Reconnecté (${state.activeLiveModel}${resumed ? ", conversation reprise" : ""}).`);
-                if (!resumed) sendSilentContext(buildReconnectRecap());
+                state._reconnecting = false;
+                if (!resumed) sendSilentContext(buildReconnectRecap(), "reprise");
                 if (state.continuousReading && state.activeBookId) speakCurrentBookSegment();
                 state._reconnecting = false;
                 return;
@@ -3435,8 +3661,12 @@ Réponds en JSON : {"artist":"Nom complet","artwork":"Titre exact de l'œuvre (l
             { name: "get_reading_context", description: "Renvoie le livre en cours de lecture et le passage actuel.", parameters: { type: "OBJECT", properties: {} } },
             { name: "get_moodboard", description: "Renvoie les références visuelles du moodboard (titres, palettes, ambiances).", parameters: { type: "OBJECT", properties: {} } },
             { name: "get_deliverables", description: "Renvoie les travaux et livrables en cours.", parameters: { type: "OBJECT", properties: {} } },
-            { name: "music_mode", description: "Règle la lecture automatique. tous = aléatoire sur tous les goûts ; style = rester dans un style (ex. Black Metal, Folk / Neo-Folk) et/ou une ambiance (doux, énergique, sombre…). À appeler dès que l'utilisateur demande un style ou une ambiance, AVANT de lancer le premier morceau.",
-              parameters: { type: "OBJECT", properties: { mode: { type: "STRING", enum: ["tous", "style"] }, style: { type: "STRING", description: "Style général (vide = garder celui du morceau en cours)" }, ambiance: { type: "STRING", description: "Ambiance libre, ex. doux, épique, mélancolique" } }, required: ["mode"] } },
+            { name: "jouer_derniere_sortie", description: "Trouve la VRAIE dernière sortie d'un artiste ou d'un groupe (Deezer, iTunes, MusicBrainz, à jour) et la lance aussitôt. À appeler pour « le dernier morceau / single / album de X », « la nouveauté de X ». Aucune recherche préalable nécessaire.",
+              parameters: { type: "OBJECT", properties: { artist: { type: "STRING", description: "Nom exact de l'artiste ou du groupe" }, type: { type: "STRING", enum: ["morceau", "album"], description: "morceau (défaut) ou album" }, when: { type: "STRING", enum: ["now", "queue"] } }, required: ["artist"] } },
+            { name: "montrer_oeuvre", description: "Affiche à l'écran, dans la Photo du jour, une œuvre d'un artiste visuel (peintre, illustrateur, concept artist, photographe ; vivants compris) avec son nom. Donne artiste si tu en as un en tête, sinon une esthétique (ex. cassette futurism, dieselpunk, dark fantasy) et l'app en trouve un nouveau.",
+              parameters: { type: "OBJECT", properties: { artiste: { type: "STRING" }, oeuvre: { type: "STRING", description: "Titre précis, facultatif" }, esthetique: { type: "STRING", description: "Courant ou ambiance visuelle" }, pourquoi: { type: "STRING", description: "Une phrase : pourquoi ça plaira à l'utilisateur" } } } },
+            { name: "music_mode", description: "Règle la lecture automatique. mode : tous = aléatoire sur tous les goûts ; style = rester dans un style (ex. Black Metal, Folk / Neo-Folk) et/ou une ambiance (doux, énergique, sombre…), à appeler AVANT de lancer le premier morceau. source : fichier = uniquement les morceaux de son classeur ; decouvertes = le classeur, plus de temps en temps un nouveau morceau du même style.",
+              parameters: { type: "OBJECT", properties: { mode: { type: "STRING", enum: ["tous", "style"] }, source: { type: "STRING", enum: ["fichier", "decouvertes"], description: "Ne le remplis que si l'utilisateur en parle" }, style: { type: "STRING", description: "Style général (vide = garder celui du morceau en cours)" }, ambiance: { type: "STRING", description: "Ambiance libre, ex. doux, épique, mélancolique" } }, required: ["mode"] } },
             { name: "music_univers", description: "Joue de la musique qui FAIT PENSER à un univers des goûts de l'utilisateur (jeu, film, livre, franchise : ex. Wizards of the Coast = Donjons & Dragons, Warhammer, Elden Ring…), puis garde cet univers pour la suite. À utiliser au lieu de play_youtube_music quand il parle d'un univers et non d'un artiste : ne cherche JAMAIS un groupe qui porte le nom de l'univers.",
               parameters: { type: "OBJECT", properties: { univers: { type: "STRING", description: "Nom de l'univers tel que dit par l'utilisateur" } }, required: ["univers"] } },
             { name: "recherche_web", description: "Recherche Google à jour (sorties récentes, dernier album, actualité, dates, horaires…). Utilise-la dès qu'une info peut avoir changé depuis ton entraînement. Tu ES connecté à Internet grâce à cet outil : ne dis jamais le contraire.",
@@ -3559,20 +3789,35 @@ Réponds en JSON : {"artist":"Nom complet","artwork":"Titre exact de l'œuvre (l
             return null;
         }
 
+        // ⚙️ Délai maximal (ms) d'un outil : au-delà, Gemini reçoit une erreur claire au lieu de rester muet
+        const LIVE_TOOL_TIMEOUT_MS = 28000;
         async function handleLiveToolCalls(ws, calls) {
-            const functionResponses = [];
-            for (const fc of calls) {
-                let result;
+            state._toolsThisTurn = (state._toolsThisTurn || 0) + calls.length;
+            const functionResponses = await Promise.all(calls.map(async fc => {
+                let result, timer;
+                const run = (async () => {
+                    const r = await runOrgaTool(fc.name, fc.args || {});
+                    return r === null ? await runLiveTool(fc.name, fc.args || {}) : r;
+                })();
                 try {
-                    result = await runOrgaTool(fc.name, fc.args || {});
-                    if (result === null) result = await runLiveTool(fc.name, fc.args || {});
-                }
-                catch (err) { result = { erreur: err.message }; }
-                functionResponses.push({ id: fc.id, name: fc.name, response: { result } });
-            }
-            if (functionResponses.length && ws.readyState === WebSocket.OPEN) {
-                ws.send(JSON.stringify({ toolResponse: { functionResponses } }));
-            }
+                    result = await Promise.race([run, new Promise((_, ko) => { timer = setTimeout(() => ko(new Error("l'outil met trop de temps à répondre")), LIVE_TOOL_TIMEOUT_MS); })]);
+                } catch (err) { result = { erreur: err.message }; }
+                clearTimeout(timer);
+                return { id: fc.id, name: fc.name, response: { result } };
+            }));
+            if (functionResponses.length && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ toolResponse: { functionResponses } }));
+        }
+
+        // Gemini répond parfois « je ne peux pas faire de recherche » sans essayer. Quand ça arrive sans qu'aucun outil n'ait été appelé,
+        // l'app insiste à ta place (une seule fois par demande).
+        const SEARCH_REFUSAL_RE = /(ne (peux|suis|dispose|parviens)( malheureusement)? pas|n'ai (malheureusement )?pas|impossible (de|d')|incapable|pas (la possibilité|en mesure|la capacité)|cannot|can't|unable)[^.!?]{0,90}(recherche|internet|web|en ligne|google|temps réel|navigu|search|à jour|récent)/i;
+        function nudgeIfSearchRefused(said) {
+            if (state._toolsThisTurn || !SEARCH_REFUSAL_RE.test(String(said || "").replace(/[’`]/g, "'"))) return false;
+            const asked = [...(state.liveHistory || [])].reverse().find(h => h.role === "Moi");
+            if (!asked || state._nudgedFor === asked.text || !state.liveReady) return false;
+            state._nudgedFor = asked.text;
+            appendTranscript("sys", "🔁 Gemini a refusé de chercher : l'app insiste à ta place.");
+            return sendRawClientText(`(Tu as bien accès à Internet. Appelle maintenant l'outil adapté — jouer_derniere_sortie pour la dernière sortie d'un artiste, recherche_web pour le reste — pour répondre à ma demande : « ${asked.text.slice(0, 300)} ». Ne t'excuse pas, n'explique rien : agis.)`);
         }
 
         function runLiveTool(name, a) {
@@ -3597,17 +3842,24 @@ Réponds en JSON : {"artist":"Nom complet","artwork":"Titre exact de l'œuvre (l
                 return playUniverseNow().then(n => n ? `Univers « ${u.name} » (${u.hint}). Lecture lancée : ${n.label}${n.why ? " — " + n.why : ""}. Les morceaux suivants resteront dans cet univers.`
                                                      : { erreur: `Aucun morceau trouvé pour l'univers « ${u.name} »` });
             }
+            if (name === "jouer_derniere_sortie") {
+                const artist = String(a.artist || "").trim(); if (!artist) return { erreur: "nom d'artiste manquant" };
+                return playLatestRelease(artist, a.type === "album" ? "album" : "morceau", a.when === "queue");
+            }
+            if (name === "montrer_oeuvre") return showArtFromLive(a);
             if (name === "recherche_web") {
                 const q = String(a.question || "").slice(0, 400);
                 appendTranscript("sys", "🔎 Recherche web : " + q);
-                return askGeminiText(`Nous sommes le ${new Date().toLocaleDateString("fr-FR")}. Réponds en français, en 5 phrases maximum, avec les faits précis (titres exacts, dates). Question : ${q}`, { search: true, raw: true })
-                    .then(t => ({ reponse: t.trim().slice(0, 2500), modele: state.lastTextModel }))
+                return askGeminiSearch(`Nous sommes le ${new Date().toLocaleDateString("fr-FR")}. Réponds en français, en 5 phrases maximum, avec les faits précis (titres exacts, dates). Question : ${q}`, q)
+                    .then(r => ({ reponse: r.text.trim().slice(0, 2500), sources: r.sources.slice(0, 4).map(x => x.title), via: r.via }))
                     .catch(e => ({ erreur: "Recherche indisponible : " + e.message }));
             }
             if (name === "music_mode") {
+                if (a.source) setDjSource(a.source === "fichier" ? "fichier" : "mix", true);
                 setMusicMode(a.mode === "tous" ? "all" : "style", a.style || "", a.ambiance || "", true);
                 const m = getMusicMode();
-                return m.mode === "all" ? "Lecture automatique : aléatoire sur tous les goûts." : `Lecture automatique : style « ${m.style || activeStyle() || "en cours"} »${m.mood ? ", ambiance " + m.mood : ""}. Les prochains morceaux respecteront ce choix.`;
+                const srcTxt = getDjSource() === "fichier" ? " Uniquement des morceaux de son classeur." : " Son classeur, avec une découverte de temps en temps.";
+                return m.mode === "all" ? "Lecture automatique : aléatoire sur tous les goûts." + srcTxt : `Lecture automatique : style « ${m.style || activeStyle() || "en cours"} »${m.mood ? ", ambiance " + m.mood : ""}. Les prochains morceaux respecteront ce choix.${srcTxt}`;
             }
             if (name === "music_control") {
                 const act = a.action;
@@ -3676,19 +3928,25 @@ Réponds en JSON : {"artist":"Nom complet","artwork":"Titre exact de l'œuvre (l
                     responseModalities: ["AUDIO"],
                     speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } }
                 },
-                systemInstruction: { parts: [{ text: buildLiveSystemInstruction(form === "minimal" ? LIVE_MAX_PROMPT_MINIMAL : LIVE_MAX_PROMPT) }] }
+                systemInstruction: { parts: [{ text: buildLiveSystemInstruction(form === "minimal" ? LIVE_MAX_PROMPT_MINIMAL : LIVE_MAX_PROMPT, form) }] }
             };
+            const rich = form === "complet" || form === "sans-recherche";
+            // Gemini 3.8 Live et 4 Live exécutent les outils EN ARRIÈRE-PLAN par défaut : le modèle continue de parler sans attendre
+            // le résultat (« je ne peux pas chercher… »). BLOCKING = il attend la réponse de l'outil avant de parler.
+            const waitTools = rich && /^gemini-(3\.8|4(\.\d+)?)-live(?!-extended)/.test(model);
+            const fns = [LIVE_YT_TOOL, ...LIVE_CONTEXT_TOOLS, ...LIVE_ORGA_TOOLS].map(f => waitTools ? { ...f, behavior: "BLOCKING" } : f);
             if (form !== "minimal") {
                 setup.inputAudioTranscription = {};
                 setup.outputAudioTranscription = {};
                 const tools = [];
                 if (form === "complet" && document.getElementById("live-ctx-web")?.checked) tools.push({ googleSearch: {} });
-                tools.push({ functionDeclarations: [LIVE_YT_TOOL, ...LIVE_CONTEXT_TOOLS, ...LIVE_ORGA_TOOLS] });
+                tools.push({ functionDeclarations: fns });
                 setup.tools = tools;
             }
-            if (form === "complet" || form === "sans-recherche") {
-                // Pensées des modèles « thinking » jamais renvoyées (fiable, contrairement à un filtre de texte)
-                setup.generationConfig.thinkingConfig = { includeThoughts: false };
+            if (rich) {
+                // Pensées jamais renvoyées. 3.8 Live et 4 Live REFUSENT ce réglage (setup rejeté → on perdait la recherche et la reprise
+                // de session) : il n'est envoyé qu'aux modèles qui l'acceptent.
+                if (/extended-thinking|gemini-2\.5/.test(model)) setup.generationConfig.thinkingConfig = { includeThoughts: false };
                 // Reprise de session : Google renvoie un jeton réutilisable après une coupure
                 // Un jeton de reprise n'est valable que pour le modèle qui l'a émis
                 const sameModel = state.liveResumeHandle && state.liveResumeModel === model;
@@ -3729,13 +3987,23 @@ Réponds en JSON : {"artist":"Nom complet","artwork":"Titre exact de l'œuvre (l
 
         // Mémoire par modèle de la forme de setup qui a marché (jamais de « gagnant » global :
         // la cascade repart TOUJOURS du meilleur modèle, sinon une panne passagère figeait la session en 2.5).
+        // ⚙️ Durée (ms) pendant laquelle une forme de secours est réutilisée avant de retenter la forme complète. 3 h par défaut.
+        const LIVE_FORM_MEMORY_MS = 3 * 3600 * 1000;
         function loadLiveForms() {
+            const out = {};
             try {
                 const f = JSON.parse(localStorage.getItem(LIVE_WINNER_KEY) || "{}");
-                return (f && typeof f === "object" && !f.model) ? f : {};   // l'ancien format { model, form } est ignoré
-            } catch (_) { return {}; }
+                for (const [m, v] of Object.entries(f || {}))   // les anciennes entrées (texte simple) sont ignorées : la forme complète est retentée
+                    if (v && v.form && (v.form === LIVE_SETUP_FORMS[0] || Date.now() - v.at < LIVE_FORM_MEMORY_MS)) out[m] = v.form;
+            } catch (_) {}
+            return out;
         }
-        function saveLiveForm(model, form) { const o = loadLiveForms(); o[model] = form; localStorage.setItem(LIVE_WINNER_KEY, JSON.stringify(o)); }
+        function saveLiveForm(model, form) {
+            let o = {}; try { o = JSON.parse(localStorage.getItem(LIVE_WINNER_KEY) || "{}") || {}; } catch (_) {}
+            const prev = o[model];
+            o[model] = { form, at: prev && prev.form === form && Date.now() - prev.at < LIVE_FORM_MEMORY_MS ? prev.at : Date.now() };
+            localStorage.setItem(LIVE_WINNER_KEY, JSON.stringify(o));
+        }
         state.liveCooldown = {};   // modèle -> horodatage jusqu'auquel on l'évite (429)
 
         // maxIndex : ne tester que les modèles mieux classés que cet index (remontée automatique)
@@ -3812,7 +4080,7 @@ Réponds en JSON : {"artist":"Nom complet","artwork":"Titre exact de l'œuvre (l
             const badge = document.getElementById("live-header-badge");
             badge.className = "status-pill live"; setLiveBadge(`🎙️ Live : ${state.activeLiveModel}`);
             appendTranscript("sys", `⬆ Remontée : ${from} → ${state.activeLiveModel} (forme « ${probe.form} »).`);
-            sendSilentContext(buildReconnectRecap());
+            sendSilentContext(buildReconnectRecap(), "reprise");
             scheduleLiveUpgrade();
         }
 
@@ -3966,11 +4234,25 @@ Réponds en JSON : {"artist":"Nom complet","artwork":"Titre exact de l'œuvre (l
             if (dropIncoming && state.liveRunning) state.dropLiveAudio = true;
         }
 
-        // Contexte silencieux : Gemini le lit mais ne prend PAS la parole (turnComplete: false)
-        function sendSilentContext(text) {
+        // Contexte silencieux : Gemini le lit mais ne prend PAS la parole (turnComplete: false).
+        // Un message envoyé pendant que Gemini parle lui coupe la parole : on attend donc un moment calme.
+        // key : un nouveau message de même clé remplace l'ancien (ex. seul le dernier morceau compte).
+        const _silentQueue = new Map(); let _silentTimer = null;
+        function sendSilentContext(text, key = "divers") {
             if (!state.ws || state.ws.readyState !== WebSocket.OPEN) return false;
-            state.ws.send(JSON.stringify({ clientContent: { turns: [{ role: "user", parts: [{ text }] }], turnComplete: false } }));
+            _silentQueue.set(key, text);
+            flushSilentContext();
             return true;
+        }
+        function flushSilentContext() {
+            clearTimeout(_silentTimer); _silentTimer = null;
+            if (!_silentQueue.size) return;
+            if (!state.liveRunning && !state.ws) { _silentQueue.clear(); return; }
+            const calm = state.ws && state.ws.readyState === WebSocket.OPEN && !state._reconnecting && !isGeminiSpeaking()
+                && !(state._modelBusyUntil > Date.now()) && Date.now() - (state.lastUserSpeechAt || 0) > 2500 && !state.continuousReading;
+            if (!calm) { _silentTimer = setTimeout(flushSilentContext, 900); return; }
+            const text = [..._silentQueue.values()].join("\n"); _silentQueue.clear();
+            state.ws.send(JSON.stringify({ clientContent: { turns: [{ role: "user", parts: [{ text }] }], turnComplete: false } }));
         }
         // ⚙️ Nombre d'échanges récents redonnés à Gemini après une coupure (plus = meilleur fil, mais prompt plus long)
         const LIVE_RECAP_TURNS = 12;
@@ -4000,6 +4282,7 @@ Réponds en JSON : {"artist":"Nom complet","artwork":"Titre exact de l'œuvre (l
                 return;
             }
             appendTranscript("user", txt);
+            state.liveHistory.push({ role: "Moi", text: txt }); state._toolsThisTurn = 0;   // un message écrit compte aussi dans le fil
             inp.value = "";
         }
 
@@ -4013,9 +4296,9 @@ Réponds en JSON : {"artist":"Nom complet","artwork":"Titre exact de l'œuvre (l
             if (!id) return;
             const on = !!document.getElementById(id)?.checked;
             if (type === "pantry" && on && pantryItems.length) {
-                sendRawClientText(`(Contexte : le garde-manger est maintenant partagé, ne réponds pas à ce message.)\n${buildPantryLiveContext()}`);
+                sendSilentContext(`(Contexte : le garde-manger est maintenant partagé, ne réponds pas à ce message.)\n${buildPantryLiveContext()}`, "ctx-pantry");
             } else {
-                sendRawClientText(`(Contexte : ${label} est maintenant ${on ? "accessible" + (tool ? " avec l'outil " + tool : "") : "désactivé, ne l'utilise plus"}. Ne réponds pas à ce message.)`);
+                sendSilentContext(`(Contexte : ${label} est maintenant ${on ? "accessible" + (tool ? " avec l'outil " + tool : "") : "désactivé, ne l'utilise plus"}. Ne réponds pas à ce message.)`, "ctx-" + type);
             }
             appendTranscript("sys", `Contexte « ${label} » ${on ? "activé" : "désactivé"}.`);
         }
@@ -4044,6 +4327,7 @@ Réponds en JSON : {"artist":"Nom complet","artwork":"Titre exact de l'œuvre (l
             clearTimeout(_upgradeTimer);
             state.liveRunning = false;
             state.dropLiveAudio = false;
+            _silentQueue.clear(); state._modelBusyUntil = 0; state._toolsThisTurn = 0;
             if (!silent) state.pendingInstructions = [];
             state.liveReady = false;
             state.liveWithMic = false;
@@ -5257,8 +5541,9 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
         }
         function pickBestVideo(query, items) {
             let best = null;
+            const bad = new Set(loadList(STORE.YT_BAD));
             for (const it of items) {
-                if (!/^[a-zA-Z0-9_-]{11}$/.test(it.videoId || "")) continue;
+                if (!/^[a-zA-Z0-9_-]{11}$/.test(it.videoId || "") || bad.has(it.videoId)) continue;
                 const sc = ytScore(query, it.title || "", it.channel || "");
                 if (!best || sc > best.score) best = { ...it, score: sc };
             }
@@ -5372,6 +5657,26 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
             try { if (cmd === "pause") ytPlayer.pauseVideo(); else if (cmd === "play") ytPlayer.playVideo(); } catch (_) {}
         }
 
+        // Vidéo refusée : 100 = supprimée, 101 / 150 = lecture interdite hors de YouTube → une AUTRE version du même morceau est cherchée
+        // ⚙️ Nombre d'autres versions essayées avant de passer au morceau suivant.
+        const YT_ALT_TRIES = 3;
+        let _ytErrorsInRow = 0;
+        function handleYtError(code) {
+            const now = state.ytNow; if (!now) return;
+            _ytErrorsInRow++;
+            if (now.videoId && [100, 101, 150].includes(+code)) pushList(STORE.YT_BAD, now.videoId, 400);
+            ytCacheDel(now.query);
+            if (_ytErrorsInRow > 8) { _ytErrorsInRow = 0; setYtStatus(`⚠️ YouTube refuse toutes les vidéos (erreur ${+code || "?"}). Recharge la page ou réessaie plus tard.`); return; }
+            const isId = /^[a-zA-Z0-9_-]{11}$/.test(now.query);
+            if (!isId && (now.tries || 0) < YT_ALT_TRIES) {
+                playYouTubeSearchOrVideo(now.query, now.label, now.tasteWord, { ...(now.libraryRow ? { libraryRow: now.libraryRow } : {}), ...(now.discovery ? { discovery: now.discovery } : {}), _noCache: true, _tries: (now.tries || 0) + 1 });
+                setYtStatus("🔄 Vidéo bloquée hors de YouTube : recherche d'une autre version…");
+                return;
+            }
+            showToast("Aucune version lisible → morceau suivant");
+            playNextInYtQueue(false);
+        }
+
         async function ytLoadVideoId(vid) {
             const wrap = document.getElementById("yt-player-wrap");
             if (wrap) wrap.classList.add("active");
@@ -5393,11 +5698,12 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
                     onStateChange: (e) => {
                         if (e.data === YT.PlayerState.ENDED) playNextInYtQueue(false);
                         if (e.data === YT.PlayerState.PLAYING) {
+                            _ytErrorsInRow = 0;
                             document.getElementById("player-status-chip").textContent = "▶️ YouTube";
                             if (localStorage.getItem(STORE.IMMERSIVE) && !document.body.classList.contains("immersive")) toggleImmersiveVideo(true);
                         }
                     },
-                    onError: () => { showToast("Vidéo indisponible → suivante"); playNextInYtQueue(false); }
+                    onError: (e) => handleYtError(e.data)
                 }
             });
         }
@@ -5406,26 +5712,30 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
         function syncYtDock() {
             const wrap = document.getElementById("yt-player-wrap"), dock = document.getElementById("yt-dock");
             const bar = document.getElementById("yt-immersive-bar");
-            const on = wrap && wrap.classList.contains("active");
-            if (dock) dock.classList.toggle("active", !!on);
-            if (bar) bar.classList.toggle("active", !!on);
-            const nr = document.getElementById("now-rating-bar"); if (nr) nr.classList.toggle("active", !!on);
-            if (!on && document.body.classList.contains("immersive")) document.body.classList.remove("immersive");
+            const on = !!(wrap && wrap.classList.contains("active"));
+            if (dock) dock.classList.toggle("active", on);
+            if (bar) bar.classList.toggle("active", on);
+            const nr = document.getElementById("now-rating-bar"); if (nr) nr.classList.toggle("active", on);
+            if (!on && document.body.classList.contains("immersive")) document.body.classList.remove("immersive", "lyrics-mode");
             if (on && !document.body.classList.contains("immersive")) {
                 const r = dock.getBoundingClientRect();
                 const visible = r.width > 0 && r.height > 0;
-                wrap.style.visibility = visible ? "visible" : "hidden";   // widget replié : la musique continue, vidéo masquée
-                if (visible) {
-                    wrap.style.left = r.left + "px"; wrap.style.top = r.top + "px";
-                    wrap.style.width = r.width + "px"; wrap.style.height = r.height + "px";
-                }
-            } else if (wrap) {
-                wrap.style.visibility = "visible";
-            }
-            if (on) requestAnimationFrame(syncYtDock); else _dockRunning = false;
+                const want = { visibility: visible ? "visible" : "hidden", ...(visible ? { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" } : {}) };
+                for (const [k, v] of Object.entries(want)) if (wrap.style[k] !== v) wrap.style[k] = v;   // écrit seulement ce qui change
+            } else if (wrap && wrap.style.visibility !== "visible") wrap.style.visibility = "visible";
+            return on;
         }
-        let _dockRunning = false;
-        function startYtDock() { if (!_dockRunning) { _dockRunning = true; requestAnimationFrame(syncYtDock); } }
+        // ⚙️ Intervalle de recalage du lecteur (ms) hors défilement. 250 = économe en batterie ; 100 = plus réactif.
+        const DOCK_SYNC_MS = 250;
+        let _dockTimer = null, _dockRaf = 0;
+        function startYtDock() {
+            if (_dockTimer) return;
+            syncYtDock();
+            _dockTimer = setInterval(() => { if (!syncYtDock()) { clearInterval(_dockTimer); _dockTimer = null; } }, DOCK_SYNC_MS);
+        }
+        ["scroll", "resize", "click"].forEach(ev => window.addEventListener(ev, () => {
+            if (_dockTimer && !_dockRaf) _dockRaf = requestAnimationFrame(() => { _dockRaf = 0; syncYtDock(); });
+        }, { capture: true, passive: true }));
 
         function toggleImmersiveVideo(force) {
             const wrap = document.getElementById("yt-player-wrap");
@@ -5451,14 +5761,21 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
         const LYRICS_OFFSET_S = 0.3;
         // ⚙️ Au-delà de cette durée (s), la vidéo est considérée comme un album complet : pas de paroles
         const LYRICS_MAX_TRACK_S = 900;
-        let _lyricsTimer = null, _lyricsVideoId = null, _lyricsToken = 0;
+        // ⚙️ Écart de durée (s) accepté entre la vidéo et les paroles : jusqu'à LYRICS_SYNC_GAP_S elles sont calées ;
+        //    jusqu'à LYRICS_MAX_GAP_S elles sont affichées avec la mention « ≈ » (clip avec intro, autre version…).
+        const LYRICS_SYNC_GAP_S = 6;
+        const LYRICS_MAX_GAP_S = 45;
+        // ⚙️ Pas des boutons − / + de calage (s)
+        const LYRICS_NUDGE_S = 0.5;
+        const LYRICS_CACHE_MAX = 80;   // ⚙️ nombre de morceaux dont les paroles sont gardées en mémoire
+        let _lyricsTimer = null, _lyricsVideoId = null, _lyricsToken = 0, _lyricsDur = 0, _lyricsDurSeen = 0, _lyricsRetry = null;
 
         function isLyricsOn() { return document.body.classList.contains("lyrics-on"); }
         function startLyricsEngine() {
             if (_lyricsTimer) return;
             _lyricsVideoId = null;
             lyricsTick();
-            _lyricsTimer = setInterval(lyricsTick, 250);
+            _lyricsTimer = setInterval(lyricsTick, 200);
         }
         function stopLyricsEngine() {
             clearInterval(_lyricsTimer); _lyricsTimer = null;
@@ -5474,9 +5791,16 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
         }
         function resetLyrics() {
             _lyricsToken++;   // toute recherche de paroles encore en cours est ignorée
-            state.lyrics = null; _lyricsVideoId = null;
+            clearTimeout(_lyricsRetry);
+            state.lyrics = null; _lyricsVideoId = null; _lyricsDur = 0; _lyricsDurSeen = 0;
             const l = document.getElementById("lyrics-lines"); if (l) l.innerHTML = "";
             const o = document.getElementById("lyrics-overlay"); if (o) o.innerHTML = "";
+        }
+        // ⟳ : relance la recherche sans utiliser la mémoire
+        function reloadLyrics() {
+            const id = _lyricsVideoId; resetLyrics();
+            if (id) lyricsCacheSet(id, null);
+            if (!isLyricsOn()) toggleLyrics(true);
         }
 
         // ✨ Mode Paroles : interface masquée, vidéo en fond, voile, paroles synchronisées en grand
@@ -5491,6 +5815,33 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
             document.body.classList.toggle("lyrics-mode", on);
         }
 
+        // ---------- Mémoire : paroles par vidéo, calage par vidéo ----------
+        function readMap(key) { try { return JSON.parse(localStorage.getItem(key) || "{}") || {}; } catch (_) { return {}; } }
+        function writeMap(key, map, max) { const k = Object.keys(map); k.slice(0, Math.max(0, k.length - max)).forEach(x => delete map[x]); try { localStorage.setItem(key, JSON.stringify(map)); } catch (_) {} }
+        function lyricsCacheGet(id) { return readMap(STORE.LYRICS_CACHE)[id] || null; }
+        function lyricsCacheSet(id, lyr) {
+            const m = readMap(STORE.LYRICS_CACHE); delete m[id];
+            if (lyr) { const { _i, ...keep } = lyr; m[id] = keep; }
+            writeMap(STORE.LYRICS_CACHE, m, LYRICS_CACHE_MAX);
+        }
+        function lyricsOffset() { return +readMap(STORE.LYRICS_OFFSETS)[_lyricsVideoId] || 0; }
+        function setLyricsOffset(v) {
+            if (!_lyricsVideoId || !state.lyrics?.lines?.length) { showToast("Pas de paroles à caler"); return; }
+            const m = readMap(STORE.LYRICS_OFFSETS); delete m[_lyricsVideoId];
+            v = Math.round(v * 10) / 10; if (v) m[_lyricsVideoId] = v;
+            writeMap(STORE.LYRICS_OFFSETS, m, 400);
+            state.lyrics._i = undefined;
+            renderLyricsSource(); lyricsTick();
+        }
+        // + : paroles plus tôt ; − : paroles plus tard
+        function nudgeLyrics(dir) { setLyricsOffset(lyricsOffset() + dir * LYRICS_NUDGE_S); }
+        // Clic sur une ligne : « c'est cette ligne que j'entends maintenant »
+        function syncLyricsTo(k) {
+            const l = state.lyrics?.lines?.[k]; if (!l || !ytPlayer?.getCurrentTime) return;
+            setLyricsOffset(l.t - ytPlayer.getCurrentTime() - LYRICS_OFFSET_S);
+            showToast("🎤 Paroles calées sur cette ligne");
+        }
+
         // Titre YouTube → { artist, track } (« Artiste - Titre (Official Video) », sinon nom de la chaîne)
         function parseSongFromVideo(title, channel) {
             const clean = String(title || "").replace(/\s*[\(\[][^\)\]]*(official|officiel|video|vidéo|audio|lyrics?|paroles|hd|4k|remaster|visualizer|clip)[^\)\]]*[\)\]]/gi, "").replace(/\s+(official|lyrics?)\s+(video|audio)?$/i, "").trim();
@@ -5498,84 +5849,147 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
             if (m) return { artist: m[1].trim(), track: m[2].replace(/["“”]/g, "").trim() };
             return { artist: String(channel || "").replace(/\s*-\s*Topic$/i, "").replace(/VEVO$/i, "").trim(), track: clean };
         }
+        // « Titre (feat. X) - Remastered 2011 » → « Titre »
+        function coreTrackTitle(t) {
+            return String(t || "").replace(/\s*[\(\[][^\)\]]*[\)\]]/g, "").replace(/\s+[-–—]\s+(remaster|live|single|radio|album|edit|version|bonus|demo|mono|stereo|\d{4}).*$/i, "").replace(/\s+(feat|ft|featuring)\.?\s+.*$/i, "").trim() || String(t || "").trim();
+        }
         function parseLrc(lrc) {
             const out = [];
+            const shift = (+(String(lrc || "").match(/\[offset:\s*([+-]?\d+)\]/i) || [])[1] || 0) / 1000;   // décalage déclaré dans le fichier
             String(lrc || "").split("\n").forEach(line => {
-                const stamps = [...line.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)];
-                const text = line.replace(/\[[^\]]*\]/g, "").trim();
-                stamps.forEach(st => out.push({ t: +st[1] * 60 + parseFloat(st[2]), text }));
+                const stamps = [...line.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)];
+                const text = line.replace(/\[[^\]]*\]/g, "").replace(/<\d+:\d+(\.\d+)?>/g, "").trim();
+                stamps.forEach(st => out.push({ t: Math.max(0, +st[1] * 60 + parseFloat(st[2].replace(":", ".")) - shift), text }));
             });
             return out.sort((a, b) => a.t - b.t);
         }
-        function lyricsFromEntry(e) {
-            return { lines: e.syncedLyrics ? parseLrc(e.syncedLyrics) : [], plain: e.syncedLyrics ? "" : (e.plainLyrics || ""), source: `${e.artistName} — ${e.trackName}`, instrumental: !!e.instrumental };
+
+        // Une fiche LRCLIB convient-elle ? Même artiste ET même titre (sinon on affichait les paroles d'un homonyme)
+        function lyricsEntryFits(e, song) {
+            const inter = (a, b) => { const x = ytTokens(a), y = new Set(ytTokens(b)); return x.length ? x.filter(w => y.has(w)).length / x.length : 0; };
+            const low = (x) => String(x || "").toLowerCase().trim();
+            const same = (a, b) => (!tasteKey(a) || !tasteKey(b)) ? low(a) === low(b) : tasteKey(a) === tasteKey(b) || Math.max(inter(a, b), inter(b, a)) >= 0.67;
+            return same(coreTrackTitle(e.trackName), coreTrackTitle(song.track)) && (!song.artist || same(e.artistName, song.artist));
         }
-        // Plusieurs essais : titre exact (+ durée), puis recherche par artiste + titre, puis titre seul
-        async function fetchLyrics(candidates, duration) {
-            for (const c of candidates) {
-                if (!c || !c.track) continue;
+        async function lrclib(path) {
+            for (let n = 0; n < 2; n++) {   // LRCLIB sature parfois : un second essai avant de conclure
                 try {
-                    if (c.artist && duration) {
-                        const r = await fetch(`https://lrclib.net/api/get?artist_name=${encodeURIComponent(c.artist)}&track_name=${encodeURIComponent(c.track)}&duration=${Math.round(duration)}`);
-                        if (r.ok) { const e = await r.json(); if (e && (e.syncedLyrics || e.plainLyrics || e.instrumental)) return lyricsFromEntry(e); }
-                    }
-                    const q = `https://lrclib.net/api/search?track_name=${encodeURIComponent(c.track)}${c.artist ? "&artist_name=" + encodeURIComponent(c.artist) : ""}`;
-                    const list = await (await fetch(q)).json();
-                    const ranked = (Array.isArray(list) ? list : []).filter(x => x.syncedLyrics || x.plainLyrics)
-                        .filter(x => !duration || !x.duration || Math.abs(x.duration - duration) < 25)
-                        .sort((a, b) => (!!b.syncedLyrics - !!a.syncedLyrics) || (Math.abs((a.duration || 0) - duration) - Math.abs((b.duration || 0) - duration)));
-                    if (ranked[0]) return lyricsFromEntry(ranked[0]);
+                    const r = await fetchT("https://lrclib.net/api/" + path, {}, 9000);
+                    if (r.ok) return await r.json();
+                    if (r.status === 404 || r.status === 400) return null;
                 } catch (_) {}
+                await new Promise(ok => setTimeout(ok, 700));
             }
+            const e = new Error("LRCLIB ne répond pas"); e.network = true; throw e;
+        }
+        // Toutes les fiches trouvées sont comparées : paroles synchronisées d'abord, puis durée la plus proche de la vidéo
+        async function fetchLyrics(songs, duration) {
+            const list = songs.filter(x => x && x.track).filter((x, i, a) => a.findIndex(y => tasteKey(y.artist + y.track) === tasteKey(x.artist + x.track)) === i);
+            const found = new Map(); let failed = null, answered = false;
+            const gap = (e) => Math.abs((+e.duration || 0) - duration);
+            const add = (e, song) => { if (e && e.id && !found.has(e.id) && lyricsEntryFits(e, song)) found.set(e.id, e); };
+            const perfect = () => [...found.values()].some(e => e.syncedLyrics && gap(e) <= 2);
+            for (const song of list) {
+                const core = coreTrackTitle(song.track), A = encodeURIComponent(song.artist), T = encodeURIComponent(core);
+                const paths = [`get?artist_name=${A}&track_name=${T}&duration=${Math.round(duration)}`, `search?track_name=${T}&artist_name=${A}`, `search?q=${encodeURIComponent(`${song.artist} ${core}`)}`];
+                for (const path of paths) {
+                    if (!song.artist && !path.startsWith("search?q")) continue;
+                    try { const r = await lrclib(path); answered = true; (Array.isArray(r) ? r : [r]).forEach(e => add(e, song)); } catch (err) { failed = err; }
+                    if (perfect()) break;
+                }
+                if ([...found.values()].some(e => e.syncedLyrics)) break;
+            }
+            const all = [...found.values()];
+            const synced = all.filter(e => e.syncedLyrics).sort((a, b) => gap(a) - gap(b))[0];
+            if (synced && gap(synced) <= LYRICS_MAX_GAP_S) {
+                return { lines: parseLrc(synced.syncedLyrics), plain: "", source: `${synced.artistName} — ${synced.trackName}`, approx: gap(synced) > LYRICS_SYNC_GAP_S ? Math.round(gap(synced)) : 0 };
+            }
+            if (all.some(e => e.instrumental) && !all.some(e => e.plainLyrics)) return { lines: [], plain: "", source: "", instrumental: true };
+            const plain = all.filter(e => e.plainLyrics).sort((a, b) => gap(a) - gap(b))[0];
+            if (plain) return { lines: [], plain: plain.plainLyrics, source: `${plain.artistName} — ${plain.trackName}` };
+            if (failed && !answered) throw failed;
             return null;
+        }
+
+        function renderLyricsSource() {
+            const el = document.getElementById("lyrics-source"), L = state.lyrics; if (!el) return;
+            const off = lyricsOffset();
+            const notes = [L?.approx ? `≈ version différente (${L.approx} s d'écart) : cale avec − / +` : "", L?.plain ? "texte non synchronisé, défilement estimé" : "", off ? `calage ${off > 0 ? "+" : ""}${off} s` : ""].filter(Boolean).join(" · ");
+            el.textContent = L?.source ? `🎤 ${L.source}${notes ? " · " + notes : ""}` : "Paroles";
+            el.title = el.textContent;
         }
         function renderLyricsLines(i) {
             const L = state.lyrics, panel = document.getElementById("lyrics-lines"), overlay = document.getElementById("lyrics-overlay");
             const line = (k) => (L.lines[k] && L.lines[k].text) || "";
-            panel.innerHTML = `<div class="lyr prev">${escapeHtml(line(i - 1))}</div><div class="lyr cur">${escapeHtml(line(i) || "♪")}</div><div class="lyr next">${escapeHtml(line(i + 1))}</div>`;
-            overlay.innerHTML = `<div class="ov prev">${escapeHtml(line(i - 1))}</div><div class="ov cur">${escapeHtml(line(i) || "♪")}</div><div class="ov next">${escapeHtml(line(i + 1))}</div>`;
+            const cls = { [-1]: "prev", 0: "cur", 1: "next" };
+            panel.innerHTML = [-1, 0, 1].map(d => `<div class="lyr ${cls[d]}" ${L.lines[i + d] ? `data-lk="${i + d}" title="Cliquer : c'est cette ligne que j'entends"` : ""}>${escapeHtml(line(i + d) || (d ? "" : "♪"))}</div>`).join("");
+            overlay.innerHTML = [-1, 0, 1].map(d => `<div class="ov ${cls[d]}">${escapeHtml(line(i + d) || (d ? "" : "♪"))}</div>`).join("");
         }
-        async function loadLyricsFor(videoId) {
-            const token = ++_lyricsToken;
-            const panel = document.getElementById("lyrics-lines"), src = document.getElementById("lyrics-source");
-            const vd = ytPlayer.getVideoData() || {}, dur = ytPlayer.getDuration ? ytPlayer.getDuration() : 0;
-            let lyr;
-            if (dur > LYRICS_MAX_TRACK_S) lyr = { lines: [], plain: "", source: "", msg: "Album complet : paroles disponibles seulement pour un morceau seul." };
-            else {
-                // Le morceau DEMANDÉ (classeur / IA) est plus fiable que le titre de la vidéo
-                const known = state.ytNow && state.ytNow.song;
-                const fromVideo = parseSongFromVideo(vd.title, vd.author);
-                const candidates = [known, fromVideo, known && { artist: "", track: known.track }, { artist: "", track: fromVideo.track }];
-                src.textContent = `🔎 ${(known || fromVideo).artist} — ${(known || fromVideo).track}`;
-                lyr = await fetchLyrics(candidates, dur) || { lines: [], plain: "", source: "", msg: "Paroles introuvables pour ce morceau." };
-                lyr.song = known || fromVideo;
+        function showLyricsMessage(msg) {
+            document.getElementById("lyrics-lines").innerHTML = `<div class="lyrics-msg">${escapeHtml(msg)}</div>`;
+            document.getElementById("lyrics-overlay").innerHTML = document.body.classList.contains("lyrics-mode") ? `<div class="ov next">${escapeHtml(msg)}</div>` : "";
+        }
+        async function loadLyricsFor(videoId, dur, attempt = 0) {
+            const token = ++_lyricsToken, vd = ytPlayer.getVideoData() || {};
+            const stale = () => token !== _lyricsToken || videoId !== _lyricsVideoId;   // une autre vidéo a pris le relais entre-temps
+            let lyr = attempt ? null : lyricsCacheGet(videoId);
+            if (!lyr) {
+                if (dur > LYRICS_MAX_TRACK_S) lyr = { lines: [], plain: "", source: "", msg: "Album complet : paroles disponibles seulement pour un morceau seul." };
+                else {
+                    // Le morceau DEMANDÉ (classeur / IA) est plus fiable que le titre de la vidéo, sauf si la vidéo n'est qu'approchante
+                    const known = state.ytNow && !state.ytNow.approx ? state.ytNow.song : null, fromVideo = parseSongFromVideo(vd.title, vd.author);
+                    document.getElementById("lyrics-source").textContent = `🔎 ${(known || fromVideo).artist} — ${(known || fromVideo).track}`;
+                    try {
+                        lyr = await fetchLyrics([known, fromVideo], dur);
+                        if (lyr) lyricsCacheSet(videoId, lyr); else lyr = { lines: [], plain: "", source: "", msg: "Paroles introuvables pour ce morceau (absentes de LRCLIB)." };
+                    } catch (err) {
+                        if (stale()) return;
+                        if (attempt < 3) { showLyricsMessage("LRCLIB ne répond pas, nouvel essai dans quelques secondes…"); _lyricsRetry = setTimeout(() => { if (!stale()) loadLyricsFor(videoId, dur, attempt + 1); }, 5000 * (attempt + 1)); return; }
+                        lyr = { lines: [], plain: "", source: "", msg: "LRCLIB ne répond pas. Réessaie avec ⟳." };
+                    }
+                    lyr.song = known || fromVideo;
+                }
             }
-            if (token !== _lyricsToken || videoId !== _lyricsVideoId) return;   // une autre vidéo a pris le relais entre-temps
+            if (stale()) return;
+            lyr._i = undefined;
+            // Texte non synchronisé : défilement estimé (réparti sur la durée du morceau) pour le grand affichage
+            lyr.guess = lyr.plain ? lyr.plain.split("\n").map(x => x.trim()).filter(Boolean) : null;
             state.lyrics = lyr;
-            src.textContent = lyr.source ? `🎤 ${lyr.source}` : "Paroles";
+            renderLyricsSource();
             if (!lyr.lines.length) {
-                const msg = lyr.instrumental ? "♪ Instrumental" : (lyr.msg || "");
-                panel.innerHTML = lyr.plain ? `<div class="lyrics-plain">${escapeHtml(lyr.plain)}</div>` : `<div class="lyrics-msg">${escapeHtml(msg)}</div>`;
-                document.getElementById("lyrics-overlay").innerHTML = lyr.plain ? "" : `<div class="ov cur">${escapeHtml(msg)}</div>`;
+                if (lyr.plain) { document.getElementById("lyrics-lines").innerHTML = `<div class="lyrics-plain">${escapeHtml(lyr.plain)}</div>`; document.getElementById("lyrics-overlay").innerHTML = ""; }
+                else showLyricsMessage(lyr.instrumental ? "♪ Instrumental" : (lyr.msg || ""));
             }
         }
         function lyricsTick() {
-            const panel = document.getElementById("lyrics-lines");
-            if (!ytPlayer || !ytPlayer.getVideoData) { panel.innerHTML = `<div class="lyrics-msg">Lance un morceau YouTube pour afficher ses paroles.</div>`; return; }
-            const vd = ytPlayer.getVideoData() || {};
-            if (!vd.video_id || (state.ytNow && state.ytNow.videoId && vd.video_id !== state.ytNow.videoId)) return;   // vidéo pas encore chargée
-            if (vd.video_id !== _lyricsVideoId) {   // nouvelle vidéo → paroles cherchées une fois (les anciennes recherches sont ignorées)
-                _lyricsVideoId = vd.video_id; state.lyrics = null;
-                panel.innerHTML = `<div class="lyrics-msg">⏳ Recherche des paroles…</div>`;
-                loadLyricsFor(vd.video_id);
+            if (!ytPlayer || !ytPlayer.getVideoData || !state.ytNow) { if (!state.lyrics) showLyricsMessage("Lance un morceau YouTube pour afficher ses paroles."); return; }
+            const wanted = state.ytNow.videoId;
+            if (!wanted) { if (_lyricsVideoId) resetLyrics(); showLyricsMessage("⏳ Recherche de la vidéo…"); return; }
+            const playing = ytPlayer.getPlayerState?.() === 1, dur = ytPlayer.getDuration?.() || 0, id = ytPlayer.getVideoData()?.video_id;
+            if (wanted !== _lyricsVideoId) {
+                // Juste après un enchaînement, YouTube donne encore la durée du morceau PRÉCÉDENT (ou 0) : on attend qu'elle soit stable,
+                // sinon les paroles de la bonne version étaient écartées (d'où « introuvables » ou décalées, et le décocher / recocher).
+                const settled = playing && dur > 0 && dur === _lyricsDurSeen && Date.now() - (state.ytNow.loadedAt || 0) > 1200 && (!id || id === wanted);
+                _lyricsDurSeen = playing ? dur : 0;
+                if (!settled) { showLyricsMessage("⏳ Paroles : en attente du début du morceau…"); return; }
+                _lyricsVideoId = wanted; _lyricsDur = dur; state.lyrics = null;
+                showLyricsMessage("⏳ Recherche des paroles…");
+                loadLyricsFor(wanted, dur);
                 return;
             }
-            const L = state.lyrics; if (!L || !L.lines.length) return;
-            const t = (ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0) + LYRICS_OFFSET_S;
-            let i = -1; for (let k = 0; k < L.lines.length && L.lines[k].t <= t; k++) i = k;
-            if (L._i === i) return;
-            L._i = i;
-            renderLyricsLines(i);
+            const L = state.lyrics; if (!L) return;
+            if (playing && dur > 0 && Math.abs(dur - _lyricsDur) > 4) { _lyricsDur = dur; lyricsCacheSet(wanted, null); state.lyrics = null; loadLyricsFor(wanted, dur); return; }   // la vraie durée arrive après une pub
+            const now = (ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0) + LYRICS_OFFSET_S + lyricsOffset();
+            if (L.lines.length) {
+                let i = -1; for (let k = 0; k < L.lines.length && L.lines[k].t <= now; k++) i = k;
+                if (L._i === i) return;
+                L._i = i; renderLyricsLines(i);
+            } else if (L.guess && dur) {
+                const i = Math.min(L.guess.length - 1, Math.max(0, Math.floor((now / dur) * L.guess.length)));
+                if (L._i === i) return;
+                L._i = i;
+                document.getElementById("lyrics-overlay").innerHTML = [-1, 0, 1].map(d => `<div class="ov ${d < 0 ? "prev" : d ? "next" : "cur"}">${escapeHtml(L.guess[i + d] || "")}</div>`).join("");
+            }
         }
         // Source d'inspiration : envoie le morceau (titre, artiste) dans la console d'idées
         function sendSongToIdeas() {
@@ -5615,8 +6029,9 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
             stopRadioOnly();
             const knownSong = opts.libraryRow ? (() => { const c = cleanLibraryTitle(opts.libraryRow); return { artist: c.artist, track: c.title }; })()
                 : (String(labelTitle || "").includes(" — ") ? { artist: labelTitle.split(" — ")[0], track: labelTitle.split(" — ").slice(1).join(" — ") } : null);
-            state.ytNow = { query: queryOrVideoId, label: labelTitle || queryOrVideoId, tasteWord: tasteWordToTouch, libraryRow: opts.libraryRow || findLibraryRow(knownSong), song: knownSong };
-            state.ytHistory = [...(state.ytHistory || []), labelTitle || queryOrVideoId].slice(-20);
+            state.ytNow = { query: queryOrVideoId, label: labelTitle || queryOrVideoId, tasteWord: tasteWordToTouch, libraryRow: opts.libraryRow || findLibraryRow(knownSong), song: knownSong,
+                            discovery: opts.discovery || "", tries: opts._tries || 0, approx: false };
+            if (!opts._tries && !opts._retried) state.ytHistory = [...(state.ytHistory || []), labelTitle || queryOrVideoId].slice(-20);
             const nr = document.getElementById("now-rating"); if (nr) nr.innerHTML = starsHtml(0);
             resetLyrics();
             document.getElementById("player-status-chip").textContent = "⏳ Recherche…";
@@ -5646,7 +6061,7 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
                 // Gemini sait ce qui joue (sans y répondre) : il peut en parler si tu lui demandes
                 if (state.liveReady) {
                     const r = opts.libraryRow;
-                    sendRawClientText(`(Contexte, ne réponds pas : lecture de « ${labelTitle || queryOrVideoId} »${r ? ` — ${r["Étoiles"] || "?"}★, ${+r["Lectures"] || 0} lecture(s), ${r["Style général"] || ""}${r["Album"] ? ", album " + r["Album"] : ""}` : ""}.)`);
+                    sendSilentContext(`(Contexte, ne réponds pas : lecture de « ${labelTitle || queryOrVideoId} »${r ? ` — ${r["Étoiles"] || "?"}★, ${+r["Lectures"] || 0} lecture(s), ${r["Style général"] || ""}${r["Album"] ? ", album " + r["Album"] : ""}` : ""}.)`, "en-cours");
                 }
                 kickVisualizers();
                 setYtStatus(`▶️ ${escapeHtml(labelTitle || queryOrVideoId)}`);
@@ -5654,23 +6069,24 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
                     showToast(`▶️ « ${touchCandidate} » écouté — date actualisée !`);
                 }
             };
-            const load = (vid) => { if (state.ytNow === token0) state.ytNow.videoId = vid; return ytLoadVideoId(vid); };
+            const load = (vid) => { if (state.ytNow === token0) { state.ytNow.videoId = vid; state.ytNow.loadedAt = Date.now(); } return ytLoadVideoId(vid); };
             if (/^[a-zA-Z0-9_-]{11}$/.test(queryOrVideoId)) { load(queryOrVideoId).then(started); return; }
             const known = opts._noCache ? null : ytCacheGet(queryOrVideoId);
             if (known) { load(known).then(started); return; }
             setYtStatus(`⏳ Recherche vidéo : ${escapeHtml(labelTitle || queryOrVideoId)}…`);
             const token = state.ytNow;
-            (opts.libraryRow ? resolveLibraryVideo(opts.libraryRow) : resolveVideoIdFromQuery(queryOrVideoId)).then(vid => {
+            (opts.libraryRow ? resolveLibraryVideoInfo(opts.libraryRow) : resolveVideoIdFromQuery(queryOrVideoId).then(videoId => ({ videoId, approx: false }))).then(({ videoId: vid, approx }) => {
                 if (state.ytNow !== token) return;   // une autre demande est passée entre-temps
                 if (vid) {
-                    if (!(opts.libraryRow && state._approxVideo)) ytCacheSet(queryOrVideoId, vid);   // une vidéo « approchante » n'est pas mémorisée
+                    state.ytNow.approx = approx;
+                    if (!approx) ytCacheSet(queryOrVideoId, vid);   // une vidéo « approchante » n'est pas mémorisée
                     load(vid).then(started);
-                    if (opts.libraryRow && state._approxVideo) setTimeout(() => setYtStatus(`≈ ${escapeHtml(lastYtSearchError)}`), 1500);
+                    if (approx) setTimeout(() => setYtStatus(`≈ ${escapeHtml(lastYtSearchError)}`), 1500);
                     return;
                 }
                 const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(queryOrVideoId)}`;
                 setYtStatus(`⚠️ ${escapeHtml(lastYtSearchError || "aucune vidéo correspondante")} — <a class="radar-link" href="${url}" target="_blank" rel="noopener">ouvrir sur YouTube ↗</a>`);
-                if (state.ytQueue.length) setTimeout(() => playNextInYtQueue(false), 1500);
+                if (state.ytQueue.length || isAiNextOn()) setTimeout(() => { if (state.ytNow === token) playNextInYtQueue(false); }, 2500);   // introuvable : la musique continue
             });
         }
 
@@ -5686,108 +6102,167 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
         function toggleAiNext() {
             localStorage.setItem(STORE.AI_NEXT, isAiNextOn() ? "0" : "1");
             renderYtQueue();
-            showToast(isAiNextOn() ? "🤖 Suite IA activée : le morceau suivant est préparé dès qu'un morceau démarre" : "Suite IA désactivée");
+            showToast(isAiNextOn() ? "🔁 Enchaînement automatique activé" : "Enchaînement automatique désactivé");
             if (isAiNextOn() && state.ytNow) prefetchNextTrack();
         }
 
-        // L'IA choisit le morceau / l'album suivant d'après ce qui vient de jouer et les goûts (oubliés favorisés)
-        // ⚙️ Suite automatique : part de titres « sûrs » de ta bibliothèque parmi les suggestions (le reste = découvertes de l'IA)
-        //   0 = toujours une découverte IA ; 1 = toujours un titre de ta bibliothèque. 0.4 recommandé.
-        const AUTO_NEXT_LIBRARY_SHARE = 0.4;
-        let _prefetching = false;
-        // Dès qu'un morceau démarre : si la file est vide, on choisit la suite tout de suite (visible dans la file),
-        // et on cherche déjà sa vidéo pour un enchaînement instantané. La fin du morceau est signalée par le lecteur
-        // YouTube lui-même (événement « ENDED ») : c'est lui qui déclenche le passage au suivant, pas Gemini.
-        async function prefetchNextTrack() {
-            if (_prefetching || !isAiNextOn() || state.ytQueue.length) return;
-            _prefetching = true;
-            try {
-                let next = null;
-                if (state.ytNow && state.ytNow.libraryRow && state.ytNow.libraryRow["Style général"]) state.lastStyle = state.ytNow.libraryRow["Style général"];
-                if (getMusicMode().mode !== "univers" && Math.random() < AUTO_NEXT_LIBRARY_SHARE) {   // univers : toujours un choix IA
-                    const pick = await djPickFromLibrary();
-                    if (pick) next = { query: libraryQuery(pick), label: `${pick["Artiste"]} — ${pick["Chanson"]}`, tasteWord: pick["Artiste"], libraryRow: pick,
-                                       why: `de ta bibliothèque (${"★".repeat(+pick["Étoiles"] || 0)}, ${+pick["Lectures"] || 0} lecture(s))` };
-                }
-                if (!next && getWorkerSecret()) {
-                    try { next = await aiChooseNextTrack(); } catch (err) { console.warn("Suite IA :", err.message); }
-                }
-                if (!next) {   // IA indisponible : un titre sûr de la bibliothèque
-                    const pick = await djPickFromLibrary();
-                    if (pick) next = { query: libraryQuery(pick), label: `${pick["Artiste"]} — ${pick["Chanson"]}`, tasteWord: pick["Artiste"], libraryRow: pick, why: "de ta bibliothèque" };
-                }
-                if (!next || state.ytQueue.length) return;
-                // La vidéo est trouvée et vérifiée AVANT d'annoncer le morceau : ce qui est affiché = ce qui sera joué
-                if (!ytCacheGet(next.query)) {
-                    const row = next.libraryRow || { "Artiste": next.tasteWord, "Chanson": next.label.split(" — ").slice(1).join(" — ") };
-                    const vid = await resolveLibraryVideo(row);
-                    if (!vid || state._approxVideo) {   // introuvable ou approximatif : on prend un titre sûr de la bibliothèque à la place
-                        const pick = await djPickFromLibrary();
-                        if (!pick) return;
-                        next = { query: libraryQuery(pick), label: `${pick["Artiste"]} — ${pick["Chanson"]}`, tasteWord: pick["Artiste"], libraryRow: pick, why: "de ta bibliothèque (suggestion IA introuvable)" };
-                        const v2 = await resolveLibraryVideo(pick);
-                        if (v2 && !state._approxVideo) ytCacheSet(next.query, v2);
-                    } else ytCacheSet(next.query, vid);
-                }
-                if (state.ytQueue.length) return;
-                next.auto = true;
-                next.libraryRow = next.libraryRow || findLibraryRow({ artist: next.tasteWord, track: next.label.split(" — ").slice(1).join(" — ") });
-                state.ytQueue.push(next);
-                saveYtQueue(); renderYtQueue();
-                if (state.liveReady) sendSilentContext(`(Contexte, ne réponds pas : le morceau suivant prévu dans la file est « ${next.label} »${next.why ? " — " + next.why : ""}. Si on te demande la suite, c'est celui-là.)`);
-            } finally { _prefetching = false; }
+        // ---------- DJ et enchaînement automatique ----------
+        //   Source « fichier » : uniquement des titres du classeur, aucune IA (donc aucun quota utilisé).
+        //   Source « mix »     : le classeur, et de temps en temps une découverte du MÊME style, absente du classeur.
+        // ⚙️ En mode « + Découvertes » : une découverte tous les N morceaux (2 = un sur deux, 4 = un sur quatre, 8 = rare).
+        const DISCOVERY_EVERY = 4;
+        const DEFAULT_DJ_SOURCE = "fichier";   // ⚙️ "fichier" ou "mix"
+        function getDjSource() { const v = localStorage.getItem(STORE.DJ_SOURCE); return v === "mix" || v === "fichier" ? v : DEFAULT_DJ_SOURCE; }
+        function setDjSource(v, silent = false) {
+            const changed = v !== getDjSource();
+            localStorage.setItem(STORE.DJ_SOURCE, v);
+            state.djSinceDiscovery = 0;
+            renderDjSource();
+            if (changed) { state.ytQueue = state.ytQueue.filter(q => !q.auto); saveYtQueue(); renderYtQueue(); }   // la suite déjà préparée ne correspond plus
+            if (!silent) showToast(v === "fichier" ? "📚 Uniquement les morceaux de ton fichier" : `✨ Ton fichier + 1 découverte du même style tous les ${DISCOVERY_EVERY} morceaux`);
+            if (changed && state.ytNow) prefetchNextTrack();
+        }
+        function renderDjSource() {
+            const cur = getDjSource();
+            document.querySelectorAll("[data-dj-source]").forEach(b => b.setAttribute("aria-checked", b.dataset.djSource === cur));
+        }
+        // Listes mémorisées d'une session à l'autre (titres récents, découvertes déjà proposées, vidéos bloquées)
+        function loadList(key) { try { const l = JSON.parse(localStorage.getItem(key) || "[]"); return Array.isArray(l) ? l : []; } catch (_) { return []; } }
+        function pushList(key, value, max) { const l = [...loadList(key).filter(x => x !== value), value].slice(-max); try { localStorage.setItem(key, JSON.stringify(l)); } catch (_) {} return l; }
+
+        function rowToTrack(pick, why = "") {
+            return { query: libraryQuery(pick), label: `${pick["Artiste"]} — ${pick["Chanson"]}`, tasteWord: pick["Artiste"], libraryRow: pick,
+                     why: why || `de ta bibliothèque (${"★".repeat(+pick["Étoiles"] || 0)}, ${+pick["Lectures"] || 0} lecture(s))` };
+        }
+        // Vidéo trouvée et vérifiée AVANT d'annoncer le morceau : ce qui est affiché = ce qui sera joué
+        async function verifyTrack(track) {
+            const cached = ytCacheGet(track.query);
+            if (cached && !loadList(STORE.YT_BAD).includes(cached)) return true;
+            const row = track.libraryRow || { "Artiste": track.tasteWord, "Chanson": track.label.split(" — ").slice(1).join(" — ") };
+            const r = await resolveLibraryVideoInfo(row);
+            if (!r.videoId || r.approx) return false;
+            ytCacheSet(track.query, r.videoId);
+            return true;
+        }
+        // Prochain morceau selon la source et le mode choisis (null si rien de jouable)
+        async function chooseNextTrack() {
+            const m = getMusicMode(), src = getDjSource();
+            const row = state.ytNow && state.ytNow.libraryRow;
+            if (row && row["Style général"]) state.lastStyle = row["Style général"];
+            const wantDiscovery = src === "mix" && !!getWorkerSecret() && (state.djSinceDiscovery || 0) >= DISCOVERY_EVERY - 1;
+            if ((m.mode === "univers" && src === "mix" && getWorkerSecret()) || (m.mode !== "univers" && wantDiscovery)) {
+                try {
+                    for (const cand of await aiDiscoverTracks()) if (await verifyTrack(cand)) { state.djSinceDiscovery = 0; return cand; }
+                } catch (err) { console.warn("Découverte :", err.message); }
+            }
+            // Classeur (en mode univers : les artistes du classeur qui évoquent cet univers)
+            const artists = m.mode === "univers" ? await universeArtistsFromLibrary() : null;
+            for (let i = 0; i < 4; i++) {
+                const pick = await djPickFromLibrary(activeStyle(), artists);
+                if (!pick) return null;
+                const t = rowToTrack(pick);
+                if (await verifyTrack(t)) { state.djSinceDiscovery = (state.djSinceDiscovery || 0) + 1; return t; }
+            }
+            return null;
+        }
+        let _prefetching = null;
+        // Dès qu'un morceau démarre : si la file est vide, la suite est choisie tout de suite (visible dans la file),
+        // et sa vidéo est déjà trouvée. La fin du morceau est signalée par le lecteur YouTube (événement « ENDED »).
+        function prefetchNextTrack() {
+            if (_prefetching) return _prefetching;   // un choix est déjà en cours : on attend le même
+            if (!isAiNextOn() || state.ytQueue.length) return Promise.resolve();
+            _prefetching = (async () => {
+                try {
+                    const before = JSON.stringify([getMusicMode(), getDjSource()]);
+                    const next = await chooseNextTrack();
+                    if (!next || state.ytQueue.length) return;
+                    if (before !== JSON.stringify([getMusicMode(), getDjSource()])) { setTimeout(prefetchNextTrack, 50); return; }   // réglage changé entre-temps : on recommence
+                    next.auto = true;
+                    state.ytQueue.push(next);
+                    saveYtQueue(); renderYtQueue();
+                    if (state.liveReady) sendSilentContext(`(Contexte, ne réponds pas : le morceau suivant prévu dans la file est « ${next.label} »${next.why ? " — " + next.why : ""}. Si on te demande la suite, c'est celui-là.)`, "suivant");
+                } finally { _prefetching = null; }
+            })();
+            return _prefetching;
         }
 
         // Lance tout de suite un morceau de l'univers choisi (la suite suit le même univers)
         async function playUniverseNow() {
             if (!getWorkerSecret()) { showToast("Secret Worker nécessaire pour le mode univers"); return null; }
             setYtStatus(`🌌 Recherche d'un morceau pour « ${escapeHtml(getMusicMode().universe || "")} »…`);
-            for (let i = 0; i < 3; i++) {
-                const n = await aiChooseNextTrack().catch(() => null);
-                if (!n) continue;
-                const row = { "Artiste": n.tasteWord, "Chanson": n.label.split(" — ").slice(1).join(" — ") };
-                const vid = await resolveLibraryVideo(row);
-                if (!vid || state._approxVideo) continue;
-                ytCacheSet(n.query, vid);
-                playYouTubeSearchOrVideo(n.query, n.label, n.tasteWord, {});
-                const pitch = document.getElementById("ai-dj-pitch"); if (pitch) pitch.innerHTML = `🌌 <strong>${escapeHtml(n.label)}</strong>${n.why ? " — " + escapeHtml(n.why) : ""}`;
-                return n;
-            }
-            setYtStatus("🌌 Aucun morceau trouvé pour cet univers, réessaie.");
-            return null;
+            const n = await chooseNextTrack().catch(() => null);
+            if (!n) { setYtStatus("🌌 Aucun morceau trouvé pour cet univers, réessaie."); return null; }
+            playYouTubeSearchOrVideo(n.query, n.label, n.tasteWord, { ...(n.libraryRow ? { libraryRow: n.libraryRow } : {}), ...(n.discovery ? { discovery: n.discovery } : {}) });
+            const pitch = document.getElementById("ai-dj-pitch"); if (pitch) pitch.innerHTML = `🌌 <strong>${escapeHtml(n.label)}</strong>${n.why ? " — " + escapeHtml(n.why) : ""}`;
+            return n;
         }
 
-        async function aiChooseNextTrack() {
-            const recent = (state.ytHistory || []).slice(-8);
-            await ensureLibrary();
-            const st = activeStyle();
-            const libArtists = pickLibraryArtists(12, st ? (a => tasteKey(a.style) === tasteKey(st)) : () => true);
-            const sample = libArtists.length ? libArtists.map(a => ({ word: `${a.artist} (${a.style})` })) : pickWeightedTastes(state.tastes.filter(t => detectTasteDomain(t) === "music"), 12);
-            let favs = [];
-            try { if (getAppsScriptUrl()) favs = (await loadDataset("ratings")).filter(r => +r["Étoiles"] >= 4 && r["Chanson"] && (!st || tasteKey(r["Style général"]) === tasteKey(st))).sort(() => Math.random() - 0.5).slice(0, 12); } catch (_) {}
-            const r = await askGeminiJson(`Je fais tourner un lecteur de musique YouTube. Ce qui vient de jouer (du plus ancien au plus récent) :
-${recent.map(x => "- " + x).join("\n") || "- (rien)"}
-Quelques artistes que j'aime : ${sample.map(t => t.word).join(", ")}.
-${favs.length ? "Quelques titres que j'ai notés 4 ou 5 étoiles : " + favs.map(f => `${f["Artiste"]} — ${f["Chanson"]} (${f["Style général"] || "?"}, ${f["Étoiles"]}★)`).join(" ; ") + "." : ""}
-${getMusicMode().mode === "univers" ? `CONTRAINTE PRINCIPALE : un morceau qui fait penser à ${getMusicMode().hint || getMusicMode().universe}. C'est un UNIVERS (jeu, film, livre, franchise…), PAS un groupe : ne choisis jamais un artiste ou un groupe qui porte ce nom. Pense bandes originales, musiques de jeu, dungeon synth, folk / néo-folk épique, metal symphonique ou atmosphérique… en restant compatible avec mes goûts ci-dessus. Varie les artistes d'un morceau à l'autre.\n` : ""}${activeStyle() ? `CONTRAINTE : reste strictement dans le style « ${activeStyle()} »${getMusicMode().mood ? ` avec une ambiance « ${getMusicMode().mood} »` : ""}.` : (getMusicMode().mood ? `Ambiance souhaitée : « ${getMusicMode().mood} ».` : "Mode aléatoire : tu peux changer de style, en restant dans mes goûts.")}
-Choisis LA suite idéale : prolonge l'ambiance du dernier titre tout en me faisant découvrir quelque chose (artiste proche mais différent, ou un de mes goûts oubliés). Jamais un titre déjà joué ci-dessus. Un morceau précis (pas un album entier), qui existe vraiment et dont la vidéo est sur YouTube.
-JSON : {"artist":"…","title":"titre exact du morceau","query":"Artiste - Titre exact","why":"une phrase en français"}`, { temperature: 0.9 });
-            if (!r || !r.artist) throw new Error("réponse vide");
-            return { query: r.query || `${r.artist} - ${r.title}`, label: `${r.artist} — ${r.title}`, tasteWord: r.artist, why: r.why };
+        // Découvertes : l'IA propose 5 morceaux d'un coup (réserve par style → 1 requête pour plusieurs découvertes)
+        const _discoveryReserve = new Map();
+        async function aiDiscoverTracks() {
+            const m = getMusicMode(), style = activeStyle() || state.lastStyle || "";
+            const key = m.mode === "univers" ? "u:" + m.universe : "s:" + style + "|" + (m.mood || "");
+            const seen = new Set(loadList(STORE.DJ_FOUND));
+            const fresh = (t) => !seen.has(tasteKey(t.label)) && !findLibraryRow({ artist: t.tasteWord, track: t.label.split(" — ").slice(1).join(" — ") });
+            let pool = (_discoveryReserve.get(key) || []).filter(fresh);
+            if (!pool.length) {
+                await ensureLibrary();
+                const same = style ? (x) => tasteKey(x) === tasteKey(style) : () => true;
+                const artists = pickLibraryArtists(14, a => same(a.style)).map(a => a.artist);
+                const favs = (dataStore.ratings || []).filter(r => +r["Étoiles"] >= 4 && r["Chanson"] && same(r["Style général"])).sort(() => Math.random() - 0.5).slice(0, 12);
+                const now = state.ytNow ? state.ytNow.label : "";
+                const rule = m.mode === "univers"
+                    ? `Chaque morceau doit faire penser à ${m.hint || m.universe}. C'est un UNIVERS (jeu, film, livre, franchise…), PAS un groupe : jamais un artiste qui porte ce nom. Pense bandes originales, musiques de jeu, dungeon synth, folk épique, metal atmosphérique…`
+                    : `Chaque morceau doit être STRICTEMENT du même style : « ${style || "celui du morceau en cours"} »${m.mood ? `, ambiance « ${m.mood} »` : ""}.`;
+                const r = await askGeminiJson(`Je veux découvrir 5 morceaux que je ne connais pas.
+${now ? `Morceau en cours : ${now}.\n` : ""}${rule}
+Artistes que j'aime dans ce style : ${artists.join(", ") || "(aucun)"}.
+${favs.length ? "Titres que j'ai notés 4 ou 5 étoiles : " + favs.map(f => `${f["Artiste"]} — ${f["Chanson"]}`).join(" ; ") + "." : ""}
+Déjà proposés, à ne pas reprendre : ${[...seen].slice(-40).join(" ; ") || "(rien)"}.
+Règles : morceaux réels, présents sur YouTube, 5 artistes différents, de préférence des artistes absents de ma liste mais proches ; version studio ; pas d'album entier.
+JSON : [{"artist":"…","title":"titre exact","why":"une phrase courte en français : le lien avec ce que j'aime"}]`, { temperature: 0.9 });
+                pool = (Array.isArray(r) ? r : r.tracks || r.morceaux || []).filter(t => t && t.artist && t.title)
+                    .map(t => ({ query: `${t.artist} - ${t.title}`, label: `${t.artist} — ${t.title}`, tasteWord: t.artist, why: t.why || "", discovery: style || m.universe || "découverte" })).filter(fresh);
+            }
+            _discoveryReserve.set(key, pool.slice());
+            return (function* () {   // chaque proposition essayée est retirée de la réserve et mémorisée
+                for (const t of pool) {
+                    _discoveryReserve.set(key, _discoveryReserve.get(key).filter(x => x !== t));
+                    pushList(STORE.DJ_FOUND, tasteKey(t.label), 200);
+                    yield t;
+                }
+            })();
+        }
+        // Mode univers + « Mon fichier » : l'IA désigne UNE fois les artistes du classeur qui évoquent l'univers, puis on ne tire que chez eux
+        const _universeArtists = new Map();
+        async function universeArtistsFromLibrary() {
+            const m = getMusicMode(), key = tasteKey(m.universe);
+            if (_universeArtists.has(key)) return _universeArtists.get(key);
+            const names = libraryArtists().map(a => `${a.artist} (${a.style || "?"})`);
+            if (!names.length || !getWorkerSecret()) return null;
+            try {
+                const r = await askGeminiJson(`Univers : ${m.hint || m.universe} (un univers de jeu, film ou livre, pas un groupe).
+Voici les artistes de ma bibliothèque : ${names.slice(0, 700).join(", ")}.
+Lesquels évoquent le mieux cet univers par leur ambiance ? 25 au maximum, noms recopiés à l'identique, sans le style.
+JSON : {"artists":["…"]}`, { temperature: 0.4 });
+                const set = new Set((r.artists || []).map(tasteKey).filter(Boolean));
+                if (set.size) { _universeArtists.set(key, set); return set; }
+            } catch (err) { console.warn("Univers :", err.message); }
+            return null;
         }
 
         async function playNextInYtQueue(manual) {
             let next = state.ytQueue.shift();
             saveYtQueue();
             if (!next && isAiNextOn() && getWorkerSecret()) {
-                setYtStatus("🤖 Choix de la suite…");
+                setYtStatus("🎲 Choix de la suite…");
                 await prefetchNextTrack();
                 next = state.ytQueue.shift(); saveYtQueue();
             }
             if (!next) { destroyYtPlayer(); state.audioPlaying = false; document.getElementById("player-status-chip").textContent = "Fin de la file"; renderYtQueue(); return; }
             const pitch = document.getElementById("ai-dj-pitch");
-            if (pitch) pitch.innerHTML = `${next.auto ? "🤖" : manual ? "⏭" : "🔁"} <strong>${escapeHtml(next.label)}</strong>${next.why ? " — " + escapeHtml(next.why) : ""}`;
-            playYouTubeSearchOrVideo(next.query, next.label, next.tasteWord || "", next.libraryRow ? { libraryRow: next.libraryRow } : {});
+            if (pitch) pitch.innerHTML = `${next.discovery ? "✨" : next.auto ? "📚" : manual ? "⏭" : "🔁"} <strong>${escapeHtml(next.label)}</strong>${next.why ? " — " + escapeHtml(next.why) : ""}`;
+            playYouTubeSearchOrVideo(next.query, next.label, next.tasteWord || "", { ...(next.libraryRow ? { libraryRow: next.libraryRow } : {}), ...(next.discovery ? { discovery: next.discovery } : {}) });
         }
         function removeFromYtQueue(i) { state.ytQueue.splice(i, 1); saveYtQueue(); renderYtQueue(); }
         function moveInYtQueue(i, d) { const j = i + d; if (j < 0 || j >= state.ytQueue.length) return; [state.ytQueue[i], state.ytQueue[j]] = [state.ytQueue[j], state.ytQueue[i]]; saveYtQueue(); renderYtQueue(); }
@@ -5801,10 +6276,10 @@ JSON : {"artist":"…","title":"titre exact du morceau","query":"Artiste - Titre
             const chip = document.getElementById("yt-queue-count"); if (chip) chip.textContent = state.ytQueue.length;
             const ai = document.getElementById("btn-ai-next"); if (ai) { ai.classList.toggle("btn-brass", isAiNextOn()); ai.setAttribute("aria-pressed", isAiNextOn()); }
             box.innerHTML = state.ytQueue.length === 0
-                ? `<div style="font-size:10.5px; color:var(--text-muted);">File vide — ${isAiNextOn() ? "🤖 l'IA choisira la suite" : "« ➕ » ou demande à Gemini « mets ensuite… »"}</div>`
+                ? `<div style="font-size:10.5px; color:var(--text-muted);">File vide — ${isAiNextOn() ? "🔁 le DJ prépare la suite" : "« ➕ » ou demande à Gemini « mets ensuite… »"}</div>`
                 : state.ytQueue.map((q, i) => `
                     <div class="ytq-row">
-                        <span class="ytq-label" title="${escapeAttr(q.why ? q.label + " — " + q.why : q.label)}">${i + 1}. ${q.auto ? "🤖 " : ""}${escapeHtml(q.label)}</span>
+                        <span class="ytq-label" title="${escapeAttr(q.why ? q.label + " — " + q.why : q.label)}">${i + 1}. ${q.discovery ? "✨ " : q.auto ? "📚 " : ""}${escapeHtml(q.label)}</span>
                         <button type="button" data-ytq="up" data-i="${i}" title="Monter">↑</button>
                         <button type="button" data-ytq="del" data-i="${i}" title="Retirer">×</button>
                     </div>`).join("");
@@ -5824,45 +6299,78 @@ JSON : {"artist":"…","title":"titre exact du morceau","query":"Artiste - Titre
             applyMusicVolume();
         }, 100);
 
+        // ---------- Dernière sortie d'un artiste (sans IA) ----------
+        // Worker /proxy/latest-release (Deezer + iTunes + MusicBrainz) ; sinon iTunes directement ; sinon recherche web.
+        async function findLatestRelease(artist) {
+            await ensureLibrary();
+            const known = [...new Set((dataStore.ratings || []).filter(r => tasteKey(r["Artiste"]) === tasteKey(artist)).map(r => r["Album"]).filter(Boolean))].slice(0, 12);   // départage les groupes homonymes
+            try {
+                const res = await fetchT(`${getWorkerUrl()}/proxy/latest-release?${new URLSearchParams({ artist, known: known.join("|") })}`, { headers: { "X-App-Secret": getWorkerSecret() } }, 14000);
+                const d = res.ok ? await res.json() : null;
+                if (d && d.ok && d.releases?.length) return d;
+            } catch (_) {}
+            try {
+                const d = await (await fetchT(`https://itunes.apple.com/search?term=${encodeURIComponent(artist)}&entity=album&attribute=artistTerm&limit=100&country=FR`, {}, 9000)).json();
+                const today = new Date().toISOString().slice(0, 10);
+                const releases = (d.results || []).filter(x => tasteKey(x.artistName) === tasteKey(artist) && x.releaseDate && x.releaseDate.slice(0, 10) <= today)
+                    .map(x => ({ title: x.collectionName.replace(/\s+-\s+(Single|EP)$/i, ""), type: /- Single$/i.test(x.collectionName) ? "single" : /- EP$/i.test(x.collectionName) ? "ep" : "album", date: x.releaseDate.slice(0, 10), tracks: [], secondary: /\b(live|remix(es|ed)?|remaster(ed)?|deluxe|anniversary|best of|greatest hits)\b/i.test(x.collectionName) }))
+                    .sort((x, y) => y.date.localeCompare(x.date));
+                if (releases.length) return { ok: true, artist: d.results[0].artistName, releases, via: "iTunes" };
+            } catch (_) {}
+            const r = parseJsonLoose((await askGeminiSearch(`Quelle est la toute dernière sortie (single, EP ou album) de l'artiste ou groupe musical « ${artist} » à la date du ${new Date().toLocaleDateString("fr-FR")} ? Réponds seulement avec ce JSON : {"title":"…","type":"single|ep|album","date":"AAAA-MM-JJ","lead_track":"titre du morceau phare"}`, `${artist} dernier single album ${new Date().getFullYear()}`)).text);
+            if (!r || !r.title) throw new Error(`aucune sortie trouvée pour « ${artist} »`);
+            return { ok: true, artist, releases: [{ title: r.title, type: r.type || "single", date: r.date || "", tracks: r.lead_track ? [r.lead_track] : [] }], via: "recherche web" };
+        }
+        // type : « morceau » (dernière sortie, tous formats → son titre phare) ou « album » (dernier album, sinon EP)
+        function pickRelease(data, type) {
+            const main = data.releases.filter(r => !r.secondary), list = main.length ? main : data.releases;
+            return type === "album" ? (list.find(r => r.type === "album") || list.find(r => r.type === "ep") || list[0]) : list[0];
+        }
+        async function playLatestRelease(artist, type = "morceau", queue = false) {
+            setYtStatus(`🔎 Dernière sortie de ${escapeHtml(artist)}…`);
+            let data; try { data = await findLatestRelease(artist); } catch (err) { setYtStatus(`⚠️ ${escapeHtml(err.message)}`); return { erreur: err.message }; }
+            const rel = pickRelease(data, type), name = data.artist || artist;
+            const kind = { single: "single", ep: "EP", album: "album" }[rel.type] || "sortie";
+            const when = rel.date ? new Date(rel.date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "";
+            const head = `${kind} « ${rel.title} »${when ? ` (${when})` : ""}`;
+            const start = (track, albumTitle = "") => {
+                const label = `${name} — ${track}`, q = `${name} - ${track}${albumTitle ? " full album" : ""}`;
+                if (queue && isYtBusy()) { enqueueYouTube(q, label, name); return; }
+                playYouTubeSearchOrVideo(q, label, name);
+            };
+            const pitch = document.getElementById("ai-dj-pitch"); if (pitch) pitch.innerHTML = `🆕 <strong>${escapeHtml(name)}</strong> — ${escapeHtml(head)}`;
+            if (type === "album" && rel.type !== "single") {
+                const full = await resolveLibraryVideoInfo({ "Artiste": name, "Album": rel.title, "Chanson": "" });
+                if (full.videoId && !full.approx) { ytCacheSet(`${name} - ${rel.title} full album`, full.videoId); start(rel.title, rel.title); return `Dernier ${head} de ${name} : lecture ${queue ? "ajoutée à la file" : "lancée"}. Présente-le en une ou deux phrases.`; }
+                if (rel.tracks?.length) {   // pas de vidéo « album complet » : les morceaux un par un
+                    start(rel.tracks[0]);
+                    rel.tracks.slice(1, 15).forEach(t => state.ytQueue.push({ query: `${name} - ${t}`, label: `${name} — ${t}`, tasteWord: name }));
+                    saveYtQueue(); renderYtQueue();
+                    return `Dernier ${head} de ${name} : lancé morceau par morceau (${rel.tracks.length} titres en file), en commençant par « ${rel.tracks[0]} ». Présente-le en une ou deux phrases.`;
+                }
+            }
+            const track = (rel.type === "single" ? rel.tracks?.[0] : rel.lead || rel.tracks?.[0]) || rel.title;   // album ou EP : son titre le plus écouté
+            start(track);
+            return `Dernière sortie de ${name} : ${head}. ${queue ? "Ajouté à la file" : "Lecture lancée"} : « ${track} ». Présente-la en une ou deux phrases, sans autre recherche.`;
+        }
         async function playLatestAlbumYouTubeFromTastes() {
             const btn = document.getElementById("btn-yt-album");
-            if (btn) { btn.disabled = true; btn.textContent = "⏳ Live..."; }
-
+            if (btn) { btn.disabled = true; btn.textContent = "⏳ Recherche…"; }
             try {
-                // Artiste tiré de ta bibliothèque notée (favoris et lectures pondérés), sinon de gouts.json
+                // Artiste tiré de ta bibliothèque notée (favoris et lectures pondérés, style en cours respecté), sinon de gouts.json
                 await ensureLibrary();
-                const lib = pickLibraryArtists(1)[0];
-                let chosen = lib ? { word: lib.artist, category: lib.style || "Musique" } : null;
-                if (!chosen) {
+                const st = activeStyle();
+                const lib = pickLibraryArtists(1, st ? a => tasteKey(a.style) === tasteKey(st) : () => true)[0];
+                let word = lib ? lib.artist : "";
+                if (!word) {
                     const pool = state.tastes.filter(t => detectTasteDomain(t) === "music");
                     if (!pool.length) { showToast("Relie ton classeur musique ou charge gouts.json"); return; }
-                    chosen = pickWeightedTastes(pool, 1)[0];
+                    word = pickWeightedTastes(pool, 1)[0].word;
                 }
-
-                // Active Google Search dans le contexte Live pour que l'API Live trouve le vrai dernier album
-                const webChk = document.getElementById("live-ctx-web");
-                if (webChk && !webChk.checked) webChk.checked = true;
-
-                const pitchEl = document.getElementById("ai-dj-pitch");
-                if (pitchEl) {
-                    pitchEl.innerHTML = `🔍 Gemini Live recherche le dernier album de <strong>« ${escapeHtml(chosen.word)} »</strong>...`;
-                }
-
-                const liveInstruction =
-                    `RECHERCHE DERNIER ALBUM & LECTURE YOUTUBE : L'utilisateur veut écouter le DERNIER album studio (ou la sortie la plus récente) de l'artiste/groupe « ${chosen.word} » (catégorie : ${chosen.category || "Musique"}). ` +
-                    `1) Utilise immédiatement ta recherche Google (googleSearch) pour trouver le titre EXACT et l'année de son dernier album sorti (ou d'un album phare récent si c'est un genre musical). ` +
-                    `2) Appelle aussitôt la fonction \`play_youtube_music\` avec \`artist\`="${chosen.word}", \`album\`="<Titre exact de l'album>", \`year\`="<Année>", et \`query\`="${chosen.word} <Titre exact de l'album> full album" (interdiction d'écrire "latest album"). ` +
-                    `3) Présente-moi brièvement à voix haute cet album et pourquoi il correspond à mes goûts.`;
-
-                sendInstructionToLive(
-                    liveInstruction,
-                    `💿 Gemini Live recherche le dernier album de « ${chosen.word} »...`
-                );
-            } finally {
-                setTimeout(() => {
-                    if (btn) { btn.disabled = false; btn.textContent = "💿 Dernier Album"; }
-                }, 1200);
-            }
+                const r = await playLatestRelease(word, "album");
+                if (r && r.erreur) showToast(r.erreur);
+                else if (state.liveReady) sendRawClientText(`(L'app vient de lancer ceci : ${r})`);   // si Gemini est là, il présente l'album
+            } finally { if (btn) { btn.disabled = false; btn.textContent = "💿 Dernier Album"; } }
         }
 
         function getAllRadioStations() {
@@ -5923,7 +6431,7 @@ JSON : {"artist":"…","title":"titre exact du morceau","query":"Artiste - Titre
         // ⚙️ DJ Goûts — poids d'un titre : étoiles × (1 + log2(1 + lectures)). Plus c'est noté et écouté, plus il sort souvent.
         const DJ_STAR_WEIGHT = { 5: 6, 4: 3, 3: 1, 2: 0.3, 1: 0.1 };
         // ⚙️ Un titre joué récemment n'est pas retiré avant ce nombre de morceaux
-        const DJ_NO_REPEAT = 40;
+        const DJ_NO_REPEAT = 150;
         // Artistes de la bibliothèque (classeur), agrégés : nb de titres, favoris, note moyenne, lectures, style
         function libraryArtists() {
             const rows = dataStore.ratings || [];
@@ -5992,7 +6500,9 @@ JSON : {"artist":"…","title":"titre exact du morceau","query":"Artiste - Titre
         }
         function bestLibraryMatch(artist, title, items, album) {
             let best = null;
+            const bad = new Set(loadList(STORE.YT_BAD));
             for (const it of items) {
+                if (bad.has(it.videoId)) continue;   // déjà refusée par YouTube hors de son site
                 const sc = libScore(artist, title, it);
                 const long = (it.seconds || 0) > 900;
                 let value = sc.frac + (sc.artistOk ? 0.5 : 0) + (album ? (long ? 0.3 : 0) : (long ? -0.4 : 0));
@@ -6004,7 +6514,13 @@ JSON : {"artist":"…","title":"titre exact du morceau","query":"Artiste - Titre
             }
             return best;
         }
-        async function resolveLibraryVideo(row) {
+        // → { videoId, approx } : « approx » est propre à CETTE recherche (deux recherches peuvent tourner en même temps)
+        async function resolveLibraryVideoInfo(row) {
+            const info = { approx: false };
+            const videoId = await resolveLibraryVideo(row, info);
+            return { videoId, approx: info.approx };
+        }
+        async function resolveLibraryVideo(row, info = {}) {
             state._approxVideo = false;
             let { artist, title, album } = cleanLibraryTitle(row);
             const suffix = album ? " full album" : "";
@@ -6027,7 +6543,7 @@ JSON : {"artist":"…","title":"titre exact du morceau","query":"Artiste - Titre
                     setYtStatus(`🤖 L'IA cherche le titre exact de « ${escapeHtml(artist)} — ${escapeHtml(title)} »…`);
                     const fix = await askGeminiJson(`Trouve sur YouTube la vidéo officielle (ou la piste audio « Topic ») de ce titre de ma bibliothèque musicale :
 artiste « ${row["Artiste"]} », ${row["Album"] ? `album « ${row["Album"]} », ` : ""}${album ? "album entier" : `titre « ${row["Chanson"]} »`}.
-Corrige l'orthographe si besoin et donne le nom officiel. Réponds uniquement avec ce JSON : {"artist":"…","title":"…","query":"requête YouTube la plus précise"}`, { search: true });
+Corrige l'orthographe si besoin et donne le nom officiel. Réponds uniquement avec ce JSON : {"artist":"…","title":"…","query":"requête YouTube la plus précise"}`, { search: true, timeout: 12000 });
                     // la correction doit concerner le même artiste (orthographe), pas un autre
                     const sameArtist = fix && (!fix.artist || ytTokens(fix.artist).some(w => ytTokens(artist).includes(w)) || !ytTokens(artist).length);
                     if (fix && sameArtist && (fix.query || fix.title)) {
@@ -6043,7 +6559,8 @@ Corrige l'orthographe si besoin et donne le nom officiel. Réponds uniquement av
             }
             // Dernier recours : une vidéo du bon artiste plutôt que rien
             const byArtist = items.filter(it => libScore(artist, title, it).artistOk);
-            if (byArtist.length) { state._approxVideo = true; lastYtSearchError = "titre exact introuvable, vidéo du même artiste"; return bestLibraryMatch(artist, title, byArtist, album).videoId; }
+            const anyArtist = byArtist.length ? bestLibraryMatch(artist, title, byArtist, album) : null;
+            if (anyArtist) { state._approxVideo = info.approx = true; lastYtSearchError = "titre exact introuvable, vidéo du même artiste"; return anyArtist.videoId; }
             lastYtSearchError = items.length ? `aucune des ${items.length} vidéos trouvées ne correspond à « ${artist} »` : (lastYtSearchError || "aucun résultat");
             return null;
         }
@@ -6126,14 +6643,15 @@ Corrige l'orthographe si besoin et donne le nom officiel. Réponds uniquement av
             else setMusicMode("style", v.slice(6), getMusicMode().mood);
         }
 
-        async function djPickFromLibrary(styleFilter = activeStyle()) {
+        async function djPickFromLibrary(styleFilter = activeStyle(), artistSet = null) {
             if (!getAppsScriptUrl()) return null;
             const rows = await ensureLibrary();
             if (!rows.length) return null;
-            const key = (r) => r.ID || r._row || `${r["Artiste"]}|${r["Chanson"]}`;
-            const recent = new Set((state.djRecent || []).slice(-DJ_NO_REPEAT));
+            const key = (r) => String(r.ID || r._row || `${r["Artiste"]}|${r["Chanson"]}`);
+            const recent = new Set(loadList(STORE.DJ_RECENT).slice(-DJ_NO_REPEAT));
             let pool = rows.filter(r => r["Chanson"] && r["Artiste"] && r["Statut"] !== "À écouter" && !recent.has(key(r)));
             if (styleFilter) { const f = pool.filter(r => tasteKey(r["Style général"]) === tasteKey(styleFilter)); if (f.length) pool = f; }
+            if (artistSet) { const f = pool.filter(r => artistSet.has(tasteKey(r["Artiste"]))); if (f.length) pool = f; }
             if (!pool.length) return null;
             // Tirage pondéré (Efraimidis–Spirakis)
             let best = null, bestKey = -1;
@@ -6142,7 +6660,7 @@ Corrige l'orthographe si besoin et donne le nom officiel. Réponds uniquement av
                 const key = Math.pow(Math.random(), 1 / w);
                 if (key > bestKey) { bestKey = key; best = r; }
             }
-            state.djRecent = [...(state.djRecent || []), key(best)].slice(-DJ_NO_REPEAT);
+            pushList(STORE.DJ_RECENT, key(best), DJ_NO_REPEAT);   // mémorisé : pas de répétition d'un jour à l'autre
             return best;
         }
 
@@ -6192,12 +6710,15 @@ Corrige l'orthographe si besoin et donne le nom officiel. Réponds uniquement av
             }
         }
 
+        // ⚙️ Style du classeur → étiquette Radio-Browser (en anglais, minuscules). Ajoute une ligne si tu crées un style.
+        const RADIO_TAGS = { "Black Metal": "black metal", "Dubstep / Bass / DnB": "drum and bass", "Metal": "metal", "Rock / Indie / Pop": "indie rock", "Électronique": "electronic",
+            "Rap / Hip-Hop": "hip hop", "Industriel": "industrial", "BO / Classique / Instrumental": "soundtrack", "Jazz / Blues / Funk": "jazz", "Folk / Neo-Folk": "folk", "Trip-Hop / Ambient / Darkwave": "darkwave" };
         async function aiDiscoverWebRadiosFromTastes(btn) {
             if (btn) { btn.disabled = true; btn.textContent = "⏳..."; }
             try {
-                const musicTastes = state.tastes.filter(t => /musique|synth|metal|ambient|rock|électro|jazz|folk|doom|dark/i.test((t.category || "") + " " + t.word));
-                const pick = musicTastes.length > 0 ? musicTastes[Math.floor(Math.random() * musicTastes.length)] : null;
-                const matchingTag = pick ? pick.word.toLowerCase() : "dark ambient";
+                await ensureLibrary();
+                const style = activeStyle() || pickLibraryArtists(1)[0]?.style || "";
+                const matchingTag = RADIO_TAGS[style] || "dark ambient";
 
                 const station = await fetchRadioBrowserByGenre(matchingTag, true) || await fetchRadioBrowserByGenre("ambient", true);
                 if (!station) throw new Error("Aucune radio trouvée pour ce genre");
@@ -6527,8 +7048,10 @@ Développer : ${title}` : `Développer : ${title}`;
         }
 
         // Clé de comparaison : sans accents, sans casse, ponctuation ignorée (« ALEXUS » = « Alexus », « Paysage d'Hiver » = « paysage d hiver »)
+        // Lettres nordiques et polonaises ramenées à leur forme simple (« Mgła » = « Mgla », « Mørk » = « Mork ») ; les autres alphabets sont gardés
+        const PLAIN_LETTERS = { "ł": "l", "ø": "o", "æ": "ae", "œ": "oe", "ß": "ss", "ð": "d", "đ": "d", "þ": "th", "ı": "i" };
         function tasteKey(w) {
-            return String(w || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+            return String(w || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[łøæœßðđþı]/g, c => PLAIN_LETTERS[c]).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
         }
 
         // Ajoute un goût ou réactive l'existant (sans créer de doublon)
@@ -7302,31 +7825,44 @@ ${itemsBatch.map((t, i) => `${i + 1}. "${t.word}"`).join("\n")}`, { temperature:
         //    Valeurs : ID Gemini (ex. gemini-3.1-flash-lite) ou « auto » (= le Worker prend le 1er modèle dispo).
         //    Effet : on commence par les modèles « lite » (quotas gratuits les plus larges) ; en cas de 404 / 429 / 5xx / 524,
         //    on passe au suivant. Modifiable dans ⚙️ Config → « Modèles texte ».
-        const DEFAULT_TEXT_MODELS = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash-lite", "auto"];
+        const DEFAULT_TEXT_MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-2.5-flash-lite", "auto"];
+        // ⚙️ PARAMÈTRE MODIFIABLE : modèles essayés EN PREMIER pour une recherche Google.
+        //    Sur une clé gratuite, Google ne propose la recherche qu'avec gemini-2.5-flash-lite (500 par jour) ; les modèles 3.x
+        //    la réservent aux clés payantes. Les autres modèles de ta liste sont essayés ensuite.
+        const SEARCH_TEXT_MODELS = ["gemini-2.5-flash-lite", "gemini-2.5-flash"];
         // ⚙️ Pause d'un modèle après un 429 (ms). Plus long = moins de requêtes gâchées sur un quota épuisé.
         const TEXT_MODEL_COOLDOWN_MS = 90000;
-        const TEXT_MODEL = "auto";   // conservé pour compatibilité (anciens appels)
+        // ⚙️ Pause d'un modèle dont la RECHERCHE est refusée (ms). N'affecte pas ses autres usages.
+        const SEARCH_COOLDOWN_MS = 15 * 60000;
+        // ⚙️ Délai maximal d'une réponse IA (ms) avant de passer au modèle suivant.
+        const TEXT_TIMEOUT_MS = 25000;
         const _textModelState = { dead: new Set(), cooldown: {} };
         function getTextModels() {
             try { const l = JSON.parse(localStorage.getItem(STORE.TEXT_MODELS) || "null"); if (Array.isArray(l) && l.length) return l; } catch (_) {}
             return DEFAULT_TEXT_MODELS.slice();
         }
-        // Renvoie le texte brut de la réponse (cascade de modèles)
-        async function askGeminiText(prompt, opts = {}) {
+        // fetch avec délai maximal
+        async function fetchT(url, init = {}, ms = 9000) {
+            const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), ms);
+            try { return await fetch(url, { ...init, signal: ctrl.signal }); } finally { clearTimeout(timer); }
+        }
+        // Appel brut (cascade de modèles) → { text, sources: [{ uri, title }], model }
+        async function askGeminiRaw(prompt, opts = {}) {
             const secret = getWorkerSecret();
             if (!secret) throw new Error("Secret Worker manquant");
             const parts = [{ text: prompt }];
             if (opts.image) parts.push({ inlineData: { mimeType: "image/jpeg", data: opts.image } });
-            const now = Date.now();
-            let list = opts.model ? [opts.model] : getTextModels().filter(m => !_textModelState.dead.has(m));
-            const ready = list.filter(m => !(_textModelState.cooldown[m] > now));
+            const now = Date.now(), tag = opts.search ? "recherche:" : "";   // la recherche a ses propres pauses
+            const wanted = opts.model ? [opts.model] : opts.search ? [...new Set([...SEARCH_TEXT_MODELS, ...getTextModels()])] : getTextModels();
+            let list = wanted.filter(m => !_textModelState.dead.has(tag + m) && !_textModelState.dead.has(m));
+            const ready = list.filter(m => !(_textModelState.cooldown[tag + m] > now));
             if (ready.length) list = ready;   // tous en pause → on retente quand même
             if (!list.length) list = ["auto"];
             let lastErr = null;
             for (const model of list) {
                 let res;
                 try {
-                    res = await fetch(getWorkerUrl() + "/proxy/gemini-text", {
+                    res = await fetchT(getWorkerUrl() + "/proxy/gemini-text", {
                         method: "POST",
                         headers: { "Content-Type": "application/json", "X-App-Secret": secret },
                         body: JSON.stringify({
@@ -7335,19 +7871,38 @@ ${itemsBatch.map((t, i) => `${i + 1}. "${t.word}"`).join("\n")}`, { temperature:
                             ...(opts.search ? { tools: [{ googleSearch: {} }] } : {}),
                             generationConfig: (opts.search || opts.raw) ? { temperature: opts.temperature ?? 0.3 } : { temperature: opts.temperature ?? 0.5, responseMimeType: "application/json" }
                         })
-                    });
-                } catch (e) { lastErr = e; continue; }
+                    }, opts.timeout || TEXT_TIMEOUT_MS);
+                } catch (e) { lastErr = e.name === "AbortError" ? new Error(`${model} trop lent`) : e; continue; }
                 if (res.ok) {
-                    const txt = extractTextFromWorkerResponse(await res.json());
-                    if (txt && txt.trim()) { state.lastTextModel = model; return txt; }
+                    const data = await res.json().catch(() => null), text = extractTextFromWorkerResponse(data);
+                    if (text && text.trim()) {
+                        state.lastTextModel = model;
+                        const chunks = data?.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+                        return { text, model, sources: chunks.map(c => c.web).filter(w => w && w.uri).map(w => ({ uri: w.uri, title: w.title || "" })) };
+                    }
                     lastErr = new Error("Réponse vide"); continue;
                 }
                 lastErr = new Error(`HTTP ${res.status} (${model})`); lastErr.status = res.status;
-                if (res.status === 404 || res.status === 400) _textModelState.dead.add(model);       // modèle inconnu sur ta clé : oublié pour la session
-                else if (res.status === 429) _textModelState.cooldown[model] = Date.now() + TEXT_MODEL_COOLDOWN_MS;
-                else if (res.status === 401 || res.status === 403) throw lastErr;                    // secret refusé : inutile d'insister
+                if (res.status === 401) throw lastErr;                                                     // secret refusé : inutile d'insister
+                if (res.status === 404) _textModelState.dead.add(model);                                   // modèle inconnu sur ta clé : oublié pour la session
+                else if (res.status === 400 || res.status === 403) _textModelState.dead.add(tag + model);  // demande refusée par ce modèle (ex. recherche non incluse)
+                else if (res.status === 429) _textModelState.cooldown[tag + model] = Date.now() + (opts.search ? SEARCH_COOLDOWN_MS : TEXT_MODEL_COOLDOWN_MS);
             }
             throw lastErr || new Error("Aucun modèle texte disponible");
+        }
+        async function askGeminiText(prompt, opts = {}) { return (await askGeminiRaw(prompt, opts)).text; }
+        // Recherche web : Google via Gemini, puis Jina (secret JINA_KEY du Worker, facultatif) → { text, sources, via }
+        async function askGeminiSearch(prompt, query = prompt, opts = {}) {
+            let err1;
+            try { const r = await askGeminiRaw(prompt, { ...opts, search: true, raw: true, timeout: opts.timeout || 15000 }); return { ...r, via: r.model }; }
+            catch (e) { err1 = e; }
+            try {
+                const res = await fetchT(getWorkerUrl() + "/proxy/jina-search", { method: "POST", headers: { "Content-Type": "application/json", "X-App-Secret": getWorkerSecret() }, body: JSON.stringify({ q: query }) }, 12000);
+                const hits = res.ok ? ((await res.json()).data || []).slice(0, 6) : [];
+                if (hits.length) return { text: "Résultats web bruts :\n" + hits.map(h => `- ${h.title} : ${(h.description || h.content || "").slice(0, 260)}`).join("\n"),
+                                          sources: hits.map(h => ({ uri: h.url, title: h.title || "" })), via: "Jina" };
+            } catch (_) {}
+            throw err1;
         }
         async function askGeminiJson(prompt, opts = {}) {
             return parseJsonLoose(await askGeminiText(prompt, opts));
@@ -7431,8 +7986,8 @@ ${itemsBatch.map((t, i) => `${i + 1}. "${t.word}"`).join("\n")}`, { temperature:
             if (data.output) return data.output;
             if (data.choices?.[0]?.message?.content) return data.choices[0].message.content;
             if (data.content?.[0]?.text) return data.content[0].text;
-            if (data.candidates?.[0]?.content?.parts) {
-                return data.candidates[0].content.parts.map(p => p.text || "").join("");
+            if (data.candidates) {   // réponse Gemini : bloquée ou vide → "" (le modèle suivant est essayé), jamais le JSON technique
+                return (data.candidates[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || "").join("");
             }
             return JSON.stringify(data);
         }
@@ -7469,7 +8024,7 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
                 parsed = parseJsonLoose(extractTextFromWorkerResponse(await res.json()));
             } else {
                 // Gemini : sortie JSON native (responseMimeType). La recherche Google n'est pas compatible avec ce mode.
-                parsed = await askGeminiJson(fullInstruction, { temperature: 0.5 });
+                parsed = await askGeminiJson(fullInstruction, { temperature: 0.5, timeout: 90000 });   // livrable long : plus de temps
             }
             return Array.isArray(parsed) ? parsed : (parsed.deliverables || [parsed]);
         }
@@ -7644,7 +8199,11 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
         }
 
         function exportAllMarkdown() {
-            const md = state.deliverables.map(d => `# ${d.title}\n${d.summary}`).join("\n\n---\n\n");
+            const cell = (v) => String(v ?? "").replace(/\|/g, "\\|").replace(/\s*\n\s*/g, " ");
+            const md = state.deliverables.map(d => [`# ${d.title}`, `*${[d.category, d.date, d.fusionTag].filter(Boolean).join(" · ")}*`, d.summary,
+                d.tableRows?.length ? ["| Plan | Narration | Visuel | Prompt vidéo | Audio |", "|---|---|---|---|---|", ...d.tableRows.map(r => `| ${[r.plan, r.narration, r.visuel, r.promptKling, r.audio].map(cell).join(" | ")} |`)].join("\n") : "",
+                d.codeBlock?.code ? "**" + (d.codeBlock.filename || "code") + "**\n\n```\n" + d.codeBlock.code + "\n```" : "",
+                (d.steps || []).map(x => `- [${x.done ? "x" : " "}] ${x.text}`).join("\n")].filter(Boolean).join("\n\n")).join("\n\n---\n\n");
             downloadBlob(md, "cerveau-livrables.md", "text/markdown;charset=utf-8;");
         }
 
@@ -7727,7 +8286,8 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
             document.getElementById("cfg-apps-token").value = getAppsScriptToken() || "";
             document.getElementById("cfg-workplace-url").value = getWorkplaceUrl();
             const wb = document.getElementById("worker-header-badge"); document.getElementById("cfg-worker-state").textContent = "État : " + (wb ? wb.textContent : "") + " · " + APP_VERSION;
-            resetCascadeStatuses(); renderCascadePipeline();
+            WORKER_CASCADE_MODELS.forEach(m => { if (!state.cascadeStatuses[m]) state.cascadeStatuses[m] = "idle"; });
+            renderCascadePipeline();   // (l'état de la session en cours et le détail des essais sont conservés)
             if (getAppsScriptUrl()) appsScriptGet("data_info").then(r => {
                 const st = document.getElementById("cfg-music-sheet-status");
                 if (!r.ok) { st.textContent = `⚠️ ${r.error || "Apps Script en erreur"}`; return; }
@@ -7755,7 +8315,7 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
 
         // Configuration transportable : un code texte (à garder privé : il contient tes secrets)
         const CONFIG_KEYS = ["WORKER_URL", "LIVE_WS_URL", "WORKER_SECRET", "WS_AUTH_MODE", "LIVE_VOICE", "WORKER_ROUTE", "GDRIVE_KEY", "APPS_SCRIPT_URL",
-            "APPS_SCRIPT_TOKEN", "GEMINI_KEY", "DRIVE_FOLDER", "EDITABLE_FOLDER", "LIVE_CASCADE", "PANTRY_SYNC_URL", "WORKPLACE_URL", "WORKPLACE_CODE", "CLAUDE_MD", "HEADSET"];
+            "APPS_SCRIPT_TOKEN", "GEMINI_KEY", "DRIVE_FOLDER", "EDITABLE_FOLDER", "LIVE_CASCADE", "PANTRY_SYNC_URL", "WORKPLACE_URL", "WORKPLACE_CODE", "CLAUDE_MD", "HEADSET", "TEXT_MODELS", "MUSIC_MODE", "DJ_SOURCE", "PHOTO_KIND", "PHOTO_STYLE"];
         function exportConfig() {
             const o = {};
             CONFIG_KEYS.forEach(k => { const v = localStorage.getItem(STORE[k]); if (v !== null) o[k] = v; });
@@ -7788,7 +8348,7 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
             if (textModels.length) localStorage.setItem(STORE.TEXT_MODELS, JSON.stringify(textModels)); else localStorage.removeItem(STORE.TEXT_MODELS);
             _textModelState.dead.clear(); _textModelState.cooldown = {};
             WORKER_CASCADE_MODELS = loadLiveCascade();
-            resetCascadeStatuses();
+            if (!state.liveRunning) resetCascadeStatuses();
             renderCascadePipeline();
             localStorage.setItem(STORE.WORKER_SECRET, document.getElementById("cfg-worker-secret").value.trim());
             localStorage.setItem(STORE.WS_AUTH_MODE, document.getElementById("cfg-ws-auth-mode").value);
@@ -7898,6 +8458,17 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
             b.title = text;
             b.textContent = /veille/i.test(text) ? "● Veille" : /reconnexion/i.test(text) ? "● ⟳" : "● Live";
         }
+        // ⚙️ Écran gardé allumé (téléphone) pendant : session Live, lecture d'un livre, immersion ou mode Paroles. false = jamais.
+        const KEEP_SCREEN_ON = true;
+        let _wakeLock = null;
+        setInterval(async () => {
+            if (!KEEP_SCREEN_ON || !("wakeLock" in navigator) || document.hidden) return;
+            const need = state.liveRunning || state.continuousReading || document.body.classList.contains("immersive");
+            try {
+                if (need && !_wakeLock) { _wakeLock = await navigator.wakeLock.request("screen"); _wakeLock.addEventListener("release", () => { _wakeLock = null; }); }
+                else if (!need && _wakeLock) { await _wakeLock.release(); _wakeLock = null; }
+            } catch (_) { _wakeLock = null; }
+        }, 4000);
         function showToast(msg) {
             const t = document.getElementById("toast");
             t.textContent = msg;
@@ -7959,6 +8530,9 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
 
         // Morceau en cours (paroles, titre YouTube ou file) → { artist, track }
         function currentSong() {
+            const now = state.ytNow;
+            if (now && now.libraryRow && !now.approx) return { artist: now.libraryRow["Artiste"], track: now.libraryRow["Chanson"] || now.libraryRow["Album"], row: now.libraryRow };
+            if (now && now.song && !now.approx) return now.song;
             if (state.lyrics?.song?.artist) return state.lyrics.song;
             const vd = ytPlayer && ytPlayer.getVideoData ? ytPlayer.getVideoData() : null;
             if (vd && vd.title) return parseSongFromVideo(vd.title, vd.author);
@@ -7978,7 +8552,7 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
             const stars = r ? +r["Étoiles"] || 0 : 0;
             const nr = document.getElementById("now-rating"); if (nr) nr.innerHTML = starsHtml(stars);
             const info = r ? [r["Statut"], r["Lectures"] !== "" && r["Lectures"] !== undefined ? `${+r["Lectures"] || 0} lecture(s)` : "", r["Style général"], r["Album"] && r["Album"] !== "Single / Hors album" ? r["Album"] : "", r["Année"]].filter(Boolean).join(" · ")
-                : (state.ytNow ? "hors bibliothèque — note-le pour l'ajouter" : "");
+                : (state.ytNow ? (state.ytNow.discovery ? `✨ découverte · ${state.ytNow.discovery} — note-la pour l'ajouter à ton fichier` : "hors bibliothèque — note-le pour l'ajouter") : "");
             const ni = document.getElementById("now-info"); if (ni) ni.textContent = info;
             const lb = document.getElementById("lyrics-mode-now");
             if (lb && state.ytNow) lb.innerHTML = `<strong>${escapeHtml(state.ytNow.label)}</strong><span>${escapeHtml(info)}</span>`;
@@ -7993,10 +8567,12 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
             if (!song) { showToast("Aucun morceau en cours"); return; }
             const dur = ytPlayer?.getDuration?.() || 0, isAlbum = dur > LYRICS_MAX_TRACK_S;
             try {
-                const item = { "Artiste": song.artist, "Étoiles": stars, "Statut": STATUS_BY_STARS[stars] };
-                if (isAlbum) item["Album"] = song.track; else { item["Chanson"] = song.track; if (dur) item["Durée"] = fmtDuration(dur); }
+                const item = { ...(song.row ? rowRef(song.row) : { "Artiste": song.artist }), "Étoiles": stars, "Statut": STATUS_BY_STARS[stars] };
+                if (!song.row && MUSIC_STYLES.includes(state.ytNow?.discovery)) item["Style général"] = state.ytNow.discovery;   // découverte notée : elle entre dans le bon style
+                if (song.row) { /* ligne existante : seules la note et le statut changent */ }
+                else if (isAlbum) item["Album"] = song.track; else { item["Chanson"] = song.track; if (dur) item["Durée"] = fmtDuration(dur); }
                 await saveRating(item);
-                if (state.ytNow) { const row = findLibraryRow(song) || state.ytNow.libraryRow; if (row) { row["Étoiles"] = stars; row["Statut"] = STATUS_BY_STARS[stars]; state.ytNow.libraryRow = row; } }
+                if (state.ytNow) { const row = song.row || findLibraryRow(song) || state.ytNow.libraryRow; if (row) { row["Étoiles"] = stars; row["Statut"] = STATUS_BY_STARS[stars]; state.ytNow.libraryRow = row; } }
                 updateNowPlayingInfo();
                 showToast(`${"★".repeat(stars)} ${STATUS_BY_STARS[stars]} — ${song.artist} · ${song.track}`);
                 const t = state.tastes.find(x => tasteKey(x.word) === tasteKey(song.artist));
@@ -8142,7 +8718,7 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
                 const r = await fetch(getWorkerUrl() + "/proxy/ping", { headers: { "X-App-Secret": getWorkerSecret() } });
                 if (r.status === 401) throw new Error("secret refusé"); if (!r.ok) throw new Error("HTTP " + r.status); return "accepté";
             });
-            await step("Recherche YouTube (Worker v4.4)", async () => {
+            await step("Recherche YouTube (Worker)", async () => {
                 const a = await searchYouTubeViaWorker("Wardruna - Helvegen");
                 if (!a.length) throw new Error(lastYtSearchError || "aucun résultat");
                 const b = await searchYouTubeViaWorker("Summoning - Farewell");
@@ -8151,6 +8727,18 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
                 if (!okA || !okB || (b[0] && a[0].videoId === b[0].videoId))
                     throw new Error(`résultats sans rapport avec la recherche (1er pour Wardruna : « ${a[0].title} », pour Summoning : « ${b[0]?.title || "—"} ») → recolle le dernier worker.js puis Deploy`);
                 return `résultats cohérents (« ${a.find(it => /wardruna/i.test(it.title + it.channel)).title} »)`;
+            });
+            await step("Dernières sorties (Worker v4.7)", async () => {
+                const r = await fetchT(`${getWorkerUrl()}/proxy/latest-release?artist=Wardruna`, { headers: { "X-App-Secret": getWorkerSecret() } }, 15000);
+                if (!r.ok) throw new Error(r.status === 404 || r.status === 405 ? "route absente : redéploie le Worker v4.7" : "HTTP " + r.status);
+                const d = await r.json(); if (!d.ok) throw new Error(d.error || "aucune sortie");
+                return `« ${d.releases[0].title} » (${d.releases[0].date}) via ${d.via}`;
+            });
+            await step("Images d'artistes (Worker v4.7)", async () => {
+                const l = await pageImages(["https://sydmead.com/"], "Syd Mead"); if (!l.length) throw new Error("aucune image lue : redéploie le Worker v4.7"); return `${l.length} images lues`;
+            });
+            await step("Recherche web pour Gemini", async () => {
+                const r = await askGeminiSearch("Quelle est la date d'aujourd'hui et un titre d'actualité du jour ? Une phrase.", "actualité du jour"); return `OK via ${r.via}`;
             });
             await step("Apps Script", async () => {
                 if (!getAppsScriptUrl()) throw new Error("URL manquante");
