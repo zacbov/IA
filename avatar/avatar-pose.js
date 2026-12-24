@@ -82,7 +82,19 @@ const RANK = Object.fromEntries(POSE_GROUPS.map((g, i) => [g, i]));
 /* ---------- rythme selon l'étape de la scène (#17) ----------
    PARAMÈTRES MODIFIABLES : f = fréquence en Hz (coups de reins, balancement), a = amplitude de 0 à 1 (multipliée par le curseur « mouvement »).
    calm = immobile ; flirt = léger balancement ; erotic = va-et-vient ; climax = plus rapide + tremblements ; aftermath = respiration profonde. */
-export const RHYTHM = { calm: { f: 0.3, a: 0 }, '': { f: 0.3, a: 0 }, flirt: { f: 0.35, a: 0.15 }, erotic: { f: 1.0, a: 0.6 }, climax: { f: 1.55, a: 1 }, aftermath: { f: 0.22, a: 0.3 } };
+/* ---------- visage vivant pendant la scène (PARAMÈTRES MODIFIABLES) ----------
+   L'expression choisie par le texte (ex. « plaisir ») restait figée, bouche ouverte. Pendant les étapes érotiques, la bouche
+   suit maintenant le rythme (gémissements à chaque coup de reins), les yeux se ferment puis regardent, roulent vers le haut à
+   l'orgasme, les sourcils bougent, elle se mord la lèvre ou sourit de temps en temps.
+   mouth = ouverture de base ; moan = ouverture ajoutée à chaque coup ; closeEyes = part du temps les yeux fermés. */
+export const FACE_LIFE = {
+  calm:      { mouth: 0, moan: 0, closeEyes: 0, smile: 0.25, keep: 1 },
+  flirt:     { mouth: 0.04, moan: 0.05, closeEyes: 0.1, smile: 0.35, keep: 0.8 },
+  erotic:    { mouth: 0.1, moan: 0.38, closeEyes: 0.35, smile: 0.12, keep: 0.3 },
+  climax:    { mouth: 0.22, moan: 0.55, closeEyes: 0.5, smile: 0, keep: 0.2, roll: true },
+  aftermath: { mouth: 0.08, moan: 0.08, closeEyes: 0.45, smile: 0.4, keep: 0.5 },
+};
+export const RHYTHM = { calm: { f: 0.3, a: 0 }, '': { f: 0.3, a: 0 }, flirt: { f: 0.35, a: 0.15 }, erotic: { f: 1.05, a: 0.8 }, climax: { f: 1.6, a: 1 }, aftermath: { f: 0.22, a: 0.3 } };
 export const poseList = () => Object.entries(POSES).map(([id, p]) => ({ id, label: p.label, group: p.group }));
 
 /* ---------- de la scène à la pose ---------- */
@@ -160,7 +172,7 @@ export function installPose(api, opts = {}) {
 
   const P = { pose: null, auto: opts.auto !== false, motion: opts.motion ?? 0.5, maxGroup: opts.maxGroup || 'explicite', view: opts.view || 'buste', look: 0.85,
               lab: null, failed: 0, lastAuto: 0, nextAuto: 0,
-              rhythm: 'none', tempo: opts.tempo ?? 1, phase: 0, ampS: 0, freqS: 0.3, lastPos: V(0, 0, 0), lift: 0, liftS: 0 };   // lift : elle est soulevée (portée, contre le mur), en m   // rhythm : none | thrust (elle reçoit) | ride (elle chevauche) | oral | lick
+              rhythm: 'none', faceLife: opts.faceLife !== false, tempo: opts.tempo ?? 1, phase: 0, ampS: 0, freqS: 0.3, lastPos: V(0, 0, 0), lift: 0, liftS: 0 };   // lift : elle est soulevée (portée, contre le mur), en m   // rhythm : none | thrust (elle reçoit) | ride (elle chevauche) | oral | lick
   // partagé avec le partenaire (avatar-partner.js) : phase et amplitude du mouvement, décalage du corps de la femme, direction de la poussée
   api.rhythm = { ph: 0, m: 0, g: 0, kind: 'none', stage: '', herOffset: V(0, 0, 0), dir: null };
   let cur = null, tgt = null, armW = 0, armSpec = null, groundRest = null, camPos = null, camLook = null, t0 = 0, groundY = null, centerX = 0, centerZ = 0;
@@ -185,7 +197,7 @@ export function installPose(api, opts = {}) {
     return name;
   }
   function stop() {                                                     // retour exact au comportement d'origine
-    P.pose = null; scene.rotation.set(0, yaw0, 0, 'YXZ'); scene.position.set(0, 0, 0); scene.updateMatrixWorld(true); P.lastPos.set(0, 0, 0);
+    P.pose = null; api.faceAdd = null; api.faceMul = null; scene.rotation.set(0, yaw0, 0, 'YXZ'); scene.position.set(0, 0, 0); scene.updateMatrixWorld(true); P.lastPos.set(0, 0, 0);
     if (camera && camPos) { camPos = camLook = null; try { api.view(P.view); } catch (e) {} }
     api.headFrame = null;
   }
@@ -203,6 +215,28 @@ export function installPose(api, opts = {}) {
   const aim = (a, b, d) => { if (has(a) && has(b)) rig.aim(rig.bones[a], rig.bones[b], V(d[0], d[1], d[2])); };
   try { scene.updateMatrixWorld(true); groundRest = lowest(); } catch (e) { groundRest = null; }   // sol = pieds du modèle debout, mesuré à l'installation (et non dans la première pose choisie)
 
+  // visage : phases au hasard (yeux fermés / regard / lèvre mordue / sourire) + bouche rythmée ; écrit dans api.faceAdd / api.faceMul
+  const FL = { phase: 'look', until: 0, w: {} };
+  function liveFace(t, dt, ph, g, kind) {
+    const L = FACE_LIFE[P.stage || 'calm'] || FACE_LIFE.calm, amp = Math.max(P.ampS, P.stage === 'calm' || !P.stage ? 0 : 0.3);
+    if (t > FL.until) {                                                  // nouvelle phase toutes les 1,5 à 4 s
+      const r = Math.random();
+      FL.phase = r < L.closeEyes ? 'closed' : r < L.closeEyes + L.smile ? 'smile' : r < L.closeEyes + L.smile + 0.15 && P.stage !== 'calm' ? 'bite' : (L.roll && r > 0.85 ? 'roll' : 'look');
+      FL.until = t + 1.5 + Math.random() * 2.5;
+    }
+    const pulse = kind === 'ride' ? 0.5 - 0.5 * Math.cos(ph) : Math.max(0, g) / 1.25;   // gémissement au moment du coup
+    const open = L.mouth + L.moan * amp * pulse * (FL.phase === 'bite' ? 0.2 : 1);
+    const want = { Jaw_Down: open * 0.9, MouthOpen: open * 0.8, BrowsIn_Left: 0.25 * amp * pulse, BrowsIn_Right: 0.25 * amp * pulse };
+    if (FL.phase === 'closed') { want.Blink_Left = want.Blink_Right = 0.85; want.BrowsUp_Left = want.BrowsUp_Right = 0.25; }
+    if (FL.phase === 'smile') { want.Smile_Left = want.Smile_Right = 0.45; want.Squint_Left = want.Squint_Right = 0.2; }
+    if (FL.phase === 'bite') { want.LowerLipIn = 0.7; want.Smile_Left = want.Smile_Right = 0.2; want.Jaw_Down = 0.05; }
+    if (FL.phase === 'roll') { want.eyeLookUpLeft = want.eyeLookUpRight = 0.8; want.BrowsUp_Left = want.BrowsUp_Right = 0.5; want.Blink_Left = want.Blink_Right = 0.3; }
+    const k = 1 - Math.exp(-dt * 9);
+    for (const n of new Set([...Object.keys(want), ...Object.keys(FL.w)])) { FL.w[n] = (FL.w[n] || 0) + ((want[n] || 0) - (FL.w[n] || 0)) * k; }
+    api.faceAdd = FL.w;
+    const keep = L.keep;                                                 // part de l'expression fixe gardée pour la bouche et les paupières
+    api.faceMul = { Jaw_Down: keep, MouthOpen: keep, Blink_Left: keep, Blink_Right: keep, UpperLipIn: keep, LowerLipIn: keep };
+  }
   function arms(c) {
     let AT = null; try { AT = api.armTargets ? api.armTargets() : null; } catch (e) { AT = null; }   // mains posées sur le partenaire (points du monde, image précédente)
     const w = armW; if (w < 0.02 || !(armSpec || AT)) return;
@@ -269,10 +303,10 @@ export function installPose(api, opts = {}) {
       const ph = P.phase, m = P.motion * P.ampS, kind = P.rhythm, g = Math.sin(ph) + 0.25 * Math.sin(2 * ph);   // g : aller plus vif que le retour
       const mv = { hp: 0, sp: 0, hdp: 0, hr: 0, tf: 0, sf: 0, tr: 0, push: 0 };
       if (kind === 'ride') {                                             // elle monte et descend : les cuisses plient (les genoux restent au sol)
-        const b = 0.5 - 0.5 * Math.cos(ph); mv.tf = 14 * m * b; mv.hp = 7 * m * Math.sin(ph + 0.6); mv.sp = -4 * m * Math.sin(ph + 0.9); mv.hdp = 3 * m * Math.sin(ph + 1.4);
+        const b = 0.5 - 0.5 * Math.cos(ph); mv.tf = 20 * m * b; mv.hp = 7 * m * Math.sin(ph + 0.6); mv.sp = -4 * m * Math.sin(ph + 0.9); mv.hdp = 3 * m * Math.sin(ph + 1.4);
       } else if (kind === 'thrust') {                                    // elle reçoit les coups de reins : le corps est poussé puis revient
         const gl = Math.sin(ph - 0.5) + 0.25 * Math.sin(2 * (ph - 0.5));
-        mv.push = 0.022 * m * gl; mv.hp = 3 * m * Math.sin(ph - 0.6); mv.sp = -2.2 * m * Math.sin(ph - 0.9); mv.hdp = 2.6 * m * Math.sin(ph - 1.3);
+        mv.push = 0.038 * m * gl; mv.hp = 3 * m * Math.sin(ph - 0.6); mv.sp = -2.2 * m * Math.sin(ph - 0.9); mv.hdp = 2.6 * m * Math.sin(ph - 1.3);
       } else if (kind === 'oral') {                                      // va-et-vient de la tête vers lui
         mv.push = -0.03 * m * (0.5 - 0.5 * Math.cos(ph)); mv.hdp = 7 * m * Math.sin(ph); mv.sp = 2.5 * m * Math.sin(ph - 0.4);
       } else if (kind === 'lick') {                                      // elle reçoit : bassin qui ondule lentement
@@ -285,6 +319,7 @@ export function installPose(api, opts = {}) {
         mv.tr = n * 2.4 * P.motion * P.ampS * (0.3 + 0.7 * burst); mv.sp += -5 * m; mv.hdp += -7 * m * burst;
       } else if (P.stage === 'aftermath') { mv.sp += 2.4 * m * Math.sin(ph); mv.hdp += 1.3 * m * Math.sin(ph - 0.4); }   // respiration profonde
       Object.assign(api.rhythm, { ph, m, g, kind, stage: P.stage || '' });
+      if (P.faceLife) liveFace(t, dt, ph, g, kind);
 
       // 1) corps remis dans le repère du modèle, puis tronc et bassin
       scene.rotation.set(0, yaw0, 0, 'YXZ'); scene.position.set(0, 0, 0); scene.updateMatrixWorld(true);
@@ -355,6 +390,7 @@ export function installPose(api, opts = {}) {
     get maxGroup() { return P.maxGroup; }, set maxGroup(v) { if (RANK[v] !== undefined) P.maxGroup = v; },
     get error() { return P.error || ''; },
     get rhythm() { return P.rhythm; }, set rhythm(v) { P.rhythm = ['thrust', 'ride', 'oral', 'lick'].includes(v) ? v : 'none'; },
+    get faceLife() { return P.faceLife; }, set faceLife(v) { P.faceLife = !!v; if (!v) { api.faceAdd = null; api.faceMul = null; } },
     get lift() { return P.lift; }, set lift(v) { P.lift = clamp(+v || 0, 0, 0.4); },
     get tempo() { return P.tempo; }, set tempo(v) { P.tempo = clamp(+v || 1, 0.3, 2.5); },
     get stage() { return P.stage || ''; }, set stage(v) { P.stage = String(v || ''); },

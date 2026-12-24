@@ -202,18 +202,21 @@ export const AvatarRP = {
      o.manual = id choisi à la main (catalogue ou pose seule) : prioritaire sur la scène */
   scene(sheet = {}, o = {}) {
     if (!POSE) return null;
-    if (ANAT) ANAT.sceneOutfit(sheet.outfit || '');                                   // bas, chaussettes… gardés d'après la tenue de la scène
+    if (ANAT) ANAT.sceneOutfit(sheet.outfit || '', sheet.stage || '');               // vêtements d'après la tenue de la scène (et l'étape si la tenue est vide)
     POSE.stage = sheet.stage || '';
+    // une position à deux implique de l'action : au moins « erotic » (sinon aucun va-et-vient quand la fiche est restée « calm »)
+    const duo = (id0) => PARTNER && PARTNER.SCENES[id0] && PARTNER.SCENES[id0].mode;
+    const boost = () => { if (!['erotic', 'climax', 'aftermath'].includes(POSE.stage)) POSE.stage = 'erotic'; };
     if (PARTNER) PARTNER.who = sheet.who || '';
     const manual = o.manual || '';
     if (manual) {
-      if (PARTNER && PARTNER.SCENES[manual]) return PARTNER.setScene(manual);
+      if (PARTNER && PARTNER.SCENES[manual]) { if (duo(manual)) boost(); return PARTNER.setScene(manual); }
       if (PARTNER) PARTNER.clear(); return POSE.set(manual);
     }
     if (!POSE.auto) return POSE.pose;
     const id = o.positionId && PARTNER && PARTNER.SCENES[o.positionId] ? o.positionId : null;
     const calm = !sheet.stage || sheet.stage === 'calm' || sheet.stage === 'flirt';
-    if (id && !calm) return PARTNER.setScene(id);
+    if (id && !calm) { if (duo(id)) boost(); return PARTNER.setScene(id); }
     if (PARTNER) PARTNER.clear();
     return POSE.fromScene(sheet, A ? A.emotion : 'neutre');
   },

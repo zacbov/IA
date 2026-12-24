@@ -16,7 +16,7 @@ export const PARTNER_OPTS = {
   anatomy: true,    // sexe visible (forme simple) ; false = mannequin lisse
   bed: true,        // matelas sous le couple quand ils sont au sol
   bedColor: 0xe6e0ea, // couleur du drap
-  thrust: 0.06,     // amplitude du coup de reins (m), multipliée par l'étape de la scène et le curseur « mouvement »
+  thrust: 0.09,     // amplitude du coup de reins (m), multipliée par l'étape de la scène et le curseur « mouvement »
   follow: 1.4,      // vitesse à laquelle il suit le corps de la femme (1/s) : plus haut = plus collé, mais il suit aussi son rebond
   height: 1.82,     // taille de l'homme réaliste (avatar/homme.glb) en mètres, multipliée par « size »
 };

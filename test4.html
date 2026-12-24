@@ -692,7 +692,7 @@
     <input type="file" id="avatarManFile" accept=".glb,model/gltf-binary,application/octet-stream" style="display:none;">
     <!-- Tenue gardée : « Auto » suit la fiche de scène puis le persona (Bas / Collants) -->
     <select id="avatarLegsSel" title="Vêtements qu'elle garde (jambes)"><option value="auto">Tenue : auto</option><option value="none">Nue</option><option value="collants">Collants</option><option value="ouverts">Collants ouverts</option><option value="bas">Bas</option><option value="resille">Bas résille</option><option value="jarretelles">Porte-jarretelles + bas</option><option value="hautes">Chaussettes hautes</option><option value="chaussettes">Chaussettes</option></select>
-    <label title="Mouvement selon l'étape de la scène (va-et-vient, chevauchée, tremblements…)">Mouv. <input type="range" id="avatarMotion" min="0" max="100" step="5" value="50"></label>
+    <label title="Mouvement selon l'étape de la scène (va-et-vient, chevauchée, tremblements…)">Mouv. <input type="range" id="avatarMotion" min="0" max="100" step="5" value="70"></label>
     <label title="Rebond de la poitrine et des fesses">Rebond <input type="range" id="avatarJiggle" min="0" max="200" step="10" value="100"></label>
   </div>
 </div>
@@ -5685,7 +5685,8 @@ function personaLookFrom(v) {
   if (Object.keys(body).length) look.body = body;
   const HT = { 'petite height': 0.95, 'short and curvy': 0.96, 'tall statuesque height': 1.04 }[v['height-proportion']]; if (HT) look.height = HT;   // utilisé par l'avatar VRM
   look.intimate = { areolas: v.areolas || '', nipples: v.nipples || '', pubic: v.pussy || '' };   // [Humanoit] aréoles, tétons, pilosité (avatar-anatomy.js)
-  if (v['outfit-legs']) look.legs = v['outfit-legs'];                                            // bas, collants, chaussettes gardés
+  if (v['outfit-legs']) look.legs = v['outfit-legs'];
+  try { look.outfit = peOutfit(v) || ''; } catch (e) {}                                          // vêtements peints (retirés selon la scène)                                            // bas, collants, chaussettes gardés
   return look;
 }
 let avatarLookWarned = false;
@@ -5779,7 +5780,7 @@ function avatarBodySetup() {
   avEl('avatarPartnerSel').value = pv; avEl('avatarPartnerSel').style.display = avEl('avatarManPick').style.display = AV.partner ? '' : 'none';
   const lg = localStorage.getItem('avatarLegs') || 'auto';
   avEl('avatarLegsSel').value = lg; avEl('avatarLegsSel').style.display = AV.anatomy && AV.anatomy.hasLegwear ? '' : 'none'; if (AV.legwear) AV.legwear(lg);
-  const mo = +(localStorage.getItem('avatarMotion') ?? 50), jg = +(localStorage.getItem('avatarJiggle') ?? 100);
+  const mo = +(localStorage.getItem('avatarMotion') ?? 70), jg = +(localStorage.getItem('avatarJiggle') ?? 100);
   avEl('avatarMotion').value = mo; AV.pose.motion = mo / 100;
   avEl('avatarJiggle').value = jg; avEl('avatarJiggle').parentElement.style.display = AV.jiggle ? '' : 'none'; if (AV.jiggle) AV.jiggle.intensity = jg / 100;
   avatarScene();

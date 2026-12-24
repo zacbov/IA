@@ -54,12 +54,44 @@ export function legwearFromText(t) {
   return '';
 }
 
+/* ---------- vêtements peints sur la peau (le modèle Humanoit n'exporte que les collants) ----------
+   Haut : 1 soutien-gorge, 2 corset, 3 haut / chemisier, 4 robe. Bas : 1 culotte, 2 string, 3 short, 4 jupe.
+   État : 0 porté ; 1 ouvert (déboutonné, délacé) / écarté (culotte sur le côté) / relevé (jupe) ; 2 baissé ou remonté (seins ou sexe découverts) ; retiré = plus rien.
+   Lu dans la tenue de la fiche de scène (anglais) ; si elle est vide, la tenue du persona, retirée peu à peu selon l'étape.
+   PARAMÈTRES MODIFIABLES : CLOTH_COLORS (couleurs reconnues), CLOTH_DEFAULT (couleur sans précision). */
+export const CLOTH_COLORS = { black: '#151315', white: '#f1efec', ivory: '#eee6d6', cream: '#ece2cc', red: '#a3121c', 'dark red': '#6a0c14', burgundy: '#5a1424', wine: '#5a1424', pink: '#e07aa0', 'hot pink': '#e0307a',
+  'pale pink': '#f0c0cc', blue: '#2a4fa8', 'baby blue': '#9cc0e8', navy: '#1c2440', purple: '#5a2a7a', lavender: '#b79ae0', green: '#2a6a3a', emerald: '#1a6a48', beige: '#d8c2a8', nude: '#d9b39a',
+  grey: '#7a7a80', gray: '#7a7a80', gold: '#b8902a', silver: '#b0b4ba', leopard: '#a8783a', yellow: '#d8b82a', brown: '#5a3a24', orange: '#d8641a', teal: '#1a7a78' };
+export const CLOTH_DEFAULT = '#151315';
+const TOPS = [[2, /corset|bustier/], [4, /\b(mini |maxi |bodycon |slip |cocktail |sun)?dress\b|gown/], [3, /\b(crop |tank |tube |knit |halter )?top\b|shirt|blouse|\btee\b|sweater|hoodie|cardigan|camisole|bodysuit|jacket/], [1, /\bbra\b|bralette|brassiere/]];
+const BOTS = [[2, /thong|g-string|\bstring\b/], [1, /panties|knickers|briefs|underwear|culotte|lingerie bottom/], [3, /shorts|jeans|\bpants\b|trousers|leggings/], [4, /skirt/]];
+function clauseOf(s, re) { const parts = s.split(/[,;]|\band\b/); return parts.find((x) => re.test(x)) || ''; }
+function colorOf(cl) { const names = Object.keys(CLOTH_COLORS).sort((a, b) => b.length - a.length); for (const n of names) if (new RegExp('\\b' + n + '\\b').test(cl)) return CLOTH_COLORS[n]; return CLOTH_DEFAULT; }
+function stateOf(cl, kind) {
+  if (/remov|taken off|\boff\b|discard|thrown|tossed|on the floor|gone/.test(cl)) return -1;
+  if (kind === 'bot' && /aside|to the side|moved over/.test(cl)) return 1;
+  if (kind === 'bot' && /skirt/.test(cl) && /(pushed|lifted|hiked|pulled|rolled) up|raised/.test(cl)) return 1;
+  if (/(pulled|pushed|tugged|slid|rolled|lowered|hiked|lifted) (down|up)|around her (thighs|knees|ankles|waist)|below her (breasts|tits)|above her (breasts|tits)|bunched|lowered|exposing/.test(cl)) return 2;
+  if (/unbutton|unlaced|unzip|unhook|\bopen\b|undone|loosened/.test(cl)) return 1;
+  return 0;
+}
+export function clothesFromText(t) {
+  const s = String(t || '').toLowerCase(), o = { top: 0, topState: 0, topCol: CLOTH_DEFAULT, topLace: 0, bot: 0, botState: 0, botCol: CLOTH_DEFAULT, botLace: 0 };
+  if (!s) return null;
+  if (/\b(fully |completely |totally )?(nude|naked)\b/.test(s) && !/(half|partly|semi)[- ]?(nude|naked)/.test(s)) return o;
+  for (const [k, re] of TOPS) if (re.test(s)) { const cl = clauseOf(s, re), st = stateOf(cl, 'top'); if (st >= 0) Object.assign(o, { top: k, topState: st, topCol: colorOf(cl), topLace: /lace|mesh|sheer/.test(cl) ? 1 : 0 }); break; }
+  for (const [k, re] of BOTS) if (re.test(s)) { const cl = clauseOf(s, re), st = stateOf(cl, 'bot'); if (st >= 0) Object.assign(o, { bot: k, botState: st, botCol: colorOf(cl), botLace: /lace|mesh|sheer/.test(cl) ? 1 : 0 }); break; }
+  if (o.top === 2 && !o.bot && TOPS[1][1].test(s)) { const cl = clauseOf(s, TOPS[1][1]); if (stateOf(cl, 'top') >= 0) Object.assign(o, { bot: 4, botCol: colorOf(cl) }); }   // corset + robe : la jupe de la robe
+  return o;
+}
+
 const hex = (h, T) => new T.Color(h || '#000');
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
 const GLSL_COMMON = /* glsl */`
 uniform vec3 anNip[2]; uniform vec4 anNipP; uniform vec3 anV; uniform vec4 anPub; uniform vec3 anPubCol; uniform vec4 anGar; uniform float anOn;
 uniform vec3 anAreT; uniform vec3 anNipT; uniform vec3 anVulT; uniform float anBump;
+uniform vec4 clT; uniform vec3 clTC; uniform vec3 clBC; uniform vec4 clY; uniform vec4 clR;
 float anHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float anNipH(vec3 p) {                                   // relief (m) : aréole bombée + téton
   float h = 0.0;
@@ -112,6 +144,61 @@ float anGarter(vec3 p, vec3 n) {                         // porte-jarretelles pe
   }
   return max(belt * lace, strap);
 }
+// vêtements : renvoie la couverture (0–1) du haut (x) et du bas (y)
+float clLace(vec3 p) {                                                  // dentelle : petits jours réguliers (fleurs) dans le tissu
+  vec2 q = fract(vec2(p.x * 520.0, p.y * 520.0 + p.z * 300.0)) - 0.5; float hole = smoothstep(0.2, 0.12, length(q));
+  return 1.0 - 0.55 * hole;
+}
+vec2 clMask(vec3 p, vec3 n) {
+  float tipY = clY.x, shY = clY.y, neckY = clY.z, kneeY = clY.w, rc = clR.x, ax = abs(p.x), vy = anV.y;
+  float top = 0.0, bot = 0.0, tt = clT.x, ts = clT.y, bt = clT.z, bs = clT.w;
+  vec3 tip = p.x >= 0.0 ? anNip[0] : anNip[1];
+  float cup = smoothstep(rc * 1.08, rc * 0.98, distance(p, tip - vec3(0.0, 0.0, rc * 0.5))) * step(tip.z - rc * 1.25, p.z) * step(ax, 0.22);
+  float torso = step(ax, 0.215);
+  if (tt > 0.5) {
+    float straps = step(abs(ax - 0.085), 0.008) * step(tipY, p.y) * step(p.y, shY + 0.05);
+    if (tt < 1.5) {                                                          // soutien-gorge
+      float band = step(abs(p.y - (tipY - rc * 0.78)), 0.018) * torso;
+      if (ts > 1.5) top = max(step(abs(p.y - (tipY - rc * 1.05)), 0.03) * torso, straps * 0.0);   // baissé sous les seins
+      else if (ts > 0.5) top = straps;                                       // dégrafé
+      else top = max(max(cup, band), straps);
+    } else if (tt < 2.5) {                                                   // corset
+      float body = step(vy + 0.11, p.y) * step(p.y, tipY - rc * 0.45) * torso;
+      float c2 = cup * step(p.y, tipY - 0.004);
+      top = ts > 1.5 ? body * step(p.y, tipY - rc * 0.9) : max(body, c2);
+      if (ts > 0.5 && ts < 1.5 && n.z > 0.3 && ax < 0.05) top = 0.0;        // délacé
+      if (n.z > 0.5 && ax < 0.012 && top > 0.5) top = 0.75 + 0.25 * step(0.5, fract(p.y * 90.0));   // laçage
+    } else {                                                                 // haut ou robe
+      float body = step(vy + 0.13, p.y) * step(p.y, shY + 0.045) * step(ax, p.y > shY - 0.1 ? 0.27 : 0.215);
+      if (n.z > 0.3 && p.y > tipY + 0.07 && ax < 0.085) body = 0.0;           // encolure
+      if (ts > 1.5) body *= step(tipY + rc * 0.65, p.y);                     // remonté au-dessus des seins
+      else if (ts > 0.5 && n.z > 0.2 && ax < 0.05) body = 0.0;               // déboutonné
+      top = body;
+      if (tt > 3.5 && bt < 0.5) {                                            // jupe de la robe
+        float sk = step(kneeY + 0.55 * (vy - kneeY), p.y) * step(p.y, vy + 0.13);
+        top = max(top, ts > 1.5 ? 0.0 : sk);
+      }
+    }
+  }
+  if (bt > 0.5) {
+    if (bt < 2.5) {                                                          // culotte, string
+      float pant = step(vy - 0.04, p.y) * step(p.y, vy + 0.085);
+      if (p.y < vy + 0.04) pant *= step(ax, 0.025 + (p.y - (vy - 0.04)) * 2.2);
+      if (bt > 1.5 && n.z < -0.2) pant = step(abs(p.y - (vy + 0.075)), 0.01) + step(ax, 0.009) * step(p.y, vy + 0.07);   // string : fil à l'arrière
+      if (bs > 1.5) pant = step(abs(p.y - (kneeY + 0.5 * (vy - kneeY))), 0.025) * step(0.03, ax);   // baissée sur les cuisses
+      else if (bs > 0.5) pant *= 1.0 - step(ax, 0.03) * step(p.y, vy + 0.035); // écartée
+      bot = min(pant, 1.0);
+    } else if (bt < 3.5) {                                                   // short
+      bot = step(kneeY + 0.62 * (vy - kneeY), p.y) * step(p.y, vy + 0.09);
+      if (bs > 1.5) bot = step(abs(p.y - (kneeY + 0.12)), 0.04);
+      else if (bs > 0.5) bot *= 1.0 - step(ax, 0.03) * step(p.y, vy + 0.035);
+    } else {                                                                 // jupe
+      bot = step(kneeY + 0.5 * (vy - kneeY), p.y) * step(p.y, vy + 0.09);
+      if (bs > 0.5) bot = step(vy + 0.05, p.y) * step(p.y, vy + 0.1);       // relevée sur les hanches
+    }
+  }
+  return vec2(clamp(top, 0.0, 1.0) * mix(1.0, clLace(p), clR.y), clamp(bot, 0.0, 1.0) * mix(1.0, clLace(p), clR.z));
+}
 vec3 anPerturb(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float fd) {
   vec3 sx = dFdx(surf_pos), sy = dFdy(surf_pos), R1 = cross(sy, surf_norm), R2 = cross(surf_norm, sx);
   float det = dot(sx, R1) * fd; vec3 grad = sign(det) * (dHdxy.x * R1 + dHdxy.y * R2);
@@ -152,6 +239,8 @@ export function installAnatomy(api, opts = {}) {
     anPub: { value: new T.Vector4(0, 0, 0, 0) }, anPubCol: { value: hex('#3a2416', T) }, anGar: { value: new T.Vector4(0, 0, 0, 0) }, anOn: { value: O.enabled ? 1 : 0 },
     anAreT: { value: new T.Vector3(...O.areolaTint) }, anNipT: { value: new T.Vector3(...O.nippleTint) }, anVulT: { value: new T.Vector3(...O.vulvaTint) }, anBump: { value: O.bump },
     lgA: { value: new T.Vector4(0, 0, 0.55, 0) }, lgCol: { value: hex('#1b1716', T) },
+    clT: { value: new T.Vector4(0, 0, 0, 0) }, clTC: { value: hex(CLOTH_DEFAULT, T) }, clBC: { value: hex(CLOTH_DEFAULT, T) },
+    clY: { value: new T.Vector4((tip.L.y + tip.R.y) / 2, sh.y, restPos('Neck').y || sh.y + 0.1, knee.y) }, clR: { value: new T.Vector4(clamp(0.075 + Math.max(0, D.bust || 0.05) * 0.55, 0.085, 0.15) * 1.05, 0, 0, 0) },
   };
   const patched = [];
   function chain(m, key, fn) {
@@ -182,7 +271,9 @@ export function installAnatomy(api, opts = {}) {
 		if (pm > 0.001) { float hr = anHair(vAnPos.xy, anPub.x); c = mix(c, c * mix(vec3(1.0), anPubCol * 1.6, 0.35), pm * anPub.x * 0.35); c = mix(c, anPubCol, pm * hr * 0.92); }
 		float ga = anGarter(vAnPos, vAnNor); c = mix(c, vec3(0.025, 0.022, 0.024), ga * 0.95);
 		diffuseColor.rgb = c;
-	}`)
+	}
+	{ vec2 cm = clMask(vAnPos, vAnNor); float weave = 0.93 + 0.07 * anHash(floor(vAnPos.xy * 900.0));
+	  diffuseColor.rgb = mix(diffuseColor.rgb, clTC * weave, cm.x * 0.97); diffuseColor.rgb = mix(diffuseColor.rgb, clBC * weave, cm.y * 0.97); }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 	if (anOn > 0.5 && anBump > 0.0) {
 		float sl; float lb = anVulva(vAnPos, vAnNor, sl);
@@ -220,7 +311,23 @@ export function installAnatomy(api, opts = {}) {
   }
 
   /* ----- réglages ----- */
-  const st = { look: {}, legs: 'auto', sceneLegs: '', personaLegs: '', applied: '' };
+  const st = { look: {}, legs: 'auto', sceneLegs: '', personaLegs: '', applied: '', sceneText: '', stage: '', clothes: null };
+  // vêtements peints : tenue de la scène ; sinon tenue du persona retirée selon l'étape (flirt : haut ouvert ; ensuite : nue)
+  function applyClothes() {
+    let c = null;
+    if (st.legs === 'auto') {
+      c = clothesFromText(st.sceneText);
+      if (!c && st.look.outfit) {
+        c = clothesFromText(st.look.outfit);
+        if (c && st.stage === 'flirt') c.topState = Math.max(c.topState, 1);
+        if (c && ['erotic', 'climax', 'aftermath'].includes(st.stage)) { c.top = 0; c.bot = 0; }
+      }
+    }
+    c = c || { top: 0, topState: 0, bot: 0, botState: 0, topCol: CLOTH_DEFAULT, botCol: CLOTH_DEFAULT, topLace: 0, botLace: 0 };
+    st.clothes = c;
+    U.clT.value.set(c.top, c.topState, c.bot, c.botState); U.clTC.value.copy(hex(c.topCol, T)); U.clBC.value.copy(hex(c.botCol, T));
+    U.clR.value.y = c.topLace; U.clR.value.z = c.botLace;
+  }
   function applyPersona(look = {}) {
     st.look = look || {};
     const ar = AREOLAS[look.areolas] ?? 0.021, ni = NIPPLES[look.nipples] || [0.0055, 0.0045];
@@ -233,7 +340,7 @@ export function installAnatomy(api, opts = {}) {
     if (!col && look.hair) { const c = hex(look.hair, T); const hsl = {}; c.getHSL(hsl); c.setHSL(hsl.h, Math.min(1, hsl.s * 0.9), Math.max(0.05, hsl.l * 0.55)); col = '#' + c.getHexString(); }   // un peu plus foncé que les cheveux
     U.anPubCol.value.copy(hex(col || '#2e1d12', T));
     st.personaLegs = legwearFromText(look.legs || '');
-    applyLegs();
+    applyLegs(); applyClothes();
   }
   function legsId() { if (st.legs !== 'auto') return st.legs; return st.sceneLegs || st.personaLegs || 'none'; }
   function applyLegs() {
@@ -254,9 +361,16 @@ export function installAnatomy(api, opts = {}) {
     LEGWEAR, legwearFromText,
     get enabled() { return U.anOn.value > 0.5; }, set enabled(v) { U.anOn.value = v ? 1 : 0; },
     setPersona: applyPersona,
-    get legs() { return st.legs; }, set legs(v) { st.legs = v === 'auto' || LEGWEAR[v] ? v : 'auto'; applyLegs(); },
+    get legs() { return st.legs; }, set legs(v) { st.legs = v === 'auto' || LEGWEAR[v] ? v : 'auto'; applyLegs(); applyClothes(); },
     get legsApplied() { return st.applied; },
-    sceneOutfit(text) { st.sceneLegs = legwearFromText(text); applyLegs(); },
+    sceneOutfit(text, stage) {
+      st.sceneText = String(text || ''); st.stage = String(stage || '');
+      st.sceneLegs = legwearFromText(text);
+      if (!st.sceneLegs && /\b(nude|naked)\b/i.test(st.sceneText) && !/stocking|sock|tights|pantyhose/i.test(st.sceneText)) st.sceneLegs = 'none';   // nue = jambes nues aussi
+      if (!st.sceneText && st.personaLegs && ['erotic', 'climax', 'aftermath'].includes(st.stage)) st.sceneLegs = st.personaLegs;   // les bas restent
+      applyLegs(); applyClothes();
+    },
+    get clothes() { return st.clothes; }, clothesFromText,
     hasLegwear: tights.length > 0,
     landmarks: { nipples: [tip.L.toArray(), tip.R.toArray()].map((a) => a.map((x) => +x.toFixed(3))), vulva: Vp.toArray().map((x) => +x.toFixed(3)) },
     dispose() { const i = api.extras.indexOf(tick); if (i >= 0) api.extras.splice(i, 1); U.anOn.value = 0; },

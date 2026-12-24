@@ -376,7 +376,9 @@ export async function createAvatar(el, opts = {}) {
         if (!ext && i > VQ.length + 2) API.speaking = false;
       }
       for (const n of new Set([...Object.keys(E.face), ...Object.keys(emoW)])) emoW[n] = (emoW[n] || 0) + ((E.face[n] || 0) - (emoW[n] || 0)) * (1 - Math.exp(-dt * 6));
-      for (const n in emoW) tw[n] = (tw[n] || 0) + emoW[n] * (API.speaking && MOUTH.test(n) ? 0.45 : 1);
+      const fm = API.faceMul || {}, fa = API.faceAdd || {};                              // [RP] visage vivant (avatar-pose.js) : atténue l'expression fixe, ajoute le mouvement
+      for (const n in emoW) tw[n] = (tw[n] || 0) + emoW[n] * (API.speaking && MOUTH.test(n) ? 0.45 : 1) * (fm[n] ?? 1);
+      for (const n in fa) tw[n] = (tw[n] || 0) + fa[n];
       const tv = rig.arkit ? toArkit(tw) : tw;                                          // [Humanoit] visage ARKit
       if (t > nextBlink) { blinkT = t; nextBlink = t + (2.5 + Math.random() * 3) / (E.blink || 1); }
       const x = (t - blinkT) / 0.18, bw = x >= 0 && x < 1 ? Math.sin(x * Math.PI) : 0;
