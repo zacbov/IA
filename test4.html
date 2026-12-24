@@ -2552,7 +2552,7 @@ function guessStage(t) {
 // Positions que les suggestions peuvent proposer quand la scène devient érotique (tirées au hasard à chaque analyse pour varier)
 const SUGGEST_POSITIONS = ['missionnaire', 'levrette', 'elle sur lui (cowgirl)', 'cowgirl inversée', 'à quatre pattes', 'sur le côté (cuillère)', 'debout contre le mur', 'assise sur lui, face à face',
   'jambes sur ses épaules', 'sur le bord du lit', 'en 69', 'à genoux devant lui', 'penchée sur le canapé', 'levrette debout', 'jambes relevées contre sa poitrine', 'accroupie sur lui', 'sur le bureau', 'ballerine (une jambe levée)'];
-const SUGGEST_ICON = { position: '🔄 ', tenue: '👗 ' };
+const SUGGEST_ICON = { position: '🔄 ', intense: '🔥 ', tenue: '👗 ' };
 function normalizeSuggestions(list) {
   return (Array.isArray(list) ? list : []).map((x) => typeof x === 'string' ? { t: x, k: '' } : (x && typeof x === 'object' ? { t: String(x.t || x.text || x.suggestion || ''), k: String(x.k || x.kind || '') } : null))
     .filter((x) => x && x.t.trim()).map((x) => ({ t: x.t.trim(), k: x.k.trim().toLowerCase() })).slice(0, 3);
@@ -2566,7 +2566,7 @@ const SCENE_ANALYSIS_SYSTEM = 'Tu analyses une scène de roleplay adulte entre p
   'stage : un seul mot parmi calm, flirt, erotic, climax, aftermath. ' +
   '"suggestions" : exactement 3 répliques que l\'UTILISATEUR pourrait écrire ensuite (première personne, langue et registre de la conversation, 1 à 2 phrases courtes, cohérentes avec la tenue et la position actuelles). "k" = le type : ' +
   'si stage = calm ou flirt : (1) "action" fait avancer l\'action, (2) "tendre" plus douce, (3) "virage" change de direction. ' +
-  'Si stage = erotic ou climax : (1) "position" propose de CHANGER de position en nommant clairement UNE position différente de la position actuelle, choisie dans la liste fournie ; (2) "tenue" agit sur les vêtements (écarter, baisser, soulever, déboutonner) OU "action" intensifie ; (3) "tendre" ou "virage" (ralentir, embrasser, changer de rythme). ' +
+  'Si stage = erotic ou climax : (1) "position" propose de CHANGER de position en nommant clairement UNE position différente de la position actuelle, choisie dans la liste fournie ; (2) "intense" GARDE EXACTEMENT la position actuelle (la nommer) mais intensifie l\'action : plus fort, plus profond, plus vite, plus cru, un geste en plus ; (3) "tenue" agit sur les vêtements (écarter, baisser, soulever, déboutonner) ou "tendre" / "virage" (ralentir, embrasser, changer de rythme). ' +
   'Si stage = aftermath : "tendre", "virage" (calme, parler) et "action" qui relance.';
 
 // Après chaque réponse : UN appel au modèle du chat qui rédige les 3 suggestions de réplique ET
@@ -2623,8 +2623,14 @@ async function analyzeReply(afterEl) {
         if (ma) { try { list = normalizeSuggestions(JSON.parse(ma[0])); } catch (e) {} }
       }
       // scène érotique : au moins une suggestion propose une autre position (le modèle l'oublie parfois)
-      if (list.length && erotic && !list.some(x => x.k === 'position')) {
-        list[Math.min(list.length, 3) - 1] = { t: 'On change de position… ' + picks[0] + ' ?', k: 'position' };
+      // scène érotique : toujours UNE nouvelle position et UNE intensification de la position actuelle (le modèle l'oublie parfois)
+      if (list.length && erotic && picks.length && !list.some(x => x.k === 'position')) {
+        const i = list.findIndex((x) => x.k !== 'intense'); list[i < 0 ? 0 : i] = { t: 'On change de position… ' + picks[0] + ' ?', k: 'position' };
+      }
+      if (list.length && erotic && !list.some(x => x.k === 'intense')) {
+        const cur = positionFor((obj && obj.scene && obj.scene.position) || prev.position || '');
+        const i = list.findIndex((x) => x.k !== 'position'); const t = 'Reste comme ça' + (cur ? ' (' + cur.fr + ')' : '') + '… plus fort, plus profond, ne t\'arrête pas.';
+        if (i >= 0) list[i] = { t, k: 'intense' }; else list.push({ t, k: 'intense' });
       }
       if (!list.length || !afterEl.isConnected) return;
       clearSuggestions();
@@ -2637,6 +2643,17 @@ async function analyzeReply(afterEl) {
         b.onclick = () => { input.value = t; input.dispatchEvent(new Event('input')); handleSend(); };
         row.appendChild(b);
       });
+      // liste de toutes les positions du catalogue, au choix
+      const pb = document.createElement('button');
+      pb.type = 'button'; pb.className = 'suggest-chip'; pb.textContent = '📋 Choisir une position…';
+      pb.onclick = () => {
+        const sel = document.createElement('select'); sel.className = 'suggest-chip';
+        sel.appendChild(new Option('Choisis une position…', ''));
+        POSITIONS.filter((x) => x.desc).forEach((x) => sel.appendChild(new Option(x.fr, x.fr)));
+        sel.onchange = () => { if (!sel.value) return; input.value = 'On passe en ' + sel.value + ' ?'; input.dispatchEvent(new Event('input')); handleSend(); };
+        pb.replaceWith(sel); sel.focus();
+      };
+      row.appendChild(pb);
       afterEl.after(row);
       messagesEl.scrollTop = messagesEl.scrollHeight;
     }
@@ -3531,7 +3548,34 @@ function sceneHasMan(t) { return /\b(he|him|his|man|men)\b/i.test(String(t || ''
 function shotPhrase(actionText) {
   const k = localStorage.getItem('shotPreset') || '';
   if (k === 'behind' && sceneHasMan(actionText)) return SHOT_BEHIND_MAN;
+  if (k === 'closeup') return closeupZone(actionText).shot;
   return SHOT_PHRASES[k] || '';
+}
+// ===== GROS PLAN QUI SUIT L'ACTION (PARAMÈTRES MODIFIABLES) =====
+// Le gros plan se cale sur la partie du corps où se passe l'action, et le persona est TRIÉ : on ne garde que ce qui se voit
+// dans le cadre (ex. fellation = visage, cheveux, maquillage ; plus de hanches, de pubis ni de bottes qui font reculer la caméra).
+// re = mots de l'action qui choisissent la zone (testées dans l'ordre) ; must = traits toujours gardés ; keep = gardés sauf s'ils
+// contiennent un mot de drop ; shot = cadrage envoyé. L'origine et l'âge (début de la description) sont toujours gardés.
+const CLOSEUP_ZONES = [
+  { id: 'face', re: /blow ?job|suck|deep ?throat|in her mouth|her lips (around|on)|lick\w* (his|the) (penis|cock|shaft|balls|glans)|\bfacial\b|cum on (her )?face|kiss|ahegao|fellation|\bsuce/i,
+    shot: 'extreme close-up shot, her face and the action filling the frame',
+    must: /\bface\b|\beyes?\b|makeup|\blips\b|freckle|cheek/i, keep: /hair|skin|complexion|lash|brow|nose|jaw|pierc|choker|earring|glasses|teeth/i,
+    drop: /pussy|labia|clit|pubic|anus|breast|tits|areola|nipple|hips|\bass\b|butt|thigh|\blegs?\b|waist|belly|stocking|socks|boots|heels?|skirt|dress|corset|panties|thong|shorts|garter|\bbra\b|lingerie|(crop|tank|knit) top|shirt|jeans/i },
+  { id: 'crotch', re: /penetrat|inside her|pussy|vagina|\banus\b|\banal\b|\bass\b|clit|labia|fingering|fingers (in|inside)|cunnilingus|gap(ing|e)|creampie|pénètr|chatte/i,
+    shot: 'extreme close-up shot on the penetration, her crotch filling the frame',
+    must: /pussy|labia|clit|pubic|vulva|anus/i, keep: /\bass\b|butt|hips|thigh|skin|stocking|garter/i,
+    drop: /\bface\b|\beyes?\b|lips|makeup|breast|tits|areola|nipple|\bhair\b|lash|brow|cheek|nose|choker|earring|boots|heels?|(crop|tank|knit) top|shirt/i },
+  { id: 'breasts', re: /titjob|titfuck|between her breasts|breasts?|\btits\b|nipples?|areolas?|\bseins\b/i,
+    shot: 'extreme close-up shot on her breasts filling the frame',
+    must: /breast|\btits\b|areola|nipple|cleavage/i, keep: /skin|chest|pierc|corset|\bbra\b|lingerie|choker/i,
+    drop: /pussy|labia|clit|pubic|anus|hips|\bass\b|butt|thigh|\blegs?\b|\bface\b|\beyes?\b|lips|makeup|\bhair\b|stocking|socks|boots|heels?|skirt|panties/i },
+];
+function closeupZone(actionText) { const t = String(actionText || ''); return CLOSEUP_ZONES.find((z) => z.re.test(t)) || CLOSEUP_ZONES[0]; }
+function isCloseupShot() { return (localStorage.getItem('shotPreset') || '') === 'closeup'; }
+// trie une liste d'expressions pour la zone (null = pas de gros plan : liste inchangée)
+function zoneFilter(list, zone, keepFirst) {
+  if (!zone) return list;
+  return list.filter((x, i) => (keepFirst && i === 0) || zone.must.test(x) || (!zone.drop.test(x) && (zone.keep.test(x) || keepFirst === 'action')));
 }
 // Retire du résumé de scène les cadrages que le modèle y a glissés (« Low angle shot »…) pour
 // qu'ils ne contredisent pas le préréglage choisi.
@@ -4005,6 +4049,7 @@ const CASUAL_PHOTO_SUFFIX = ". (((actual, actual photo))) 2020s Western-style po
 // Tes prompts réussis commencent tous par la phrase « casual photo » répétée : placée AU DÉBUT, elle est lue en premier par le
 // modèle et c'est elle qui évite le rendu dessin. Ajoute tes propres variantes : { label: 'nom affiché', text: 'texte envoyé' }.
 const PERCHANCE_PREFIXES = {
+  top: { label: '⭐ Top (casual ×4, ton meilleur)', text: 'A casual real-life photograph. A casual photo of A casual real-life photograph. A casual photo of A casual real-life photograph. A casual photo of A casual real-life photograph. A casual photo of' },
   casual2: { label: 'Casual photo ×2 (recommandé)', text: 'A casual real-life photograph. A casual photo of A casual real-life photograph. A casual photo of' },
   casual1: { label: 'Casual photo ×1', text: 'A casual real-life photograph. A casual photo of' },
   casual3: { label: 'Casual photo ×3 (anti-dessin renforcé)', text: 'A casual real-life photograph. A casual photo of A casual real-life photograph. A casual photo of A casual real-life photograph. A casual photo of' },
@@ -4013,6 +4058,8 @@ const PERCHANCE_PREFIXES = {
   custom: { label: 'Personnalisé…', text: null },
 };
 const PERCHANCE_SUFFIXES = {
+  // commence par une virgule : collé directement à la fin de la scène (« …, Photorealistic. »)
+  top: { label: '⭐ Top (Photorealistic + Canon EOS R1)', text: ", Photorealistic. (((actual, actual photo))) 2020s Western-style porn film screencap. Kodak 400 film, natural colors, raw unedited aesthetic, shallow depth of field, skin pores visible, no retouching, muted color grading, 8K resolution, documentary realism, HDR, professional lighting, taken with Canon EOS R1, DSLR, 50mm lens. It's a casual photo. Overall it's an actual real-life photograph. It's a casual photo. Overall it's an actual real-life photograph." },
   film: { label: 'Film amateur + casual (recommandé)', text: "Actual photo, 2020s amateur porn film screencap, Kodak 400 film, natural colors, raw unedited, visible skin pores, shallow depth of field. It's a casual photo. Overall it's an actual real-life photograph." },
   casual: { label: 'Casual seul (court)', text: "It's a casual photo. Overall it's an actual real-life photograph." },
   long: { label: 'Long « Canon EOS R1 » (tes anciens prompts)', text: "(((actual, actual photo))) 2020s Western-style porn film screencap. Kodak 400 film, natural colors, raw unedited aesthetic, shallow depth of field, skin pores visible, no retouching, muted color grading, 8K resolution, documentary realism, HDR, professional lighting, taken with Canon EOS R1, DSLR, 50mm lens. It's a casual photo. Overall it's an actual real-life photograph." },
@@ -4199,7 +4246,7 @@ const estTokens = (t) => Math.ceil(String(t || '').length / CHARS_PER_TOKEN);
 // PARAMÈTRES MODIFIABLES : ajoute, retire ou réécris des entrées. L'ordre compte : la première qui correspond gagne
 // (les plus précises avant les plus générales, ex. « cowgirl inversée » avant « cowgirl »).
 const POSITIONS = [
-  { id: 'blowjob_kneel', en: 'Blowjob', fr: 'à genoux, fellation', re: /blowjob|sucking (his )?(penis|cock)|deepthroat|penis (deep )?in her mouth|fellation|\bsuce/i,
+  { id: 'blowjob_kneel', en: 'Blowjob', fr: 'à genoux, fellation', re: /blow ?job|suck(s|ing)?( on)? (his|the)( \w+){0,2} (penis|cock|shaft|glans|tip)|deep ?throat|penis (deep )?in her mouth|fellation|\bsuce/i,
     desc: 'she kneels on the floor in front of the standing man, her face at the height of his hips, her lips around his penis, looking up at him', shot: 'POV shot from above, close-up on her face', orient: 'portrait' },
   { id: 'facial', en: 'Facial', fr: 'éjaculation sur le visage', re: /cum on (her )?face|ejaculat\w* (onto|on) her face|\bfacial\b/i,
     desc: 'close-up of her face tilted up, eyes looking at the camera, semen on her cheeks and lips', shot: 'close-up on her face', orient: 'portrait' },
@@ -4294,15 +4341,16 @@ function buildCompactPerchancePrompt(botText) {
   autoOrient = auto ? auto.orient : '';
   const shot = preset || (auto ? auto.shot : '');
   if (shot) action = stripFraming(action);
-  const actionL = withPositionDetail(dedupePhrases([...prioritizePhrases(dedupePhrases(toPhrases(action))), ...scenePositionPhrases(sh, action)]), action, sh);
+  const zone = isCloseupShot() ? closeupZone(action) : null;                 // gros plan : seulement ce qui est dans le cadre
+  const actionL = zoneFilter(withPositionDetail(dedupePhrases([...prioritizePhrases(dedupePhrases(toPhrases(action))), ...scenePositionPhrases(sh, action)]), action, sh), zone, 'action');
   const subj = subjectList(sh), core = subj[0] || 'a woman';
   // traits clés (gardés en priorité) : couleur / longueur des cheveux, couleur des yeux, peau, silhouette, poitrine, hanches
   const KEY = /\b(hair|skin|build|figure|physique|body|breasts|waist|hips|ass|tall|petite|curvy|slender|chubby|thick|plus-size|athletic|freckles)\b|\b(brown|blue|green|hazel|gr[ae]y|amber|black) eyes\b/i;
   let hairN = 0;
   const isKey = (x) => KEY.test(x) && !(/\bhair\b/i.test(x) && ++hairN > 3) && !/makeup|lashes|eyelashes|piercing|tattoo/i.test(x);
   const key = [], other = [];
-  subj.slice(1).forEach((x) => (isKey(x) ? key : other).push(x));
-  const outfit = dedupePhrases(toPhrases(outfitForPrompt(sh)));
+  zoneFilter(subj.slice(1), zone).forEach((x) => (zone || isKey(x) ? key : other).push(x));   // gros plan : tout ce qui reste est prioritaire
+  const outfit = zoneFilter(dedupePhrases(toPhrases(outfitForPrompt(sh))), zone);
   const loc = sceneLocationPhrases(sh, action);
   const faceShot = FACE_SHOTS.includes(localStorage.getItem('shotPreset') || '');
   const details = other.filter((x) => !(PIERCINGS_FACE_ONLY && !faceShot && /pierc/i.test(x)));
@@ -4369,8 +4417,9 @@ function buildPerchancePrompt(botText, maxLen, compact, mode) {
   // action d'abord, décor ensuite ; aucune expression n'est coupée en son milieu
   const actionText = shot ? stripFraming(rawAction) : rawAction;
   const sh = sceneOn() ? getSceneSheet() : {};
-  const actionAll = withPositionDetail(dedupePhrases([...prioritizePhrases(dedupePhrases(toPhrases(actionText))), ...scenePositionPhrases(sh, actionText), ...sceneLocationPhrases(sh, actionText)]), actionText, sh);
-  const outfit0 = fitPhrases(dedupePhrases(toPhrases(outfitForPrompt(sh))), 320).join(', ');   // tenue : toujours présente, attachée à elle
+  const zone = isCloseupShot() ? closeupZone(actionText) : null;            // gros plan : seulement ce qui est dans le cadre
+  const actionAll = zoneFilter(withPositionDetail(dedupePhrases([...prioritizePhrases(dedupePhrases(toPhrases(actionText))), ...scenePositionPhrases(sh, actionText), ...sceneLocationPhrases(sh, actionText)]), actionText, sh), zone, 'action');
+  const outfit0 = fitPhrases(zoneFilter(dedupePhrases(toPhrases(outfitForPrompt(sh))), zone), 320).join(', ');   // tenue : toujours présente, attachée à elle
   const outfitPart = outfit0 && !/nude|naked/i.test(outfit0) ? 'she wears ' + outfit0 : outfit0;
   if (MAN_NOTE && sceneHasMan(actionText)) actionAll.push(MAN_NOTE);
   const po = perchanceOpts();
@@ -4382,10 +4431,10 @@ function buildPerchancePrompt(botText, maxLen, compact, mode) {
   // description se réduisait à ses deux premiers mots).
   let descPart, actionPart;
   if (charAnchor) {
-    descPart = subjectList(sh).join(', ').slice(0, 1000);
+    descPart = zoneFilter(subjectList(sh), zone, true).join(', ').slice(0, 1000);
     actionPart = fitPhrases(actionAll, Math.max(budget - descPart.length - 2, 200)).join(', ');
   } else {
-    const d0 = subjectList(sh).join(', ');
+    const d0 = zoneFilter(subjectList(sh), zone, true).join(', ');
     const descBudget = Math.min(d0.length, Math.floor(budget * 0.3));
     actionPart = fitPhrases(actionAll, Math.max(budget - descBudget - 2, 120)).join(', ');
     descPart = fitText(d0, Math.max(budget - actionPart.length - 2, 0));
@@ -4397,10 +4446,26 @@ function buildPerchancePrompt(botText, maxLen, compact, mode) {
 // Prompt réellement envoyé : préfixe choisi + corps (nettoyé) + suffixe choisi. Plus rien n'est ajouté « en dur » :
 // « Aucun » dans les deux listes = le corps seul. o = { prefixMode, suffixMode } pour la 2e image du lot.
 // Le prompt gardé dans la galerie est ce texte complet : sur le site Perchance, colle-le avec le style « No style ».
+// Phrases de style déjà présentes dans le corps (persona avec son « Accroche », prompt collé, texte personnalisé répété…) :
+// retirées du corps, pour que le préfixe et le suffixe choisis n'apparaissent qu'UNE fois (avant : jusqu'à 10 fois).
+const STYLE_SENTENCES = [
+  /^(?:\s*A casual real-life photograph[.,]?\s*(?:A casual photo of\s*)?|\s*A casual photo of\s+(?=A casual))+/i,
+  /\(*\s*\(\(\(actual, actual photo\)\)\)[^]*?(?:\d+mm lens\.?|$)/gi,
+  /\bActual photo, 2020s amateur porn film screencap[^.]*\./gi,
+  /\s*It'?s a casual photo\.?/gi, /\s*Overall it'?s an actual real-life photo(?:graph)?\.?/gi,
+  /\s*Authentic features, raw skin texture, sharp focus, photorealistic\.?/gi, /,?\s*\bPhotorealistic\.\s*/gi,
+];
+function stripStyleSentences(t) {
+  let x = String(t || '');
+  for (const re of STYLE_SENTENCES) x = x.replace(re, ' ');
+  return x.replace(/\s+/g, ' ').replace(/(\s*[.,]\s*){2,}/g, (m) => (m.includes('.') ? '. ' : ', ')).replace(/^[\s.,]+/, '').trim();
+}
 function perchanceStyled(prompt, o = {}) {
   const pre = perchancePrefixText(o.prefixMode), suf = perchanceSuffixText(o.suffixMode);
-  const body = rawPromptOverride === prompt ? prompt : refineForPhoto(prompt);
-  return [pre, body.replace(/[\s.,]+$/, '') + '.', suf].filter(Boolean).join(' ').replace(/ {2,}/g, ' ').replace(/\.\.+/g, '.').trim();
+  let body = stripStyleSentences(rawPromptOverride === prompt ? prompt : refineForPhoto(prompt)).replace(/[\s.,]+$/, '');
+  if (/\bof$/i.test(pre)) body = body.replace(/^([A-Z])(?=[a-z])/, (c) => c.toLowerCase());   // « …A casual photo of extreme close-up… »
+  const tail = suf ? (/^[,;]/.test(suf) ? body + suf : body + '. ' + suf) : body + '.';   // suffixe « , Photorealistic… » collé à la scène
+  return [pre, tail].filter(Boolean).join(' ').replace(/ {2,}/g, ' ').replace(/\.\.+/g, '.').trim();
 }
 // ===== Nettoyage du corps du prompt (PARAMÈTRES MODIFIABLES) =====
 // Mots « beauté / rendu 3D » : dans tes prompts ratés (rendu dessin), on trouvait « light natural sheen on the skin »,
@@ -4446,7 +4511,9 @@ function perchanceOpts() {
   let o = {}; try { o = JSON.parse(localStorage.getItem('perchanceOpts') || '{}') || {}; } catch (e) {}
   return {
     tagsOn: o.tagsOn !== false,
-    prefixMode: PERCHANCE_PREFIXES[o.prefixMode] ? o.prefixMode : 'casual2', suffixMode: PERCHANCE_SUFFIXES[o.suffixMode] ? o.suffixMode : 'film',
+    // style v2 : « Top » devient le défaut (réglages plus anciens basculés une fois ; ton texte personnalisé reste gardé)
+    prefixMode: o.styleV >= 2 && PERCHANCE_PREFIXES[o.prefixMode] ? o.prefixMode : 'top', suffixMode: o.styleV >= 2 && PERCHANCE_SUFFIXES[o.suffixMode] ? o.suffixMode : 'top',
+    styleV: 2,
     variant2: ['same', 'suffix', 'prefix', 'mode'].includes(o.variant2) ? o.variant2 : 'same',
     variant2Suffix: PERCHANCE_SUFFIXES[o.variant2Suffix] ? o.variant2Suffix : 'casual', variant2Prefix: PERCHANCE_PREFIXES[o.variant2Prefix] ? o.variant2Prefix : 'casual3',
     prefix: typeof o.prefix === 'string' ? o.prefix : null, tags: typeof o.tags === 'string' ? o.tags : null, suffix: typeof o.suffix === 'string' ? o.suffix : null,   // null = texte par défaut
