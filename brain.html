@@ -3,7 +3,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="referrer" content="strict-origin-when-cross-origin">
-    <title>CERVEAU — Second Cerveau &amp; Gemini Live (v12)</title>
+    <title>CERVEAU — Second Cerveau &amp; Gemini Live</title>
     <link rel="preconnect" href="https://fonts.googleapis.com/">
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
@@ -763,6 +763,29 @@
         .star:hover { color: #f0c76a; transform: scale(1.15); }
         .form-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
         .form-row input[type="text"] { flex: 1; min-width: 120px; }
+        .worker-warning { margin: 10px auto 0; max-width: 1000px; padding: 10px 14px; border: 1px solid var(--amber); border-radius: 8px; background: rgba(0,0,0,.35); font-size: 13px; line-height: 1.5; }
+        .worker-warning[hidden], #mview-other[hidden], #mview-titres[hidden] { display: none; }
+        .mview-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+        .mview-tabs button.active { background: var(--amber); color: #14100a; border-color: var(--amber); }
+        /* ⚙️ Taille des pochettes : 130px = compact, 180px = grand */
+        .cover-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; margin-bottom: 12px; }
+        .cover-card { display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 6px; text-align: left; white-space: normal; min-width: 0; }
+        .cover-card strong { font-family: var(--font-serif); font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 4px; }
+        .cover-card small, .list-open small { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .cover { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 1; border-radius: 6px; background: linear-gradient(140deg, #3a2a1c, #16302f) center / cover; font-family: var(--font-serif); font-size: 42px; color: rgba(255,255,255,.35); }
+        .cover.has-cover { color: transparent; }
+        .album-head { display: flex; gap: 14px; align-items: center; margin: 10px 0; } .album-head .cover { width: 110px; flex: none; }
+        .album-head h3 { font-family: var(--font-serif); font-size: 21px; margin: 0; } .album-head p { margin: 4px 0 0; font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); }
+        .play-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+        .song-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--border); }
+        .song-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .song-name em { color: var(--text-muted); font-size: 12.5px; }
+        .song-meta { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+        .list-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-top: 10px; }
+        .list-card { display: flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 8px; padding: 6px; } .list-card.own { border-color: var(--amber); }
+        .list-open { flex: 1; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; border: 0; background: none; } .list-open strong { font-family: var(--font-serif); font-size: 15px; }
+        .histo-day { font-family: var(--font-serif); font-size: 15px; color: var(--amber); margin: 12px 0 4px; }
+        .dup-group { padding: 8px 0; border-top: 1px solid var(--border); font-size: 13px; } .dup-group label { display: block; padding: 3px 0; cursor: pointer; } .dup-group strong { font-family: var(--font-serif); font-size: 14.5px; }
+        @media (max-width: 700px) { .song-meta { display: none; } }
         .fix-panel { border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; }
         .fix-panel summary { cursor: pointer; font-family: var(--font-serif); font-size: 15px; }
         .fix-panel[open] summary { margin-bottom: 6px; }
@@ -934,6 +957,8 @@
             </div>
         </div>
     </header>
+    <!-- Affiché seulement si le Worker en ligne est plus ancien que la page -->
+    <div id="worker-warning" class="worker-warning" role="status" hidden></div>
 
     <!-- =====================================================================
          ESPACE CENTRAL ÉPURÉ
@@ -1263,6 +1288,16 @@
                         <button type="button" class="btn-emerald" onclick="openDataSheet()">📊 Ouvrir le classeur</button>
                     </div>
                 </div>
+                <div class="mview-tabs" role="tablist" aria-label="Affichage de la bibliothèque">
+                    <button type="button" role="tab" data-mview="titres" class="active" aria-selected="true">🎵 Titres</button>
+                    <button type="button" role="tab" data-mview="albums">💿 Albums</button>
+                    <button type="button" role="tab" data-mview="artistes">👤 Artistes</button>
+                    <button type="button" role="tab" data-mview="listes">📃 Listes</button>
+                    <button type="button" role="tab" data-mview="histo">🕘 Historique</button>
+                    <button type="button" role="tab" data-mview="doublons">👯 Doublons</button>
+                </div>
+                <div id="mview-other" hidden></div>
+                <div id="mview-titres">
                 <div class="form-row">
                     <input type="text" id="rf-artist" placeholder="Artiste" aria-label="Artiste">
                     <input type="text" id="rf-album" placeholder="Album" aria-label="Album">
@@ -1292,6 +1327,7 @@
                     <div id="fix-list"></div>
                 </details>
                 <div id="ratings-list"></div>
+                </div>
             </section>
         </div>
 
@@ -1403,7 +1439,9 @@
             <div id="yt-dock" class="yt-dock"></div>
             <div id="yt-immersive-bar" class="yt-immersive-bar">
                 <button type="button" id="btn-immersive" class="btn-brass" onclick="toggleImmersiveVideo()" title="Afficher la vidéo en fond d'écran, derrière le Cerveau">🌌 Immersion</button>
-                <button type="button" onclick="ytCommand(ytPlayer && ytPlayer.getPlayerState && ytPlayer.getPlayerState() === 1 ? 'pause' : 'play')" title="Pause / lecture" aria-label="Pause ou lecture">⏯</button>
+                <button type="button" onclick="playPrevious()" title="Précédent (P)" aria-label="Morceau précédent">⏮</button>
+                <button type="button" onclick="togglePlay()" title="Pause / lecture (espace)" aria-label="Pause ou lecture">⏯</button>
+                <button type="button" onclick="playNextInYtQueue(true)" title="Suivant (N)" aria-label="Morceau suivant">⏭</button>
                 <button type="button" id="btn-lyrics" onclick="toggleLyrics()" title="Paroles synchronisées (morceaux seuls, pas les albums complets)" aria-label="Paroles">🎤</button>
                 <button type="button" onclick="toggleLyricsMode()" title="Mode Paroles : vidéo en fond, paroles en grand, interface masquée" aria-label="Mode Paroles">✨</button>
                 <!-- ⚙️ Voile sur la vidéo en mode immersion : 0 = vidéo pleine intensité, 0.9 = presque noire. Recommandé 0.45–0.7 -->
@@ -1428,6 +1466,7 @@
                 <span id="now-rating"></span>
                 <span id="now-info" class="now-info"></span>
                 <button type="button" class="btn-xs" onclick="addCurrentToListen()" title="Ajouter aux albums à écouter">📌</button>
+                <button type="button" class="btn-xs" onclick="tagCurrentTrack()" title="Ajouter ce morceau à une liste" aria-label="Ajouter ce morceau à une liste">📃</button>
             </div>
             <div id="yt-status" style="font-size:10.5px; color:var(--amber); margin-bottom:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
 
@@ -1858,7 +1897,7 @@
 
 <script>
         // ⚙️ Version du fichier : affichée au survol du logo Æ et dans la console (pour vérifier que la bonne version est chargée)
-        const APP_VERSION = "v15.0 — 23/12/2026";
+        const APP_VERSION = "v16.0 — 25/12/2026";
         // =====================================================================
         // JOURNAL — tout ce que l'app écrit dans la console, en texte lisible, copiable depuis ⚙️ Config (📋)
         // =====================================================================
@@ -1939,7 +1978,11 @@
             MUSIC_MODE: "cerveau.audio.mode",
             TEXT_MODELS: "cerveau.ai.textModels",
             YT_IDS: "cerveau.audio.ytIds.v3",   // v3 : la mémoire précédente contenait des albums entiers à la place de morceaux
-            YT_MISS: "cerveau.audio.ytMissing",           // titres du classeur jamais trouvés sur YouTube (écartés du DJ)
+            YT_MISS: "cerveau.audio.ytMissing.v2",        // titres jamais trouvés sur YouTube : { titre: date } (écartés du DJ quelques semaines)
+            HISTORY: "cerveau.audio.history",             // morceaux écoutés, avec l'heure
+            SESSION: "cerveau.audio.session",             // morceau et position à reprendre
+            COVERS: "cerveau.audio.covers",               // adresses des pochettes déjà trouvées
+            DELETED: "cerveau.music.deletedDuplicates",   // dernière suppression de doublons (pour annuler)
             PHOTO_KIND: "cerveau.dailyPhoto.kind",
             PHOTO_STYLE: "cerveau.dailyPhoto.style",      // esthétique choisie pour l'art (vide = surprise)
             ART_HISTORY: "cerveau.dailyPhoto.artists",    // artistes déjà montrés (jamais reproposés)
@@ -2640,6 +2683,12 @@ function jsonResponse(obj) {
                 else if (act === "remove") removeTaste(t.id);
             };
             document.getElementById("tastes-list").addEventListener("click", onTasteAction);
+            document.querySelector(".mview-tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-mview]"); if (b) setMusicView(b.dataset.mview); });
+            const other = document.getElementById("mview-other");
+            other.addEventListener("click", onMusicViewClick); other.addEventListener("change", onDupChange);
+            other.addEventListener("input", (e) => { if (e.target.id !== "mview-search") return; state.musicSearch = e.target.value; clearTimeout(window._mvT);
+                window._mvT = setTimeout(async () => { state.coversShown = COVERS_PAGE; await renderMusicView(); const i = document.getElementById("mview-search"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); });
+            offerResume(); setTimeout(checkWorkerVersion, 1500);
             document.getElementById("ratings-list").addEventListener("click", onRatingsClick);
             document.getElementById("ratings-list").addEventListener("change", onRatingsChange);
             document.getElementById("todo-list").addEventListener("click", onTodoClick);
@@ -3741,7 +3790,7 @@ JSON : [{"artist":"Nom complet","artwork":"titre exact d'une œuvre ou série, v
             { name: "recherche_web", description: "Recherche web de l'app (actualité, dates, horaires, sorties…). À utiliser si tu n'as pas de recherche Google intégrée, ou si elle n'a rien donné. Tu ES connecté à Internet : ne dis jamais le contraire.",
               parameters: { type: "OBJECT", properties: { question: { type: "STRING", description: "La question précise, en français" } }, required: ["question"] } },
             { name: "music_control", description: "Contrôle le lecteur de musique de la page.",
-              parameters: { type: "OBJECT", properties: { action: { type: "STRING", enum: ["suivant", "pause", "reprendre", "stop", "vider_file", "voir_file"], description: "Action" } }, required: ["action"] } }
+              parameters: { type: "OBJECT", properties: { action: { type: "STRING", enum: ["suivant", "precedent", "pause", "reprendre", "stop", "vider_file", "voir_file", "liste"], description: "liste = lancer une de ses listes de lecture (5 étoiles, Jamais écoutés, Oubliés depuis 6 mois, Les plus écoutés, ou une liste à lui)" }, liste: { type: "STRING", description: "Nom de la liste, si action = liste" } }, required: ["action"] } }
         ];
 
         // ---------- Outils « organisation » (regroupés par action pour garder un setup léger) ----------
@@ -3914,7 +3963,7 @@ JSON : [{"artist":"Nom complet","artwork":"titre exact d'une œuvre ou série, v
             if (!f.videoId) return { erreur: `« ${asked} » : ${f.error}. Rien d'approchant trouvé${isActuallyPlaying() || state.ytQueue.length ? " ; la musique en cours continue" : ""}. Dis-le en une phrase courte, sans prétendre que ça joue.` };
             const how = queued ? `Ajouté à la file (position ${f.position || 1})` : "Lecture lancée";
             const row = f.row ? ` Dans son classeur : ${f.row["Étoiles"] || "?"}★, ${+f.row["Lectures"] || 0} lecture(s)${f.row["Album"] ? `, album ${f.row["Album"]}` : ""}.` : "";
-            if (f.kind === "proche") return `« ${asked} » est introuvable (${f.note}). ${how} à la place : « ${f.label} ».${row} Dis en UNE phrase courte que tu mets ce morceau faute d'avoir trouvé l'autre ; ne prétends pas que c'est le titre demandé.`;
+            if (f.kind === "proche") return `« ${asked} » n'a pas pu être lancé (${f.note}). ${how} à la place : « ${f.label} ».${row} Dis en UNE phrase courte que tu mets ce morceau faute d'avoir trouvé l'autre ; ne prétends pas que c'est le titre demandé.`;
             if (f.kind === "live") return `${how} : « ${f.label} », en version live (aucune version studio trouvée).${row} Signale-le en quelques mots.`;
             if (f.kind === "pistes") return `Pas de vidéo de l'album entier : ${queued ? "ses morceaux sont dans la file" : "ses morceaux s'enchaînent"}, en commençant par « ${f.label} » (${(f.tracks || []).length + 1} titres).`;
             return `${how} : « ${f.label} ».${f.note && !/^titre officiel/.test(f.note) ? ` (${f.note})` : ""}${row} Parle normalement, en une ou deux phrases : la musique baisse toute seule sous ta voix.`;
@@ -3965,7 +4014,15 @@ JSON : [{"artist":"Nom complet","artwork":"titre exact d'une œuvre ou série, v
             }
             if (name === "music_control") {
                 const act = a.action;
-                if (act === "suivant") { const n = state.ytQueue[0]; playNextInYtQueue(true); return n ? `Morceau suivant lancé : « ${n.label} ».` : "Le morceau suivant est en cours de choix."; }
+                if (act === "liste") {   // « mets ma liste Nuit », « mets mes 5 étoiles »
+                    return ensureLibrary().then(() => {
+                        const lists = allLists(), want = tasteKey(a.liste || ""), l = lists.map(x => ({ x, s: tasteKey(x.name).includes(want) && want ? 1 : likeness(x.name, a.liste || "") })).sort((p, q) => q.s - p.s)[0];
+                        if (!l || l.s < 0.6 || !l.x.rows.length) return { erreur: `liste introuvable. Listes : ${lists.filter(x => x.rows.length).map(x => x.name).join(", ")}` };
+                        playRows(l.x.rows, { shuffle: true, name: l.x.name }); return `Liste « ${l.x.name} » lancée au hasard (${l.x.rows.length} titres).`;
+                    });
+                }
+                if (act === "precedent") { const p = playPrevious(); return p ? `Retour : « ${p.label || state.ytNow.label} ».` : "Pas de morceau précédent."; }
+                if (act === "suivant") { const was = state.ytNow; playNextInYtQueue(true); return state.ytNow && state.ytNow !== was ? `Morceau suivant lancé : « ${state.ytNow.label} ».` : "Le morceau suivant est en cours de recherche."; }
                 if (act === "pause") { ytCommand("pause"); if (state.radioAudio) state.radioAudio.pause(); return "En pause."; }
                 if (act === "reprendre") { ytCommand("play"); if (state.radioAudio) state.radioAudio.play().catch(() => {}); return "Lecture reprise."; }
                 if (act === "stop") { stopIntegratedAudio(); return "Musique arrêtée."; }
@@ -5575,16 +5632,25 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
         // GET /proxy/youtube-search?q=… → { ok, items: [{ videoId, title, channel, seconds }], cause }
         // Worker v4.9 : « vide » (YouTube n'a rien trouvé), « refus » (YouTube bloque), « lent » (délai dépassé), « erreur ».
         // ⚙️ Attente maximale d'une recherche (ms). Le Worker réessaie déjà de son côté.
-        const YT_SEARCH_TIMEOUT_MS = 8000;
+        const YT_SEARCH_TIMEOUT_MS = 14000;
+        // ⚙️ Recherches simultanées (trop de demandes à la fois = YouTube ralentit tout) ; pause (ms) après 2 échecs de suite.
+        const YT_PARALLEL = 2, YT_REST_MS = 60000;
+        let _ytRunning = 0, _ytFails = 0, _ytRestUntil = 0; const _ytWaiting = [];
+        const ytResting = () => Date.now() < _ytRestUntil;
+        async function ytSlot(urgent) {
+            if (_ytRunning >= YT_PARALLEL + (urgent ? 1 : 0)) await new Promise(ok => urgent ? _ytWaiting.unshift(ok) : _ytWaiting.push(ok)); else _ytRunning++;
+            return () => { const n = _ytWaiting.shift(); if (n) n(); else _ytRunning--; };
+        }
         const YT_CAUSES = { vide: "YouTube n'a rien trouvé", refus: "YouTube refuse les recherches en ce moment", lent: "YouTube met trop de temps à répondre", erreur: "réponse de YouTube illisible" };
         const _ytSearchMemo = new Map();   // recherches des 10 dernières minutes : jamais deux fois la même
         let lastYtSearchError = "";
-        async function ytSearch(q) {
+        async function ytSearch(q, urgent = true) {
             const key = String(q).toLowerCase().replace(/\s+/g, " ").trim(), memo = _ytSearchMemo.get(key);
             if (memo && Date.now() - memo.at < 600000) return memo.job;
             const job = (async () => {
                 const secret = getWorkerSecret();
-                if (!secret) return { items: [], error: "secret Worker manquant (⚙️ Config)" };
+                if (!secret) return { items: [], error: "secret Worker manquant (⚙️ Config)", failed: true };
+                const free = await ytSlot(urgent);
                 try {
                     const res = await fetchT(`${getWorkerUrl()}/proxy/youtube-search?q=${encodeURIComponent(q)}`, { headers: { "X-App-Secret": secret } }, YT_SEARCH_TIMEOUT_MS);
                     const data = await res.json().catch(() => ({}));
@@ -5592,7 +5658,7 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
                         const items = (data.items || []).filter(it => /^[a-zA-Z0-9_-]{11}$/.test(it.videoId || ""));
                         return { items, error: items.length ? "" : YT_CAUSES.vide };
                     }
-                    const error = res.status === 401 ? "secret Worker refusé" : res.status === 404 ? "route /proxy/youtube-search absente : redéploie le Worker v4.9"
+                    const error = res.status === 401 ? "secret Worker refusé" : res.status === 404 ? "route /proxy/youtube-search absente : redéploie le Worker v5.0"
                         : YT_CAUSES[data.cause] || (/aucun résultat/i.test(data.error || "") ? YT_CAUSES.vide : `Worker ${res.status}`);
                     console.warn(`🎵 Recherche YouTube « ${q} » : ${error}${data.error ? ` [${data.error}]` : ""}`);
                     return { items: [], error, failed: true };
@@ -5600,21 +5666,24 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
                     const error = err.name === "AbortError" ? YT_CAUSES.lent : `Worker injoignable (${err.message})`;
                     console.warn(`🎵 Recherche YouTube « ${q} » : ${error}`);
                     return { items: [], error, failed: true };
-                }
+                } finally { free(); }
             })();
             _ytSearchMemo.set(key, { at: Date.now(), job });
             if (_ytSearchMemo.size > 200) _ytSearchMemo.delete(_ytSearchMemo.keys().next().value);
             const r = await job;
             lastYtSearchError = r.error;
-            if (r.failed) _ytSearchMemo.delete(key);   // un échec n'est pas retenu
+            if (r.failed) {   // un échec n'est pas retenu ; deux de suite : on laisse YouTube tranquille un moment
+                _ytSearchMemo.delete(key);
+                if (++_ytFails === 2) { _ytRestUntil = Date.now() + YT_REST_MS; console.info(`🎵 YouTube ne suit plus : préparation en pause ${YT_REST_MS / 1000} s, les vidéos déjà connues prennent le relais`); setTimeout(() => { _ytFails = 1; if (state.ytNow) prefetchNextTrack(); }, YT_REST_MS + 200); }
+            } else { _ytFails = 0; _ytRestUntil = 0; }
             return r;
         }
         // Plusieurs recherches en même temps → une seule liste sans doublon + la cause si rien n'est revenu
-        async function searchCollect(queries) {
+        async function searchCollect(queries, urgent = true) {
             const seen = new Map(), list = [...new Set(queries.map(q => String(q || "").replace(/\s+/g, " ").trim()).filter(Boolean))];
-            const all = await Promise.all(list.map(ytSearch));
+            const all = await Promise.all(list.map(q => ytSearch(q, urgent)));
             for (const r of all) for (const it of r.items) if (!seen.has(it.videoId)) seen.set(it.videoId, it);
-            return { items: [...seen.values()], error: seen.size ? "" : (all.find(r => r.failed) || all[0] || {}).error || "", count: list.length };
+            return { items: [...seen.values()], error: seen.size ? "" : (all.find(r => r.failed) || all[0] || {}).error || "", failed: all.some(r => r.failed), count: list.length };
         }
 
         // ---------- Comparer une demande et une vidéo ----------
@@ -5680,7 +5749,9 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
         //    4. le plus proche : titre voisin, sinon un autre morceau du même artiste
         //  → { videoId, kind: "exact" | "live" | "proche" | "", artist, title, label, alts, note, error }
         // ⚙️ Temps maximal d'une recherche complète (ms). Au-delà, le plus proche déjà trouvé est lancé.
-        const FIND_BUDGET_MS = 9000;
+        const FIND_BUDGET_MS = 20000;   // YouTube répond parfois en 6 à 8 s ; la musique en cours continue pendant ce temps
+        // ⚙️ Même chose pour les morceaux préparés d'avance : rien ne presse, la musique joue.
+        const PREPARE_BUDGET_MS = 25000;
         // ⚙️ Durées (s) : au-delà de TRACK_MAX_S une vidéo n'est pas un morceau ; en dessous d'ALBUM_MIN_S ce n'est pas un album.
         const TRACK_MAX_S = 900;
         const ALBUM_MIN_S = 900;
@@ -5806,7 +5877,7 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
             const titleOk = numberOk && (sc.frac >= 0.66 || like >= (tasteKey(want).length < 7 ? 0.9 : 0.75));   // titre court : une lettre change tout
             // Artiste absent du titre : accepté seulement si le titre est long et identique, ou si la durée tombe juste
             const sure = sc.artistOk ? titleOk : numberOk && !cover && ((ytTokens(want).length >= 3 && like >= 0.9) || (gap !== null && gap <= 3 && like >= 0.9));
-            return { ...it, ...sc, like, live, value, exact: !!want && sure && !odd && !cover && (wholeAlbum ? long : !isFull) };
+            return { ...it, ...sc, like, live, value, exact: !!want && sure && !odd && !cover && (wholeAlbum ? long : !isFull && !long) };   // 36 min pour un « morceau » = un album : jamais accepté comme exact
         }
         function rankVideos(s, items, avoid = []) {
             const bad = new Set([...loadList(STORE.YT_BAD), ...avoid]);
@@ -5822,7 +5893,7 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
             if (!_catalogMemo.has(key)) _catalogMemo.set(key, (async () => {
                 try {
                     const res = await fetchT(`${getWorkerUrl()}/proxy/music-find?${p}`, { headers: { "X-App-Secret": getWorkerSecret() } }, 6500);
-                    if (res.status === 404 || res.status === 405) { state._noCatalog = true; console.warn("🎵 Catalogue musical absent : redéploie le Worker v4.9"); return null; }
+                    if (res.status === 404 || res.status === 405) { state._noCatalog = true; console.warn("🎵 Catalogue musical absent : redéploie le Worker v5.0"); return null; }
                     const d = await res.json();
                     return d.ok ? d : null;
                 } catch (err) { _catalogMemo.delete(key); return null; }
@@ -5833,19 +5904,24 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
         // ---------- 4. La recherche complète ----------
         // opts : strict = refuser le « plus proche » (DJ) ; noCache = ne pas réutiliser la vidéo connue ; avoid = vidéos à écarter
         async function findVideo(wish, opts = {}) {
-            const t0 = performance.now(), left = () => FIND_BUDGET_MS - (performance.now() - t0);
-            let s = { artist: "", title: "", album: "", ...wish }, searches = 0, error = "";
+            const t0 = performance.now(), left = () => (opts.background ? PREPARE_BUDGET_MS : FIND_BUDGET_MS) - (performance.now() - t0);
+            let s = { artist: "", title: "", album: "", ...wish }, searches = 0, error = "", outage = false;
+            if (s.title) s.title = s.title.replace(/^[\s\/\-–—]+(?=\S)/, "") || s.title;   // « / Kosmos Wardhin » → « Kosmos Wardhin »
             if (s.title && s.album) s = { ...s, from: s.album, album: "" };   // un morceau reste un morceau : l'album ne sert que d'indice
             const asked = s.free || songLabel(s);
             const done = (v, kind, extra = {}) => {
                 const song = extra.song || s, label = extra.label || songLabel(song) || asked;
                 const r = v ? { videoId: v.videoId, kind, artist: song.artist, title: song.title || song.album, label, seconds: v.seconds || 0, videoTitle: v.title || "", row: extra.row || (kind !== "proche" ? s.row : null) || null, alts: extra.alts || [], note: extra.note || "", tracks: extra.tracks, query: songQuery(song) }
-                    : { videoId: null, kind: "", label: asked, error: error || lastYtSearchError || "aucune vidéo correspondante", row: s.row || null };
+                    : { videoId: null, kind: "", label: asked, error: error || lastYtSearchError || "aucune vidéo correspondante", outage, row: s.row || null };
                 console.info(`🎵 [${v ? kind : "RIEN"}] demandé : ${asked}${v ? ` → ${kind === "proche" ? "joué : " + label + " | " : ""}« ${v.title || v.videoId} »${v.seconds ? " " + fmtDuration(v.seconds) : ""}${v.channel ? " (" + v.channel + ")" : ""}` : ` → ${r.error}`}${extra.note ? " | " + extra.note : ""} | ${((performance.now() - t0) / 1000).toFixed(1)} s, ${searches} recherche(s)`);
                 if (v && (kind === "exact" || kind === "live") && !s.free) { ytCacheSet(r.query, v.videoId); if (s.row) ytCacheSet(libraryQuery(s.row), v.videoId); }
                 return r;
             };
-            const collect = async (queries) => { const r = await searchCollect(queries); searches += r.count; if (r.error) error = r.error; return r.items; };
+            const collect = async (queries) => {
+                if (opts.background && ytResting()) { outage = true; error = "YouTube en pause après plusieurs échecs"; return []; }
+                const r = await Promise.race([searchCollect(queries, !opts.background), new Promise(ok => setTimeout(() => ok({ items: [], error: YT_CAUSES.lent, failed: true, count: queries.filter(Boolean).length }), Math.max(300, left())))]);   // le temps prévu est tenu
+                searches += r.count; if (r.error) error = r.error; outage = !!r.failed; return r.items;
+            };
             const known = (song) => { if (opts.noCache) return null; const id = ytCacheGet(songQuery(song)); return id && !loadList(STORE.YT_BAD).includes(id) && !(opts.avoid || []).includes(id) ? { videoId: id, title: "(vidéo déjà connue)" } : null; };
             // Hors classeur : le nom affiché suit la vidéo quand celui demandé était mal écrit ou mal entendu (« Mgwa » → « Mgła »)
             const named = (v) => {
@@ -5881,6 +5957,17 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
             let ranked = rankVideos(s, items, opts.avoid), best = ranked[0], cat = null;
             if (best && best.exact && !best.live) return done(best, "exact", { ...named(best), alts: others(ranked, best) });
 
+            // Refus immédiat sur une demande directe : un seul nouvel essai après une courte pause
+            if (outage && !items.length && !opts.strict && !opts.background && error !== YT_CAUSES.lent && left() > 4000) {
+                await new Promise(ok => setTimeout(ok, 1200));
+                items = await collect([`${s.artist} - ${name}${suffix}`]); ranked = rankVideos(s, items, opts.avoid); best = ranked[0];
+                if (best && best.exact && !best.live) return done(best, "exact", { ...named(best), alts: others(ranked, best) });
+            }
+            // YouTube ne répond pas : insister aggraverait le blocage. Une vidéo déjà connue du même artiste, sinon rien.
+            if (outage && !items.length) {
+                const ready = opts.strict || !s.artist ? null : weightedRows((nearArtists(s.artist, 0.75)[0]?.rows || []).filter(r => r["Chanson"] && ytCacheGet(libraryQuery(r)) && !loadList(STORE.YT_BAD).includes(ytCacheGet(libraryQuery(r)))))[0];
+                return ready ? done({ videoId: ytCacheGet(libraryQuery(ready)), title: "(vidéo déjà connue)" }, "proche", { song: songFromRow(ready), row: ready, note: "YouTube ne répond pas : autre morceau du même artiste" }) : done(null);
+            }
             // Rien de sûr, ou seulement un live : autres formulations + orthographe officielle, en même temps
             let more;
             [more, cat] = await Promise.all([
@@ -5902,7 +5989,7 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
                 if (r2[0] && r2[0].exact && !r2[0].live && (same || !opts.strict)) return done(r2[0], same ? "exact" : "proche", { song: { ...s2, title: official.title }, row: same ? s.row : findLibraryRow({ artist: s2.artist, track: s2.title }), alts: others(r2, r2[0]), note: same ? `titre officiel : ${official.title}` : "titre voisin" });
             }
             if (liveOnly) return done(liveOnly, "live", { alts: others(ranked, liveOnly), note: "version live" });
-            if (opts.strict) { if (!error) error = items.length ? `aucune des ${items.length} vidéos ne correspond` : YT_CAUSES.vide; return done(null); }
+            if (opts.strict) { if (!error || !outage && items.length) error = items.length ? `aucune des ${items.length} vidéos ne correspond` : YT_CAUSES.vide; return done(null); }
 
             // Album sans vidéo entière : ses morceaux, l'un après l'autre
             const pieces = s.title ? [] : cat && cat.albumTracks && cat.albumTracks.length ? cat.albumTracks : (s.tracklist || []).map(t => ({ title: t, seconds: 0 }));
@@ -6015,13 +6102,13 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
             _ytErrorsInRow++;
             const refused = now.videoId;
             if (refused && [100, 101, 150].includes(+code)) pushList(STORE.YT_BAD, refused, 400);
-            ytCacheDel(now.query);
+            if (code !== "figée") ytCacheDel(now.query);   // vidéo figée : souvent une panne passagère, elle reste connue
             console.warn(`🎵 [vidéo refusée] ${now.label} : erreur ${code} (${refused})`);
             if (_ytErrorsInRow > 8) { _ytErrorsInRow = 0; setYtStatus(`⚠️ YouTube refuse toutes les vidéos (erreur ${+code || "?"}). Recharge la page ou réessaie plus tard.`); return; }
             const bad = loadList(STORE.YT_BAD), alt = now.alts.find(id => id !== refused && !bad.includes(id));
             if (alt) {   // autre version déjà trouvée : lancée sans nouvelle recherche
                 now.alts = now.alts.filter(id => id !== alt); now.videoId = alt; now.loadedAt = Date.now();
-                ytCacheSet(now.query, alt); ytLoadVideoId(alt); return;
+                ytCacheSet(now.query, alt); ytLoadVideoId(alt); watchStart(now); return;
             }
             if (state.ytPending) { state.ytNow = null; guardSilence(_playSeq); return; }   // simple morceau d'attente : la demande en cours garde la main
             if (now.wish && now.tries < YT_ALT_TRIES) {
@@ -6034,7 +6121,7 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
             playNextInYtQueue(false);
         }
 
-        async function ytLoadVideoId(vid) {
+        async function ytLoadVideoId(vid, start = 0) {
             const wrap = document.getElementById("yt-player-wrap");
             if (wrap) wrap.classList.add("active");
             startYtDock();
@@ -6045,11 +6132,11 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
                 document.getElementById("yt-player-mount").innerHTML = `<iframe width="100%" height="112" src="https://www.youtube.com/embed/${encodeURIComponent(vid)}?autoplay=1&rel=0" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
                 return;
             }
-            if (ytPlayer && ytPlayer.loadVideoById) { ytPlayer.loadVideoById(vid); return; }
+            if (ytPlayer && ytPlayer.loadVideoById) { if (start) ytPlayer.loadVideoById({ videoId: vid, startSeconds: start }); else ytPlayer.loadVideoById(vid); return; }
             document.getElementById("yt-player-mount").innerHTML = '<div id="yt-player-el"></div>';
             ytPlayer = new YT.Player("yt-player-el", {
                 width: "100%", height: "112", videoId: vid,
-                playerVars: { autoplay: 1, rel: 0, playsinline: 1, ...(location.origin.startsWith("http") ? { origin: location.origin, widget_referrer: location.href } : {}) },
+                playerVars: { autoplay: 1, rel: 0, playsinline: 1, ...(start ? { start: Math.floor(start) } : {}), ...(location.origin.startsWith("http") ? { origin: location.origin, widget_referrer: location.href } : {}) },
                 events: {
                     onReady: (e) => { e.target.setVolume(Math.round(baseMusicVolume() * state.duckGain * 100)); e.target.playVideo(); },
                     onStateChange: (e) => {
@@ -6393,7 +6480,7 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
         // Rien ne joue et la recherche s'éternise → un morceau déjà prêt comble le blanc
         function guardSilence(seq) {
             setTimeout(async () => {
-                if (seq !== _playSeq || !state.ytPending || isActuallyPlaying()) return;
+                if (seq !== _playSeq || !state.ytPending || isActuallyPlaying() || ytState() === 2) return;   // en pause : ton choix est respecté
                 const filler = state.ytQueue.find(q => q.videoId) || (isAiNextOn() ? await instantTrack() : null);
                 if (!filler || seq !== _playSeq || !state.ytPending || isActuallyPlaying()) return;
                 state.ytQueue = state.ytQueue.filter(q => q !== filler); saveYtQueue();
@@ -6418,7 +6505,7 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
 
         // Cherche puis lance. Résout avec ce qui a VRAIMENT été lancé (voir findVideo).
         async function playWish(wish, opts = {}) {
-            const seq = ++_playSeq, asked = opts.label || wish.free || songLabel(wish);
+            const seq = ++_playSeq, asked = opts.label || wish.free || songLabel(wish), wasPaused = !!state.ytNow && ytState() === 2;
             state.ytPending = { label: asked, seq };
             if (!isActuallyPlaying()) document.getElementById("player-status-chip").textContent = "⏳ Recherche…";
             setYtStatus(`⏳ Recherche : ${escapeHtml(asked)}…`);
@@ -6432,7 +6519,7 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
                 const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(wish.free || songQuery({ artist: "", title: "", album: "", ...wish }))}`;
                 setYtStatus(`⚠️ « ${escapeHtml(asked)} » : ${escapeHtml(f.error)} — <a class="radar-link" href="${url}" target="_blank" rel="noopener">ouvrir sur YouTube ↗</a>`);
                 document.getElementById("player-status-chip").textContent = isActuallyPlaying() ? "▶️ YouTube" : "⚠️ Introuvable";
-                if (!isActuallyPlaying() && (state.ytQueue.length || isAiNextOn())) playNextInYtQueue(false);   // introuvable : la musique continue
+                if (!wasPaused && !isActuallyPlaying() && (state.ytQueue.length || isAiNextOn())) playNextInYtQueue(false);   // introuvable : la musique continue
                 return f;
             }
             startVideo(f, { ...opts, asked });
@@ -6446,6 +6533,7 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
         // Lance une vidéo déjà trouvée : aucune recherche, donc aucun blanc
         function startVideo(f, meta = {}) {
             stopRadioOnly();
+            if (state.ytNow && !meta.back && !meta.tries && state.ytNow.videoId !== f.videoId) { saveSession(); state.backStack = [...(state.backStack || []), packTrack(state.ytNow)].slice(-100); }   // pour ⏮
             if (!meta.keepPending) state.ytPending = null;
             const approx = f.kind === "proche", song = f.song || (f.artist && f.title ? { artist: f.artist, title: f.title } : wishFrom(f.query || "", f.label || ""));
             const row = f.row || f.libraryRow || (approx ? null : meta.libraryRow) || findLibraryRow({ artist: song.artist, track: song.title }) || null;
@@ -6458,8 +6546,12 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
             const pitch = document.getElementById("ai-dj-pitch"); if (pitch && !pitch.textContent.includes(now.label)) pitch.innerHTML = "";   // commentaire d'un morceau précédent
             document.getElementById("player-status-chip").textContent = "⏳ Chargement…";
             renderYtQueue();
-            ytLoadVideoId(f.videoId).then(async () => {
+            ytLoadVideoId(f.videoId, meta.start || 0).then(async () => {
                 if (state.ytNow !== now) return;
+                rememberPlayed(now); watchStart(now);
+                if (!now.libraryRow && !dataStore.ratings && now.song) ensureLibrary().then(() => {   // reprise : la ligne du classeur est retrouvée dès qu'il est lu
+                    const r = findLibraryRow({ artist: now.song.artist, track: now.song.track }); if (r && state.ytNow === now) { now.libraryRow = r; updateNowPlayingInfo(); }
+                }).catch(() => {});
                 state.audioPlaying = true;
                 updateNowPlayingInfo();
                 if (!approx) setTimeout(() => verifyPlaying(now, meta), 2500);
@@ -6483,6 +6575,112 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
             ytCacheDel(now.query);
             if (meta.retried || !now.wish) { setYtStatus(`⚠️ La vidéo trouvée (« ${escapeHtml(vd.title)} ») ne correspond pas`); return; }
             playWish(now.wish, { ...meta, label: now.label, noCache: true, avoid: [now.videoId], retried: true });
+        }
+
+        // =====================================================================
+        // HISTORIQUE, REPRISE, SURVEILLANCE — pour se servir du lecteur comme d'iTunes
+        // =====================================================================
+        // ⚙️ Entrées gardées dans l'historique d'écoute.
+        const HISTORY_MAX = 300;
+        // ⚙️ Surveillance du démarrage (ms) : relance, puis morceau suivant si rien n'arrive.
+        //    STALL_AD_MS est plus long : YouTube dit « pas démarré » pendant une publicité, il ne faut pas la confondre avec une panne.
+        const STALL_RETRY_MS = 5000, STALL_SKIP_MS = 9000, STALL_AD_MS = 40000;
+        // ⚙️ « Précédent » après ce nombre de secondes revient au début du morceau (comme iTunes) ; avant, au morceau d'avant.
+        const PREV_RESTART_S = 5;
+        const ytState = () => { try { return ytPlayer?.getPlayerState?.() ?? -1; } catch (_) { return -1; } };
+        const ytTime = () => { try { return ytPlayer?.getCurrentTime?.() || 0; } catch (_) { return 0; } };
+        const rowById = (id) => (id && (dataStore.ratings || []).find(r => r.ID === id)) || null;
+        // Ce qu'il faut pour relancer un morceau sans aucune recherche
+        const packTrack = (n) => ({ videoId: n.videoId, label: n.label, query: n.query, kind: n.approx ? "proche" : "exact", artist: n.song?.artist || "", title: n.song?.track || "", rowId: n.libraryRow?.ID || "", alts: n.alts || [], tasteWord: n.tasteWord || "" });
+        const unpackTrack = (p) => ({ ...p, libraryRow: rowById(p.rowId) });
+
+        function rememberPlayed(now) {
+            const l = loadList(STORE.HISTORY), last = l[l.length - 1];
+            if (last && last.videoId === now.videoId) return;
+            l.push({ ...packTrack(now), at: Date.now() });
+            try { localStorage.setItem(STORE.HISTORY, JSON.stringify(l.slice(-HISTORY_MAX))); } catch (_) {}
+            if (state.musicView === "histo" && document.getElementById("cview-notes")?.classList.contains("active")) renderMusicView();
+        }
+        function playPrevious() {
+            if (state.ytNow && ytTime() > PREV_RESTART_S) { try { ytPlayer.seekTo(0, true); ytPlayer.playVideo(); } catch (_) {} return true; }
+            const prev = (state.backStack || []).pop();
+            if (!prev) { showToast("Pas de morceau précédent"); return false; }
+            if (state.ytNow) { state.ytQueue.unshift({ ...packTrack(state.ytNow), libraryRow: state.ytNow.libraryRow }); saveYtQueue(); }   // ⏭ ramènera le morceau quitté
+            _playSeq++; startVideo(unpackTrack(prev), { back: true });
+            return prev;
+        }
+        function togglePlay() {
+            if (state.ytNow && ytPlayer) { const s = ytState(); ytCommand(s === 1 || s === 3 ? "pause" : "play"); return; }
+            if (state.radioAudio) { state.radioAudio.paused ? state.radioAudio.play().catch(() => {}) : state.radioAudio.pause(); return; }
+            if (!resumeSession()) startIntegratedAudio();
+        }
+
+        // ---------- Reprendre où tu en étais ----------
+        function saveSession() {
+            const n = state.ytNow; if (!n || !n.videoId || ytTime() < 1) return;
+            try { localStorage.setItem(STORE.SESSION, JSON.stringify({ ...packTrack(n), pos: Math.floor(ytTime()), at: Date.now() })); } catch (_) {}
+        }
+        setInterval(() => { if (ytState() === 1) saveSession(); }, 5000);
+        window.addEventListener("pagehide", saveSession);
+        document.addEventListener("visibilitychange", () => { if (document.hidden) saveSession(); });
+        function savedSession() { const s = readMap(STORE.SESSION); return s.videoId ? s : null; }
+        // Les navigateurs interdisent le son sans un geste : la reprise attend donc ton clic (ou la barre d'espace)
+        function offerResume() {
+            const s = savedSession(); if (!s || state.ytNow) return;
+            setYtStatus(`<button type="button" class="btn-xs btn-amber" onclick="resumeSession()">⏯ Reprendre</button> ${escapeHtml(s.label)} · ${fmtDuration(s.pos)}`);
+        }
+        function resumeSession() {
+            const s = savedSession(); if (!s) return false;
+            _playSeq++; startVideo(unpackTrack(s), { start: Math.max(0, s.pos - 2) });   // ⚙️ 2 s de recul
+            return true;
+        }
+
+        // ---------- Vidéo qui ne démarre pas ----------
+        function watchStart(now) {
+            const vid = now.videoId, t0 = Date.now(); let nudged = false;
+            const timer = setInterval(() => {
+                if (state.ytNow !== now || now.videoId !== vid) { clearInterval(timer); return; }
+                const s = ytState(), age = Date.now() - t0;
+                if (s === 1 || s === 2 || s === 0) { clearInterval(timer); return; }   // démarrée, en pause (ton choix) ou finie
+                if (age < STALL_RETRY_MS) return;
+                if (navigator.userActivation && !navigator.userActivation.hasBeenActive) { setYtStatus("▶️ Le navigateur attend un clic : appuie sur ⏯"); clearInterval(timer); return; }
+                if (!nudged) { nudged = true; ytCommand("play"); return; }
+                let known = 0; try { known = ytPlayer?.getDuration?.() || 0; } catch (_) {}
+                if (age < (s === -1 && known > 0 ? STALL_AD_MS : STALL_SKIP_MS)) return;
+                clearInterval(timer);
+                console.warn(`🎵 [figée] ${now.label} n'a pas démarré après ${Math.round(age / 1000)} s : on passe à une autre vidéo`);
+                now.tries = YT_ALT_TRIES;   // autre version déjà connue, sinon morceau suivant : pas de nouvelle recherche
+                handleYtError("figée");
+            }, 500);
+        }
+
+        // ---------- Raccourcis clavier ----------
+        // ⚙️ Espace = lecture / pause · N ou Maj+→ = suivant · P ou Maj+← = précédent · 1 à 5 = noter le morceau en cours
+        document.addEventListener("keydown", (e) => {
+            if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || document.querySelector(".modal-backdrop.open")) return;
+            const t = e.target; if (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+            const k = e.key.toLowerCase();
+            if (e.key === " ") { if (/^(BUTTON|A|SUMMARY)$/.test(t.tagName)) return; e.preventDefault(); togglePlay(); }
+            else if (k === "n" || (e.shiftKey && e.key === "ArrowRight")) { e.preventDefault(); playNextInYtQueue(true); }
+            else if (k === "p" || (e.shiftKey && e.key === "ArrowLeft")) { e.preventDefault(); playPrevious(); }
+            else if (/^[1-5]$/.test(e.key) && state.ytNow) { e.preventDefault(); rateCurrentTrack(+e.key); }
+        });
+
+        // ---------- Version du Worker en ligne ----------
+        // ⚙️ Version minimale attendue par cette page.
+        const WORKER_MIN = 5;
+        async function checkWorkerVersion() {
+            if (!getWorkerSecret()) return null;
+            const bar = document.getElementById("worker-warning");
+            try {
+                const res = await fetchT(`${getWorkerUrl()}/proxy/version`, { headers: { "X-App-Secret": getWorkerSecret() } }, 8000);
+                const v = res.ok ? (await res.json()).version || "0" : res.status === 404 ? "ancienne" : "";
+                if (!v) return null;   // panne ou secret refusé : autre problème, signalé ailleurs
+                const old = !(parseFloat(v) >= WORKER_MIN);
+                if (bar) { bar.hidden = !old; bar.innerHTML = `⚠️ <strong>Le Worker en ligne est trop ancien</strong> (version ${escapeHtml(v)}, il faut la ${WORKER_MIN}.0). Titres officiels, découvertes, pochettes et recherche web sont coupés. Cloudflare → ton Worker → Edit code → colle <code>worker.js</code> en entier → <strong>Deploy</strong>.`; }
+                if (old) console.warn(`⚠️ Worker en ligne : version ${v}, version ${WORKER_MIN}.0 attendue`);
+                return v;
+            } catch (_) { return null; }
         }
 
         // ---------- File d'attente (sauvegardée dans le navigateur) ----------
@@ -6542,13 +6740,18 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
         function loadList(key) { try { const l = JSON.parse(localStorage.getItem(key) || "[]"); return Array.isArray(l) ? l : []; } catch (_) { return []; } }
         function pushList(key, value, max) { const l = [...loadList(key).filter(x => x !== value), value].slice(-max); try { localStorage.setItem(key, JSON.stringify(l)); } catch (_) {} return l; }
 
+        // ⚙️ Un titre introuvable est réessayé après ce nombre de jours
+        const MISS_DAYS = 30;
+        function missedSet() { const m = readMap(STORE.YT_MISS), min = Date.now() - MISS_DAYS * 86400000; return new Set(Object.keys(m).filter(k => m[k] > min)); }
+        function markMissed(row) { const m = readMap(STORE.YT_MISS); m[tasteKey(libraryQuery(row))] = Date.now(); writeMap(STORE.YT_MISS, m, 400); }
         function rowToTrack(pick, why = "") {
             return { query: libraryQuery(pick), label: songLabel(songFromRow(pick)), tasteWord: pick["Artiste"], libraryRow: pick,
                      why: why || `de ta bibliothèque (${"★".repeat(+pick["Étoiles"] || 0)}, ${+pick["Lectures"] || 0} lecture(s))` };
         }
         // Trouve la vidéo d'un morceau AVANT d'annoncer qu'il suit : ce qui est affiché = ce qui sera joué
         async function resolveTrack(track, strict = true) {
-            const f = await findVideo(track.wish || wishFrom(track.query, track.label, { libraryRow: track.libraryRow }), { strict });
+            const f = await findVideo(track.wish || wishFrom(track.query, track.label, { libraryRow: track.libraryRow }), { strict, background: true });
+            track.outage = !f.videoId && ytOutage(f);
             const pass = f.videoId && (!strict || f.kind === "exact");   // DJ : ni live, ni à-peu-près
             if (pass) {
                 Object.assign(track, { videoId: f.videoId, kind: f.kind, alts: f.alts, note: f.note, query: f.query, artist: f.artist, title: f.title, label: f.label });
@@ -6556,10 +6759,11 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
                 if (f.row && f.kind !== "proche") track.libraryRow = f.row; else if (f.kind === "proche") track.libraryRow = f.row || null;
                 await dropRefused(track);
             }
-            else if (track.libraryRow && !YT_DOWN_RE.test(f.error || "")) pushList(STORE.YT_MISS, tasteKey(libraryQuery(track.libraryRow)), 300);   // introuvable : écarté du DJ, listé dans 🔤 Titres à réparer
+            else if (!f.videoId && track.libraryRow && !ytOutage(f)) markMissed(track.libraryRow);   // introuvable : écarté du DJ, listé dans 🔤 Titres à réparer
             return !!(pass && track.videoId);
         }
-        const YT_DOWN_RE = /refuse|temps|injoignable|Worker|illisible|secret/i;   // panne passagère : le titre n'y est pour rien
+        const YT_DOWN_RE = /refuse|temps|injoignable|Worker|illisible|secret|pause/i;
+        const ytOutage = (f) => !!f.outage || YT_DOWN_RE.test(f.error || "");   // panne passagère : le titre n'y est pour rien
         // Vidéos supprimées ou interdites hors de YouTube : écartées pendant la préparation, pas pendant l'écoute
         async function dropRefused(track) {
             if (state._noYtCheck) return;
@@ -6589,7 +6793,7 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
             const row = state.ytNow && state.ytNow.libraryRow;
             if (row && row["Style général"]) state.lastStyle = row["Style général"];
             const wantDiscovery = src === "mix" && !!getWorkerSecret() && (state.djSinceDiscovery || 0) >= DISCOVERY_EVERY - 1;
-            if ((m.mode === "univers" && src === "mix" && getWorkerSecret()) || (m.mode !== "univers" && wantDiscovery)) {
+            if (!ytResting() && ((m.mode === "univers" && src === "mix" && getWorkerSecret()) || (m.mode !== "univers" && wantDiscovery))) {
                 try {
                     let n = 0;
                     for (const cand of await discoverTracks()) { if (++n > 4) break; if (await resolveTrack(cand)) { state.djSinceDiscovery = 0; return cand; } }
@@ -6597,7 +6801,7 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
             }
             // Classeur (en mode univers : les artistes du classeur qui évoquent cet univers)
             const artists = m.mode === "univers" ? await universeArtistsFromLibrary() : null;
-            for (let i = 0; i < 3; i++) {
+            for (let i = 0; i < 3 && !ytResting(); i++) {
                 const pick = await djPickFromLibrary(activeStyle(), artists);
                 if (!pick) return null;
                 const t = rowToTrack(pick);
@@ -6617,7 +6821,8 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
                         state._prepareAgain = false;
                         for (const q of state.ytQueue.slice(0, PREPARE_AHEAD)) {
                             if (q.videoId || !state.ytQueue.includes(q)) continue;
-                            const ok = await resolveTrack(q, !!q.auto).catch(() => false);
+                            const ok = await resolveTrack(q, !!q.auto || !!q.fromList).catch(() => false);
+                            if (!ok && !q.videoId && !q.auto && (q.outage || ytResting())) continue;   // panne de YouTube : ta demande reste dans la file
                             if (!ok && state.ytQueue.includes(q)) {
                                 state.ytQueue = state.ytQueue.filter(x => x !== q);
                                 if (!q.auto) { showToast(`« ${q.label} » introuvable : retiré de la file`); console.warn(`🎵 [file] ${q.label} introuvable, retiré`); }
@@ -6693,7 +6898,7 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
             const seeds = [...new Set([state.ytNow?.libraryRow?.["Artiste"], ...pickLibraryArtists(DISCOVERY_SEEDS + 2, same).map(a => a.artist)].filter(Boolean))].slice(0, DISCOVERY_SEEDS);
             if (!seeds.length) return [];
             const res = await fetchT(`${getWorkerUrl()}/proxy/music-discover?artists=${encodeURIComponent(seeds.join("|"))}`, { headers: { "X-App-Secret": getWorkerSecret() } }, 15000);
-            if (res.status === 404) throw new Error("route absente : redéploie le Worker v4.9");
+            if (res.status === 404) throw new Error("route absente : redéploie le Worker v5.0");
             const d = await res.json(), known = new Set(libraryIndex().map(a => a.key)), out = new Map();
             for (const s of d.seeds || []) for (const r of s.related) {
                 const k = tasteKey(r.artist); if (known.has(k) || out.has(k)) continue;   // un artiste déjà dans ton classeur n'est pas une découverte
@@ -6740,10 +6945,13 @@ JSON : {"artists":["…"]}`, { temperature: 0.4 });
             return null;
         }
 
-        async function playNextInYtQueue(manual) {
+        async function playNextInYtQueue(manual, inOrder = false) {
             if (!manual && state.ytPending) { guardSilence(_playSeq); return; }   // une demande est en route : elle prend la suite
             const seq = ++_playSeq; state.ytPending = null;
-            let next = state.ytQueue.shift();
+            const isReady = (q) => q.videoId && !loadList(STORE.YT_BAD).includes(q.videoId);
+            let at = 0;
+            if (!inOrder && state.ytQueue[0] && !isReady(state.ytQueue[0])) at = Math.max(0, state.ytQueue.findIndex(isReady));   // un morceau prêt évite le blanc ; l'autre passera juste après
+            let next = state.ytQueue.splice(at, 1)[0];
             if (!next && isAiNextOn()) {
                 next = await instantTrack();   // une vidéo déjà connue démarre tout de suite ; la suite se prépare derrière
                 if (!next && getWorkerSecret()) {
@@ -7023,7 +7231,7 @@ JSON : {"artists":["…"]}`, { temperature: 0.4 });
             if (!rows.length) return null;
             const key = (r) => String(r.ID || r._row || `${r["Artiste"]}|${r["Chanson"]}`);
             const recent = new Set(loadList(STORE.DJ_RECENT).slice(-(knownOnly || DJ_NO_REPEAT)));
-            const missed = new Set(loadList(STORE.YT_MISS)), bad = new Set(loadList(STORE.YT_BAD));
+            const missed = missedSet(), bad = new Set(loadList(STORE.YT_BAD));
             let pool = rows.filter(r => r["Chanson"] && r["Artiste"] && r["Statut"] !== "À écouter" && !recent.has(key(r)) && !TRACK_NUMBER_RE.test(r["Chanson"]) && !(missed.size && missed.has(tasteKey(libraryQuery(r)))));
             if (knownOnly) pool = pool.filter(r => { const id = ytCacheGet(libraryQuery(r)); return id && !bad.has(id) && state.ytNow?.videoId !== id && !state.ytQueue.some(q => q.videoId === id); });   // démarrage immédiat, sans recherche
             if (styleFilter) { const f = pool.filter(r => tasteKey(r["Style général"]) === tasteKey(styleFilter)); if (f.length) pool = f; }
@@ -8278,7 +8486,7 @@ ${itemsBatch.map((t, i) => `${i + 1}. "${t.word}"`).join("\n")}`, { temperature:
         // → { text, sources: [{ uri, title }], via }
         async function searchWeb(prompt, query = prompt, timeout = 25000) {
             const res = await fetchT(getWorkerUrl() + "/proxy/web-search", { method: "POST", headers: { "Content-Type": "application/json", "X-App-Secret": getWorkerSecret() }, body: JSON.stringify({ prompt, q: query }) }, timeout);
-            if (res.status === 404 || res.status === 405) throw new Error("route /proxy/web-search absente : redéploie le Worker v4.9");
+            if (res.status === 404 || res.status === 405) throw new Error("route /proxy/web-search absente : redéploie le Worker v5.0");
             const d = await res.json().catch(() => ({}));
             if (!d.ok) { const why = d.error || `HTTP ${res.status}`; console.warn("🔎 Recherche web impossible :", why); throw new Error(why); }
             console.info(`🔎 Recherche web via ${d.via} : ${String(query).slice(0, 80)}${(d.tried || []).length ? ` (essais ratés : ${d.tried.join(" ; ")})` : ""}`);
@@ -8838,12 +9046,12 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
             b.title = text;
             b.textContent = /veille/i.test(text) ? "● Veille" : /reconnexion/i.test(text) ? "● ⟳" : "● Live";
         }
-        // ⚙️ Écran gardé allumé (téléphone) pendant : session Live, lecture d'un livre, immersion ou mode Paroles. false = jamais.
+        // ⚙️ Écran gardé allumé (téléphone) pendant : musique (la vidéo YouTube se coupe en veille), session Live, lecture d'un livre, immersion ou mode Paroles. false = jamais.
         const KEEP_SCREEN_ON = true;
         let _wakeLock = null;
         setInterval(async () => {
             if (!KEEP_SCREEN_ON || !("wakeLock" in navigator) || document.hidden) return;
-            const need = state.liveRunning || state.continuousReading || document.body.classList.contains("immersive");
+            const need = ytState() === 1 || state.liveRunning || state.continuousReading || document.body.classList.contains("immersive");
             try {
                 if (need && !_wakeLock) { _wakeLock = await navigator.wakeLock.request("screen"); _wakeLock.addEventListener("release", () => { _wakeLock = null; }); }
                 else if (!need && _wakeLock) { await _wakeLock.release(); _wakeLock = null; }
@@ -9069,7 +9277,7 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
         }
         // Lignes à revoir → [{ row, why, after: { Artiste, Album, Chanson }, ready }]
         function listFixes() {
-            const missed = new Set(loadList(STORE.YT_MISS)), out = [];
+            const missed = missedSet(), out = [];
             for (const row of dataStore.ratings || []) {
                 const before = { "Artiste": String(row["Artiste"] || ""), "Album": String(row["Album"] || ""), "Chanson": String(row["Chanson"] || "") };
                 const after = Object.fromEntries(Object.entries(before).map(([k, v]) => [k, repairText(v)]));
@@ -9140,7 +9348,7 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
                     if (!r.ok) throw new Error(r.error || "écriture refusée");
                     const old = tasteKey(libraryQuery(f.row));
                     cols.forEach(k => { f.row[k] = item[k]; });
-                    try { localStorage.setItem(STORE.YT_MISS, JSON.stringify(loadList(STORE.YT_MISS).filter(x => x !== old))); } catch (_) {}
+                    const miss = readMap(STORE.YT_MISS); delete miss[old]; writeMap(STORE.YT_MISS, miss, 400);
                     ok++;
                 } catch (err) { errors.push(`${f.before["Artiste"]} : ${err.message}`); }
             }
@@ -9149,6 +9357,241 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
             btn.disabled = false;
             dataStore.loadedAt.ratings = 0;
             renderFixes(); renderRatings(true);
+        }
+
+        // =====================================================================
+        // ONGLET MUSIQUE — Titres · Albums · Artistes · Listes · Historique · Doublons
+        // =====================================================================
+        // ⚙️ Taille d'une lecture de liste (les listes plus longues sont tirées au hasard) ; pochettes par page.
+        const LIST_PLAY_MAX = 50, COVERS_PAGE = 60;
+        // ⚙️ « Oubliés » : déjà écoutés, mais plus depuis ce nombre de jours (d'après la colonne « Modifié le »).
+        const FORGOTTEN_DAYS = 180;
+        const SINGLE_RE = /^single/i;
+        state.musicView = "titres";
+        const isSong = (r) => r["Artiste"] && r["Chanson"];
+        const starsAvg = (rows) => rows.reduce((s, r) => s + (+r["Étoiles"] || 0), 0) / Math.max(1, rows.length);
+        const shuffled = (l) => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+        // Tes listes sont écrites dans la colonne « Commentaire » du classeur sous la forme #nom_de_liste :
+        // elles te suivent donc sur tous tes appareils, et tu peux aussi les remplir à la main.
+        const LIST_TAG_RE = /#([\p{L}\p{N}_-]+)/gu;
+        const tagsOf = (r) => [...String(r["Commentaire"] || "").matchAll(LIST_TAG_RE)].map(m => m[1]);
+        const tagFrom = (name) => String(name).trim().replace(/^#/, "").replace(/\s+/g, "_").replace(/[^\p{L}\p{N}_-]/gu, "");
+        const tagName = (t) => t.replace(/_/g, " ");
+        const SMART_LISTS = [
+            ["fav", "⭐ 5 étoiles", r => +r["Étoiles"] === 5],
+            ["jamais", "🌱 Jamais écoutés", r => !(+r["Lectures"] > 0)],
+            ["oublies", "🕰 Oubliés depuis 6 mois", r => { const d = String(r["Modifié le"] || "").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return +r["Lectures"] > 0 && !!d && Date.now() - new Date(+d[3], d[2] - 1, +d[1]) > FORGOTTEN_DAYS * 86400000; }],
+            ["top", "🔥 Les plus écoutés", r => +r["Lectures"] >= 5]
+        ];
+        function allLists() {
+            const rows = (dataStore.ratings || []).filter(isSong), own = new Map();
+            for (const r of rows) for (const t of tagsOf(r)) { const k = tasteKey(t); if (!own.has(k)) own.set(k, { id: "#" + k, name: tagName(t), rows: [], own: true }); own.get(k).rows.push(r); }
+            return [...SMART_LISTS.map(([id, name, test]) => ({ id, name, rows: rows.filter(test) })), ...[...own.values()].sort((a, b) => a.name.localeCompare(b.name, "fr"))];
+        }
+        function albumsOf(rows) {
+            const by = new Map();
+            for (const r of rows) {
+                const al = repairText(r["Album"]); if (!isSong(r) || !al || SINGLE_RE.test(al)) continue;
+                const k = tasteKey(r["Artiste"]) + "|" + tasteKey(al); if (!by.has(k)) by.set(k, { key: k, artist: repairText(r["Artiste"]), album: al, rows: [] }); by.get(k).rows.push(r);
+            }
+            return [...by.values()];
+        }
+        // ---------- Lire plusieurs titres à la suite ----------
+        function playRows(rows, { shuffle = false, name = "" } = {}) {
+            let l = rows.filter(isSong); if (!l.length) { showToast("Aucun titre à lire"); return; }
+            const total = l.length; if (shuffle || total > LIST_PLAY_MAX) l = shuffled(l); l = l.slice(0, LIST_PLAY_MAX);
+            state.ytQueue = l.map(r => ({ ...rowToTrack(r, name ? `liste « ${name} »` : ""), fromList: true })); saveYtQueue(); renderYtQueue();
+            showToast(`▶️ ${name || "Lecture"} : ${l.length} titre(s)${total > l.length ? ` tirés au hasard sur ${total}` : ""}`);
+            playNextInYtQueue(true, true);
+        }
+        // Un album dans l'ordre de ses pistes (ordre lu chez Deezer, sinon ordre du classeur)
+        async function playAlbum(a, queueOnly = false) {
+            let rows = a.rows.slice();
+            const cat = rows.length > 1 ? await Promise.race([musicCatalog({ artist: a.artist, album: a.album }), new Promise(ok => setTimeout(() => ok(null), 3500))]) : null;
+            if (cat && cat.albumTracks) {
+                const pos = (r) => { const t = songFromRow(r).title; let best = 999, s = 0.7; cat.albumTracks.forEach((x, i) => { const l = titleLikeness(t, x.title); if (l > s) { s = l; best = i; } }); return best; };
+                rows = rows.map((r, i) => [pos(r), i, r]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).map(x => x[2]);
+            }
+            if (!queueOnly) { playRows(rows, { name: `${a.artist} — ${a.album}` }); return; }
+            rows.forEach(r => queueInsert(rowToTrack(r))); saveYtQueue(); renderYtQueue(); showToast(`➕ ${rows.length} titre(s) dans la file`);
+            if (!isYtBusy()) playNextInYtQueue(true); else prefetchNextTrack();
+        }
+
+        // ---------- Pochettes (Deezer par le Worker, sinon iTunes) ----------
+        const _coverQueue = []; let _coverBusy = false, _coverSeen = null;
+        async function findCover(artist, album) {
+            if (getWorkerSecret() && !state._noCoverRoute) {
+                const res = await fetchT(`${getWorkerUrl()}/proxy/cover?${new URLSearchParams({ artist, album })}`, { headers: { "X-App-Secret": getWorkerSecret() } }, 7000);
+                if (res.status === 404) state._noCoverRoute = true; else { const d = await res.json(); if (!d.ok && !d.none) throw new Error(d.error || "pochette"); return d.cover || ""; }
+            }
+            const res = await fetchT(`https://itunes.apple.com/search?entity=album&limit=8&country=FR&term=${encodeURIComponent(artist + " " + album)}`, {}, 7000);
+            if (!res.ok) throw new Error("iTunes " + res.status);
+            const hit = ((await res.json()).results || []).find(x => likeness(x.artistName, artist) >= 0.75 && (!album || likeness(x.collectionName, album) >= 0.6));
+            return hit ? hit.artworkUrl100.replace("100x100", "300x300") : "";
+        }
+        async function drainCovers() {
+            if (_coverBusy) return; _coverBusy = true;
+            let fails = 0;
+            while (_coverQueue.length && fails < 3) {
+                const el = _coverQueue.shift(); if (!el.isConnected) continue;
+                const { artist, album } = el.dataset, key = tasteKey(artist) + "|" + tasteKey(album);
+                try { const url = await findCover(artist, album); const m = readMap(STORE.COVERS); m[key] = url; writeMap(STORE.COVERS, m, 1500); if (url) showCover(el, url); fails = 0; } catch (_) { fails++; }
+                await new Promise(ok => setTimeout(ok, state._noCoverRoute || !getWorkerSecret() ? 3200 : 250));   // ⚙️ rythme : iTunes limite à une vingtaine de demandes par minute
+            }
+            _coverQueue.length = 0; _coverBusy = false;
+        }
+        function showCover(el, url) { el.style.backgroundImage = `url("${String(url).replace(/["\\]/g, "")}")`; el.classList.add("has-cover"); }
+        function watchCovers(box) {
+            if (_coverSeen) _coverSeen.disconnect();
+            const known = readMap(STORE.COVERS);
+            _coverSeen = new IntersectionObserver(list => { for (const e of list) if (e.isIntersecting) {
+                const el = e.target; _coverSeen.unobserve(el); const k = tasteKey(el.dataset.artist) + "|" + tasteKey(el.dataset.album);
+                if (k in known) { if (known[k]) showCover(el, known[k]); } else { _coverQueue.push(el); drainCovers(); }
+            } }, { rootMargin: "200px" });
+            box.querySelectorAll(".cover").forEach(el => _coverSeen.observe(el));
+        }
+        const coverHtml = (artist, album) => `<span class="cover" data-artist="${escapeAttr(artist)}" data-album="${escapeAttr(album)}" aria-hidden="true">${escapeHtml((album || artist || "?").trim()[0] || "?")}</span>`;
+
+        // ---------- Affichage ----------
+        function setMusicView(v) {
+            state.musicView = v; state.musicOpen = null; state.coversShown = COVERS_PAGE;
+            document.querySelectorAll("[data-mview]").forEach(b => { const on = b.dataset.mview === v; b.classList.toggle("active", on); b.setAttribute("aria-selected", on); });
+            const titles = v === "titres"; document.getElementById("mview-titres").hidden = !titles; document.getElementById("mview-other").hidden = titles;
+            titles ? renderRatings() : renderMusicView();
+        }
+        const trackRows = (rows, extra = "") => `<div class="song-list">${rows.map((r, i) => `<div class="song-row" data-song="${i}">
+            <button type="button" class="btn-xs" data-mact="song" title="Écouter" aria-label="Écouter">▶</button>
+            <span class="song-name"><strong>${escapeHtml(repairText(r["Chanson"]))}</strong> <em>${escapeHtml(repairText(r["Artiste"]))}</em></span>
+            <span class="song-meta">${"★".repeat(+r["Étoiles"] || 0)} · ${+r["Lectures"] || 0} ▶ · ${escapeHtml(r["Durée"] || "")}</span>
+            <button type="button" class="btn-xs" data-mact="songq" title="Ajouter à la file" aria-label="Ajouter à la file">➕</button>
+            <button type="button" class="btn-xs" data-mact="tag" title="Ajouter à une liste" aria-label="Ajouter à une liste">📃</button>${extra}</div>`).join("")}</div>`;
+        const playBar = (back = true) => `<div class="play-bar">${back ? `<button type="button" data-mact="back">← Retour</button>` : ""}<button type="button" class="btn-emerald" data-mact="playall">▶ Lire</button><button type="button" data-mact="shuffle">🔀 Au hasard</button><button type="button" data-mact="queueall">➕ File</button></div>`;
+        async function renderMusicView() {
+            const box = document.getElementById("mview-other"), v = state.musicView; if (!box || v === "titres") return;
+            if (v !== "histo") {
+                if (!getAppsScriptUrl()) { box.innerHTML = `<div class="hint-text">Relie d'abord ton classeur dans ⚙️ Config.</div>`; return; }
+                if (!dataStore.ratings) box.innerHTML = `<div class="hint-text">⏳ Lecture du classeur…</div>`;
+                try { await loadDataset("ratings"); } catch (err) { box.innerHTML = `<div class="hint-text">⚠️ ${escapeHtml(err.message)}</div>`; return; }
+                if (state.musicView !== v) return;
+            }
+            const rows = dataStore.ratings || [], q = tasteKey(state.musicSearch || ""), open = state.musicOpen;
+            const search = `<div class="form-row"><input type="text" id="mview-search" placeholder="🔍 Chercher" aria-label="Chercher" value="${escapeAttr(state.musicSearch || "")}"></div>`;
+            const more = (n) => n > state.coversShown ? `<button type="button" class="more-btn" data-mact="more">Afficher la suite (${n - state.coversShown})</button>` : "";
+            state.mrows = []; state.mitems = [];
+            if (v === "albums" || v === "artistes") {
+                if (open && open.kind === "album") {
+                    const a = albumsOf(rows).find(x => x.key === open.key); if (!a) { state.musicOpen = null; return renderMusicView(); }
+                    state.mrows = a.rows; state.mitems = [a];
+                    box.innerHTML = playBar() + `<div class="album-head">${coverHtml(a.artist, a.album)}<div><h3>${escapeHtml(a.album)}</h3><p>${escapeHtml(a.artist)} · ${a.rows.length} titre(s) · ${starsAvg(a.rows).toFixed(1)}★</p></div></div>` + trackRows(a.rows);
+                } else if (open && open.kind === "artiste") {
+                    const mine = rows.filter(r => isSong(r) && tasteKey(repairText(r["Artiste"])) === open.key), name = repairText(mine[0]?.["Artiste"] || "");
+                    state.mitems = albumsOf(mine); state.mrows = mine;
+                    box.innerHTML = playBar() + `<div class="album-head"><div><h3>${escapeHtml(name)}</h3><p>${mine.length} titre(s) · ${starsAvg(mine).toFixed(1)}★</p></div></div>`
+                        + (state.mitems.length ? `<div class="cover-grid">${state.mitems.map(cardAlbum).join("")}</div>` : "") + trackRows(mine);
+                } else if (v === "albums") {
+                    const l = albumsOf(rows).filter(a => !q || tasteKey(a.artist + " " + a.album).includes(q)).sort((a, b) => a.artist.localeCompare(b.artist, "fr") || a.album.localeCompare(b.album, "fr"));
+                    state.mitems = l; box.innerHTML = search + `<div class="hint-text">${l.length} albums</div><div class="cover-grid">${l.slice(0, state.coversShown).map(cardAlbum).join("")}</div>` + more(l.length);
+                } else {
+                    const by = new Map(); for (const r of rows.filter(isSong)) { const n = repairText(r["Artiste"]), k = tasteKey(n); if (!k) continue; if (!by.has(k)) by.set(k, { key: k, artist: n, rows: [] }); by.get(k).rows.push(r); }
+                    const l = [...by.values()].filter(a => !q || a.key.includes(q)).sort((a, b) => a.artist.localeCompare(b.artist, "fr"));
+                    state.mitems = l; box.innerHTML = search + `<div class="hint-text">${l.length} artistes</div><div class="cover-grid">${l.slice(0, state.coversShown).map((a, i) => { const al = albumsOf(a.rows).sort((x, y) => y.rows.length - x.rows.length)[0];
+                        return `<button type="button" class="cover-card" data-mact="artist" data-i="${i}">${coverHtml(a.artist, al ? al.album : "")}<strong>${escapeHtml(a.artist)}</strong><small>${a.rows.length} titre(s)</small></button>`; }).join("")}</div>` + more(l.length);
+                }
+                watchCovers(box);
+            } else if (v === "listes") {
+                const lists = allLists(), cur = open && lists.find(l => l.id === open.key);
+                if (cur) { state.mrows = cur.rows.slice(0, 200); state.mfull = cur;
+                    box.innerHTML = playBar() + `<div class="album-head"><div><h3>${escapeHtml(cur.name)}</h3><p>${cur.rows.length} titre(s)${cur.rows.length > 200 ? ", 200 affichés" : ""}</p></div></div>` + trackRows(state.mrows, cur.own ? `<button type="button" class="btn-xs" data-mact="untag" title="Retirer de la liste" aria-label="Retirer de la liste">×</button>` : ""); }
+                else { state.mitems = lists; box.innerHTML = `<div class="hint-text">Pour créer une liste : 📃 à côté d'un titre, ou 📃 dans le lecteur pour le morceau en cours. Tes listes sont gardées dans la colonne « Commentaire » du classeur (#nom).</div><div class="list-grid">${lists.map((l, i) => `<div class="list-card ${l.own ? "own" : ""}"><button type="button" class="list-open" data-mact="list" data-i="${i}"><strong>${escapeHtml(l.own ? "📃 " + l.name : l.name)}</strong><small>${l.rows.length} titre(s)</small></button><button type="button" class="btn-emerald btn-xs" data-mact="listplay" data-i="${i}" aria-label="Lire ${escapeAttr(l.name)}">▶</button></div>`).join("")}</div>`; }
+            } else if (v === "histo") {
+                const l = loadList(STORE.HISTORY).slice().reverse(); state.mitems = l; let day = "";
+                box.innerHTML = l.length ? l.map((h, i) => { const d = new Date(h.at), dd = d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }), head = dd !== day ? `<div class="histo-day">${escapeHtml(dd)}</div>` : ""; day = dd;
+                    return head + `<div class="song-row"><button type="button" class="btn-xs" data-mact="histo" data-i="${i}" aria-label="Réécouter">▶</button><span class="song-name">${escapeHtml(h.label)}</span><span class="song-meta">${d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</span></div>`; }).join("") : `<div class="hint-text">Rien pour l'instant : les morceaux écoutés apparaîtront ici.</div>`;
+            } else if (v === "doublons") renderDuplicates(box);
+        }
+        const cardAlbum = (a, i) => `<button type="button" class="cover-card" data-mact="album" data-i="${i}">${coverHtml(a.artist, a.album)}<strong>${escapeHtml(a.album)}</strong><small>${escapeHtml(a.artist)} · ${a.rows.length}</small></button>`;
+        function onMusicViewClick(e) {
+            const b = e.target.closest("[data-mact]"); if (!b) return;
+            const act = b.dataset.mact, it = state.mitems[+b.dataset.i], row = state.mrows[+b.closest("[data-song]")?.dataset.song];
+            const go = (kind, key) => { state.musicBack = state.musicOpen; state.musicOpen = { kind, key }; renderMusicView(); };
+            const all = state.mfull && state.musicView === "listes" ? state.mfull.rows : state.mrows;
+            if (act === "album") go("album", it.key); else if (act === "artist") go("artiste", it.key); else if (act === "list") go("liste", it.id);
+            else if (act === "back") { state.musicOpen = state.musicBack || null; state.musicBack = null; renderMusicView(); }
+            else if (act === "more") { state.coversShown += COVERS_PAGE; renderMusicView(); }
+            else if (act === "listplay") playRows(it.rows, { shuffle: true, name: it.name });
+            else if (act === "playall") { state.musicOpen?.kind === "album" ? playAlbum(state.mitems[0]) : playRows(all, { name: state.mfull && state.musicView === "listes" ? state.mfull.name : "" }); }
+            else if (act === "shuffle") playRows(all, { shuffle: true });
+            else if (act === "queueall") { if (state.musicOpen?.kind === "album") playAlbum(state.mitems[0], true); else { shuffled(all).slice(0, LIST_PLAY_MAX).forEach(r => queueInsert(rowToTrack(r))); saveYtQueue(); renderYtQueue(); if (!isYtBusy()) playNextInYtQueue(true); else prefetchNextTrack(); } }
+            else if (act === "song") playYouTubeSearchOrVideo(libraryQuery(row), songLabel(songFromRow(row)), row["Artiste"], { libraryRow: row });
+            else if (act === "songq") enqueueYouTube(libraryQuery(row), songLabel(songFromRow(row)), row["Artiste"], row);
+            else if (act === "tag") askTag(row);
+            else if (act === "untag") setTag(row, state.mfull.id.slice(1), false);
+            else if (act === "histo") { _playSeq++; startVideo(unpackTrack(it), {}); }
+        }
+        // ---------- Tes listes ----------
+        async function setTag(row, tag, on) {
+            if (!requireAppsScript()) return;
+            const old = String(row["Commentaire"] || "");
+            const next = on ? (tagsOf(row).some(t => tasteKey(t) === tasteKey(tag)) ? old : (old + " #" + tag).trim()) : old.replace(LIST_TAG_RE, (m, t) => tasteKey(t) === tasteKey(tag) ? "" : m).replace(/\s+/g, " ").trim();
+            if (next === old) { showToast("Déjà dans cette liste"); return; }
+            row["Commentaire"] = next; if (state.musicView === "listes") renderMusicView();
+            try { const r = await appsScriptPost("rating_upsert", { item: { ...rowRef(row), "Commentaire": next } }); if (!r.ok) throw new Error(r.error || "écriture refusée"); showToast(on ? `📃 Ajouté à « ${tagName(tag)} »` : "Retiré de la liste"); }
+            catch (err) { row["Commentaire"] = old; showToast(`Liste non enregistrée : ${err.message}`); if (state.musicView === "listes") renderMusicView(); }
+        }
+        function askTag(row) {
+            const own = allLists().filter(l => l.own).map(l => l.name);
+            const name = prompt(`Ajouter « ${songLabel(songFromRow(row))} » à quelle liste ?${own.length ? `\nTes listes : ${own.join(", ")}` : "\n(tape un nom pour créer ta première liste)"}`, own[0] || "");
+            const tag = tagFrom(name || ""); if (tag) setTag(row, tag, true);
+        }
+        function tagCurrentTrack() { const r = state.ytNow?.libraryRow; if (!r) { showToast(state.ytNow ? "Note d'abord ce morceau : il entrera dans ton classeur" : "Aucun morceau en cours"); return; } askTag(r); }
+
+        // ---------- Doublons ----------
+        // Même artiste + même titre. Coché d'office : même album, ou copie « Single / Hors album ». Un titre présent sur deux vrais albums n'est PAS coché.
+        function findDuplicates() {
+            const by = new Map();
+            for (const r of (dataStore.ratings || []).filter(isSong)) { if (TRACK_NUMBER_RE.test(r["Chanson"])) continue; const s = songFromRow(r), k = tasteKey(s.artist) + "|" + tasteKey(s.title); if (!by.has(k)) by.set(k, []); by.get(k).push(r); }
+            const album = (r) => SINGLE_RE.test(r["Album"] || "") ? "" : tasteKey(r["Album"]);
+            return [...by.values()].filter(g => g.length > 1).map(g => {
+                const l = g.slice().sort((a, b) => !!album(b) - !!album(a) || (+b["Étoiles"] || 0) - (+a["Étoiles"] || 0) || (+b["Lectures"] || 0) - (+a["Lectures"] || 0));
+                const d = (r) => rowSeconds(r), keep = l[0];
+                return { keep, extra: l.slice(1).map(r => ({ row: r, on: !!r.ID && !!keep.ID && (!album(r) || album(r) === album(keep)) && Math.abs(d(r) - d(keep)) <= 10 })) };   // durée très différente = autre version
+            });
+        }
+        function renderDuplicates(box) {
+            const g = state.dups = findDuplicates(), n = g.reduce((s, x) => s + x.extra.filter(e => e.on).length, 0), undo = loadList(STORE.DELETED);
+            const line = (r) => `${escapeHtml(r["Album"] || "sans album")} · ${"★".repeat(+r["Étoiles"] || 0)} · ${+r["Lectures"] || 0} ▶ · ${escapeHtml(r["Durée"] || "")}`;
+            box.innerHTML = `<div class="hint-text">Les lignes cochées seront supprimées du classeur. La ligne gardée reçoit la meilleure note et le total des lectures. Un titre présent sur deux albums différents n'est pas coché : à toi de voir.</div>
+                <div class="fix-actions"><button type="button" class="btn-danger" onclick="deleteDuplicates(this)" ${g.length ? "" : "disabled"}>🗑 Supprimer les lignes cochées (<span id="dup-n">${n}</span>)</button>${undo.length ? `<button type="button" onclick="undoDuplicates(this)">↩︎ Annuler la dernière suppression (${undo.length})</button>` : ""}<span id="dup-status" class="hint-text" style="margin:0;"></span></div>`
+                + (g.length ? g.map((x, i) => `<div class="dup-group"><strong>${escapeHtml(songLabel(songFromRow(x.keep)))}</strong><div>✓ gardée : ${line(x.keep)}</div>${x.extra.map((e, j) => `<label><input type="checkbox" data-dup="${i}.${j}" ${e.on ? "checked" : ""} ${e.row.ID && x.keep.ID ? "" : "disabled"}> ${line(e.row)}</label>`).join("")}</div>`).join("") : `<div class="hint-text">Aucun doublon 🎉</div>`);
+        }
+        function onDupChange(e) { const k = e.target.dataset?.dup; if (!k) return; const [i, j] = k.split("."); state.dups[i].extra[j].on = e.target.checked; document.getElementById("dup-n").textContent = state.dups.reduce((s, x) => s + x.extra.filter(y => y.on).length, 0); }
+        async function deleteDuplicates(btn) {
+            if (!requireAppsScript()) return;
+            const jobs = state.dups.map(g => ({ keep: g.keep, del: g.extra.filter(e => e.on).map(e => e.row) })).filter(j => j.del.length), n = jobs.reduce((s, j) => s + j.del.length, 0);
+            if (!n || !confirm(`Supprimer ${n} ligne(s) en double de ton classeur ? Tu pourras annuler.`)) return;
+            btn.disabled = true; const st = document.getElementById("dup-status"), gone = [], errors = []; let done = 0;
+            for (const { keep, del } of jobs) {
+                try {
+                    const all = [keep, ...del], stars = Math.max(...all.map(r => +r["Étoiles"] || 0)), plays = all.reduce((s, r) => s + (+r["Lectures"] || 0), 0), tags = [...new Set(del.flatMap(tagsOf))].filter(t => !tagsOf(keep).includes(t));
+                    const before = { ID: keep.ID, "Étoiles": keep["Étoiles"], "Lectures": keep["Lectures"], "Statut": keep["Statut"], "Commentaire": keep["Commentaire"] || "" };
+                    const item = { ID: keep.ID, "Lectures": plays, ...(stars ? { "Étoiles": stars, "Statut": STATUS_BY_STARS[stars] } : {}), ...(tags.length ? { "Commentaire": (before["Commentaire"] + " " + tags.map(t => "#" + t).join(" ")).trim() } : {}) };
+                    const u = await appsScriptPost("rating_upsert", { item }); if (!u.ok) throw new Error(u.error || "écriture refusée");
+                    gone.push({ restore: before }); Object.assign(keep, item);
+                    for (const r of del) {   // par identifiant seulement : un numéro de ligne serait faux après une suppression
+                        const d = await appsScriptPost("rating_delete", { id: r.ID, row: 0 }); if (!d.ok) throw new Error("ligne introuvable");
+                        const { _row, ...copy } = r; gone.push({ restore: copy }); dataStore.ratings = dataStore.ratings.filter(x => x !== r);
+                        st.textContent = `Suppression ${++done}/${n}…`; localStorage.setItem(STORE.DELETED, JSON.stringify(gone));
+                    }
+                } catch (err) { errors.push(`${keep["Artiste"]} : ${err.message}`); }
+            }
+            dataStore.loadedAt.ratings = 0; await loadDataset("ratings", true).catch(() => {}); await renderMusicView();
+            const s2 = document.getElementById("dup-status"); if (s2) s2.textContent = `✓ ${done} ligne(s) supprimée(s)${errors.length ? ` · ⚠️ ${errors.length} échec(s) : ${errors[0]}` : ""}`;
+        }
+        async function undoDuplicates(btn) {
+            btn.disabled = true; const l = loadList(STORE.DELETED), left = [];
+            for (const x of l) { try { const r = await appsScriptPost("rating_upsert", { item: x.restore }); if (!r.ok) throw 0; } catch (_) { left.push(x); } }
+            localStorage.setItem(STORE.DELETED, JSON.stringify(left)); dataStore.loadedAt.ratings = 0; await loadDataset("ratings", true).catch(() => {}); await renderMusicView();
+            showToast(left.length ? `⚠️ ${left.length} ligne(s) non restaurée(s), réessaie` : "↩︎ Lignes restaurées");
         }
 
         // Référence d'une ligne pour la modifier : ID si présent, sinon numéro de ligne du classeur (+ artiste/chanson pour vérifier)
@@ -9238,18 +9681,19 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
             await step("Images d'artistes (Worker v4.7)", async () => {
                 const l = await pageImages(["https://sydmead.com/"], "Syd Mead"); if (!l.length) throw new Error("aucune image lue : redéploie le Worker v4.7"); return `${l.length} images lues`;
             });
-            await step("Titres officiels (Worker v4.9)", async () => {
+            await step("Version du Worker", async () => { const v = await checkWorkerVersion(); if (!v) throw new Error("version illisible"); if (!(parseFloat(v) >= WORKER_MIN)) throw new Error(`version ${v} en ligne : colle worker.js v${WORKER_MIN}.0 dans Cloudflare puis Deploy`); return "v" + v; });
+            await step("Titres officiels (Worker)", async () => {
                 state._noCatalog = false; _catalogMemo.clear();
                 const c = await musicCatalog({ artist: "Lifelover", title: "Mitt ÷ppna ÷ga" });
-                if (state._noCatalog) throw new Error("route absente : redéploie le Worker v4.9");
+                if (state._noCatalog) throw new Error("route absente : redéploie le Worker v5.0");
                 if (!c || !c.tracks.length) throw new Error("Deezer et MusicBrainz n'ont rien renvoyé"); return `« Mitt ÷ppna ÷ga » → « ${c.tracks[0].title} » (${c.tracks[0].artist}, via ${c.via})`;
             });
-            await step("Découvertes (Worker v4.9)", async () => {
+            await step("Découvertes (Worker)", async () => {
                 const r = await fetchT(`${getWorkerUrl()}/proxy/music-discover?artists=${encodeURIComponent("Mgła")}`, { headers: { "X-App-Secret": getWorkerSecret() } }, 15000);
-                if (r.status === 404) throw new Error("route absente : redéploie le Worker v4.9");
+                if (r.status === 404) throw new Error("route absente : redéploie le Worker v5.0");
                 const d = await r.json(); if (!d.ok) throw new Error(d.error || "aucun artiste proche"); return `proches de Mgła : ${d.seeds[0].related.slice(0, 4).map(x => x.artist).join(", ")}`;
             });
-            await step("Recherche web de secours (Worker v4.9)", async () => {
+            await step("Recherche web de secours (Worker)", async () => {
                 const r = await searchWeb("Cherche sur le web : la date d'aujourd'hui et un titre d'actualité du jour. Une phrase.", "actualité du jour");
                 if (!/^Groq/.test(r.via)) throw new Error(`Groq n'a pas répondu, réponse via ${r.via} seulement (détail : 📋 Copier le journal)`);
                 return `OK via ${r.via}`;
