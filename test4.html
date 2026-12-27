@@ -1189,6 +1189,7 @@ function activateProfile(name, isSwitch) {
   systemPrompt = p.systemPrompt || '';
   physicalDescription = p.physicalDescription || '';
   castMode = CASTS[p.cast] ? p.cast : 'man'; castDesc = p.castDesc || '';
+  try { const AVc = avatarLive(); if (AVc && AVc.setCast) AVc.setCast(castMode, castDesc); } catch (e) {}
   const ig = p.imageGenerators || {};
   genPerchance = ig.perchance !== false;
   genHFSpace = !!ig.hfSpace;
@@ -3592,6 +3593,9 @@ const POS_CAMERA = {
   handjob:        { pov: 'POV shot looking down at her hand gripping his penis, she looks up at the camera', close: 'extreme close-up of her hand gripping his penis, her face in the background' },
   solo:           { pov: 'POV shot in front of her, she looks at the camera while touching herself', close: 'extreme close-up of her fingers on her pussy' },
   kneeling:       { pov: 'POV shot looking down at her kneeling, she looks up at the camera', close: 'extreme close-up of her face looking up' },
+  squat:          { pov: 'POV shot lying on our back, she squats over us facing the camera, knees spread wide, looking down at the camera', close: 'extreme close-up on the penetration from below, her spread thighs framing it' },
+  ass_up:         { pov: 'POV shot kneeling behind her, looking down at her raised ass, her face pressed on the mattress turned toward the camera', close: 'extreme close-up on the penetration from behind, her raised ass filling the frame' },
+  fingering:      { pov: 'POV shot looking down between her spread thighs, our fingers inside her pussy, she looks at the camera', close: 'extreme close-up of his fingers inside her pussy' },
 };
 function shotPhrase(actionText) {
   const k = localStorage.getItem('shotPreset') || '';
@@ -3918,6 +3922,12 @@ Example patterns (optional inspiration):
 - Solo masturbation: her fingers rubbing her clitoris, pussy visible
 - Solo spread: she holds her asscheeks open, pussy and anus visible
 - Cum on face: he ejaculating semen onto her face, she looking up, close-up on face
+- Cock worship: she holds his wet glossy penis pressed against her cheek, saliva on the shaft
+- Face down ass up: her face pressed to the floor, hips arched high in the air, wrists bound behind her back
+- Doggy, arms held: she kneels, he kneels behind her holding both her arms behind her back, eyes rolled up
+- Squat: she squats on tiptoe over him, hands on his knees, his penis inside her pussy from below
+- 69: he lies on his back, she lies on top of him reversed, her mouth on his penis, his tongue on her pussy
+- Face-sitting: he lies on his back, she sits on his face, her pussy pressed on his mouth
 
 Style rules:
 - Name the contact: penis in her pussy, fingers rubbing her clitoris, fist in her anus, ejaculating onto her face — not vague "touching herself" or only "thrusting into her".
@@ -4075,8 +4085,13 @@ function extractAction(botText) {
   const cached = sceneCache.get(botText);
   if (cached) return cached;
   const raw = extractActionRaw(botText);
-  return translatePrompts ? (translateCache.get(raw) || raw) : raw;
+  const out = translatePrompts ? (translateCache.get(raw) || raw) : raw;
+  // Texte du chat resté en français (résumé de scène raté) : ta feuille montre que l'image ne fait alors rien (« Je m'arrête un instant… »).
+  // On le remplace par la position de la fiche de scène, en anglais.
+  if (mostlyFrench(out)) { const sh = sceneOn() ? getSceneSheet() : {}, p = (sh.position ? positionFor(sh.position) : null) || positionFor(out); return p && p.desc ? p.desc : (sh.position || ''); }   // le catalogue reconnaît aussi « quatre pattes », « missionnaire »…
+  return out;
 }
+function mostlyFrench(t) { return (String(t || '').match(/\b(je|tu|mon|ma|mes|ton|ta|tes|moi|toi|une|dans|avec|sur|les|des|et|mais|contre)\b/gi) || []).length >= 4; }
 
 // Prompt partagé par les trois générateurs : description physique du personnage (profil)
 // + action/position extraite du dernier message + les tags de style fixes.
@@ -4122,6 +4137,10 @@ const PERCHANCE_SUFFIXES = {
   casual: { label: 'Casual seul (court)', text: "It's a casual photo. Overall it's an actual real-life photograph." },
   long: { label: 'Long « Canon EOS R1 » (tes anciens prompts)', text: "(((actual, actual photo))) 2020s Western-style porn film screencap. Kodak 400 film, natural colors, raw unedited aesthetic, shallow depth of field, skin pores visible, no retouching, muted color grading, 8K resolution, documentary realism, HDR, professional lighting, taken with Canon EOS R1, DSLR, 50mm lens. It's a casual photo. Overall it's an actual real-life photograph." },
   raw: { label: 'Peau brute (réalisme, flash)', text: "Authentic features, raw skin texture, sharp focus, photorealistic. It's a casual photo. Overall it's an actual real-life photograph." },
+  // ta feuille 5 (« contorsion incroyable ») : rendu cinéma
+  cinema: { label: 'Cinéma (75mm, Technicolor)', text: 'cinematic shot, dynamic lighting, 75mm, Technicolor, Panavision, cinemascope, sharp focus, fine details, 8k, HDR, realism, film still, cinematic color grading, depth of field.' },
+  // ta feuille « Images » (style Caravage)
+  caravage: { label: 'Clair-obscur (Caravage)', text: 'dark tenebrism oil painting in the style of Georges de La Tour, dramatic chiaroscuro lighting, limited palette of pitch black, deep vermilion red and aged bone ochre, heavy canvas grain, visible brushstrokes, cracked antique varnish, minimalist dark background.' },
   none: { label: 'Aucun', text: '' },
   custom: { label: 'Personnalisé…', text: null },
 };
@@ -4308,8 +4327,10 @@ function castImageNote() {
   const c = castNow(), d = castDesc ? ' (' + castDesc + ')' : '';
   let dUsed = false;
   const one = (x) => x.futa ? x.n + ' is a woman with breasts and a ' + PENIS_DESC + (dUsed ? '' : (dUsed = true, d)) : x.n + ' is generic and anonymous with a ' + PENIS_DESC;
-  if (c.p.length === 1 && !c.p[0].futa) return 'the man is generic and anonymous with a ' + PENIS_DESC + ', all the attention is on her';
-  return [one(c.p[0]), c.p[1] ? one(c.p[1]) : '', 'the main woman has a pussy, all the attention is on her'].filter(Boolean).join(', ');
+  // nombre de personnes écrit en clair : ta feuille signale « parfois une femme en plus » (missionnaire, cuillère)
+  const count = c.p.length === 1 ? 'only two people in the image' : 'exactly three people in the image';
+  if (c.p.length === 1 && !c.p[0].futa) return 'the man is generic and anonymous with a ' + PENIS_DESC + ', all the attention is on her, ' + count;
+  return [one(c.p[0]), c.p[1] ? one(c.p[1]) : '', 'the main woman has a pussy, all the attention is on her', count].filter(Boolean).join(', ');
 }
 // note pour le chat (système)
 function castChatNote() {
@@ -4349,51 +4370,61 @@ const estTokens = (t) => Math.ceil(String(t || '').length / CHARS_PER_TOKEN);
 //   desc = description géométrique ajoutée au prompt (anglais) ; shot = cadrage ; orient = 'landscape' ou 'portrait'.
 // PARAMÈTRES MODIFIABLES : ajoute, retire ou réécris des entrées. L'ordre compte : la première qui correspond gagne
 // (les plus précises avant les plus générales, ex. « cowgirl inversée » avant « cowgirl »).
+// Ordre = priorité : d'abord les ACTES précis (oral, facesitting, entre les seins, main, solo), puis les positions précises,
+// puis les générales (missionnaire, à genoux, debout). Reconnaissance testée sur les 71 actions de ta feuille « Biblio_Prompt ».
+const W = "(?:a |the )?(?:man'?s |woman'?s )?";   // « his », « a man's », « the man's »
+const FACE_OF = "(?:his|her|(?:a|the) (?:man|futanari|woman)'?s)";
 const POSITIONS = [
-  { id: 'blowjob_kneel', en: 'Blowjob', fr: 'à genoux, fellation', re: /blow ?job|suck(s|ing)?( on)? (his|the)( \w+){0,2} (penis|cock|shaft|glans|tip)|deep ?throat|penis (deep )?in her mouth|fellation|\bsuce/i,
-    desc: 'she kneels on the floor in front of the standing man, her face at the height of his hips, her lips around his penis, looking up at him', shot: 'POV shot from above, close-up on her face', orient: 'portrait' },
-  { id: 'facial', en: 'Facial', fr: 'éjaculation sur le visage', re: /cum on (her )?face|ejaculat\w* (onto|on) her face|\bfacial\b/i,
+  { id: 'facial', en: 'Facial', fr: 'éjaculation sur le visage', re: new RegExp("cum on (her )?face|ejaculat\\w*( semen)? (onto|on|over|across) (her|the woman'?s|a woman'?s) face|semen (on|over|all over|across) her (face|cheeks)|\\bfacial\\b(?! expression)|éjacul\\w* sur (son|le) visage", 'i'),
     desc: 'close-up of her face tilted up, eyes looking at the camera, semen on her cheeks and lips', shot: 'close-up on her face', orient: 'portrait' },
-  { id: 'sixtynine', en: '69 position', fr: 'en 69', re: /\b69\b|sixty-?nine|soixante-neuf/i,
+  { id: 'sixtynine', en: '69 position', fr: 'en 69', re: /\b69\b|sixty-?nine|soixante-neuf|tête-bêche/i,
     desc: "he lies on his back, she lies on top of him in the opposite direction, her face at his hips and her hips over his face, both mouths on each other's genitals", shot: 'side view, both full bodies visible', orient: 'landscape' },
-  { id: 'facesit', en: 'Face-sitting', fr: 'assise sur son visage', re: /face-?sitting|sits? on his face|assise sur son visage/i,
+  { id: 'facesit', en: 'Face-sitting', fr: 'assise sur son visage', re: new RegExp("face-?sit\\w*|(sits?|sitting|seated|straddl\\w*|astride|squat\\w*|kneel\\w*|lower\\w*)( [\\w']+){0,2} (on |over |onto )?" + FACE_OF + " face|(pussy|crotch|vulva) (pressed |lowered |grinding )?(on|onto|against|over) " + FACE_OF + " (face|mouth)|assise sur son visage", 'i'),
     desc: 'he lies on his back, she kneels astride his head facing his feet, her pussy lowered onto his mouth, her hands on his chest', shot: 'low angle shot from his chest', orient: 'portrait' },
-  { id: 'cunnilingus', en: 'Cunnilingus', fr: 'cunnilingus', re: /cunnilingus|mouth on her pussy|licking her pussy|lèche sa chatte/i,
+  { id: 'cunnilingus', en: 'Cunnilingus', fr: 'cunnilingus', re: /cunnilingus|eat\w* her (out|pussy)|(mouth|tongue|face|lips)( [\w']+){0,3} (on|against|into|in|between|at|buried in|pressed against|positioned at)( [\w']+){0,2} (her |the woman'?s )?(pussy|vulva|clit\w*|labia)|lick\w*( [\w']+){0,2} (her|the woman'?s|a woman'?s) (wet )?(pussy|clit\w*|vulva|labia)|lèche (sa chatte|son clito)/i,
     desc: 'she lies on her back with her thighs spread wide, his head between her thighs, his mouth on her pussy, her hands in his hair', shot: 'POV shot from between her thighs', orient: 'landscape' },
-  { id: 'reverse_cowgirl', en: 'Reverse cowgirl', fr: 'cowgirl inversée', re: /reverse cowgirl|facing away from him|cowgirl invers/i,
-    desc: 'he lies on his back, she sits astride his hips facing away from him toward his feet, her back and ass toward his face, his penis inside her from below', shot: 'shot from behind, low angle', orient: 'portrait' },
-  { id: 'cowgirl', en: 'Cowgirl', fr: 'elle sur lui (cowgirl)', re: /cowgirl|straddl\w*|riding him|on top of him|elle sur lui|chevauche/i,
-    desc: 'he lies on his back, she sits upright astride his hips facing him, knees on the bed on each side of him, his penis inside her from below, her hands on his chest', shot: 'POV shot from below, low angle', orient: 'portrait' },
-  { id: 'prone_bone', en: 'Prone bone', fr: 'à plat ventre (prone bone)', re: /prone bone|flat on her (stomach|belly)|lying face down|à plat ventre/i,
+  { id: 'blowjob_kneel', en: 'Blowjob', fr: 'à genoux, fellation', re: /blow ?job|suck(s|ing)?( on)?( [\w']+){0,3} (penis|cock|shaft|glans|tip)|deep ?throat|(penis|cock|shaft) (deep )?in(to|side)? her (mouth|throat)|(mouth|lips)( [\w']+){0,2} (on|around|enclosing|wrapped around|pressed against)( [\w']+){0,3} (penis|cock|shaft|glans)|kiss\w* (the|his) (tip|glans|penis|cock)|fellation|\bsuce/i,
+    desc: 'she kneels on the floor in front of the standing man, her face at the height of his hips, her lips around his penis, looking up at him', shot: 'POV shot from above, close-up on her face', orient: 'portrait' },
+  { id: 'titjob', en: 'Titjob', fr: 'entre ses seins', re: /tit ?job|tit ?fuck|paizuri|between (her|the woman'?s|a woman'?s) ([\w-]+ ){0,2}(breasts|tits)|(breasts|tits) (squeezed|pressed|wrapped)( tightly)?( together)? around|entre ses seins/i,
+    desc: 'she kneels in front of him pressing her breasts together around his penis with her hands, looking up at him', shot: 'POV shot from above', orient: 'portrait' },
+  { id: 'handjob', en: 'Handjob', fr: 'avec la main (elle le branle)', re: /hand ?job|(hand|hands|fingers)( [\w']+){0,2} (gripping|wrapped around|around|stroking|pumping)( [\w']+){0,2} (his|the man'?s|a man'?s|the futanari'?s) (erect |huge |thick )?(penis|cock|shaft)|strok\w* (his|the) (erect )?(penis|cock|shaft)|masturbat\w* (him|the man|his)|jerk\w* (him|his)|branle/i,
+    desc: 'she sits beside him, her hand wrapped around his erect penis, stroking it, looking at his face', shot: 'medium shot', orient: 'portrait' },
+  { id: 'fingering', en: 'Fingering', fr: 'il la caresse avec les doigts', re: /(his|the man'?s|a man'?s) fingers( [\w']+){0,3} (into|in|inside|deep in) her (wet )?(pussy|vagina|anus)|guid\w* (the man'?s|his) (hand|fingers)|fingering her|il la doigte/i,
+    desc: 'she lies back with her thighs spread, his hand between her legs, two of his fingers inside her pussy, his thumb on her clitoris', shot: 'medium shot', orient: 'portrait' },
+  { id: 'solo', en: 'Solo masturbation', fr: 'seule, elle se caresse', re: /masturbat\w*(?! (him|the man|his))|fingers( [\w']+){0,4} (into|in|inside|rubbing|on|penetrating) her own|her own (pussy|clit\w*|nipples)|touching herself|play\w* with herself|se caresse|se touche/i,
+    desc: 'she lies alone on her back on the bed, thighs spread, one hand between her legs rubbing her clitoris, the other on her breast', shot: 'front view, full body', orient: 'portrait' },
+  { id: 'reverse_cowgirl', en: 'Reverse cowgirl', fr: 'cowgirl inversée', re: /reverse cowgirl|(astride|straddl\w*|rid\w*|sits?|sitting)( [\w']+){0,3} facing away|her back (and ass )?(turned )?to(ward)? (him|his face)|cowgirl invers/i,
+    desc: 'he lies on his back, she sits astride his hips facing away from him toward his feet, her back and ass toward his face, his penis inside her from below', shot: 'rear view, medium shot', orient: 'portrait' },
+  { id: 'squat', en: 'Squat cowgirl', fr: 'accroupie sur lui (squat)', re: /squat\w*|on (her )?tip-?toes|accroupie/i,
+    desc: 'he lies on his back, she squats over his hips with her feet flat on the bed and her knees spread wide, his penis inside her from below, her hands on his knees', shot: 'front view, medium shot', orient: 'portrait' },
+  { id: 'lap_face', en: 'Lap sitting face to face', fr: 'assise sur lui, face à face', re: new RegExp("(on|astride|straddl\\w*|sits? on|sitting on) " + W + "(his )?lap|lap,? facing (him|each other)|straddl\\w* (a |the )?man (sitting|seated)|sitting on (him|his lap) facing|assise sur lui", 'i'),
+    desc: 'he sits on the edge of the bed, she sits on his lap facing him with her legs around him, chests pressed together, his penis inside her', shot: 'side view, medium shot', orient: 'portrait' },
+  { id: 'cowgirl', en: 'Cowgirl', fr: 'elle sur lui (cowgirl)', re: /cowgirl|straddl\w*|astride|riding him|on top of him|elle sur lui|chevauche/i,
+    desc: 'he lies on his back, she sits upright astride his hips facing him, knees on the bed on each side of him, his penis inside her from below, her hands on his chest', shot: 'front view, medium shot, slightly low angle', orient: 'portrait' },
+  { id: 'ass_up', en: 'Face down ass up', fr: 'cul en l\'air (visage contre le lit)', re: /ass[- ]up|face[- ]down,? (ass|hips)|(face|cheek|head)( and shoulders)? (pressed|pinned|resting)( [\w']+){0,2} (against|on|into) the (floor|ground|mattress|bed|pillow)|cul en l'air/i,
+    desc: 'her face and shoulders pressed down on the mattress, hips raised high, back deeply arched, knees spread, he kneels behind her holding her hips, his penis entering her from behind', shot: 'side view, both full bodies visible', orient: 'landscape' },
+  { id: 'prone_bone', en: 'Prone bone', fr: 'à plat ventre (prone bone)', re: /prone|on her (stomach|belly)|lying face ?down|flat on her|à plat ventre/i,
     desc: 'she lies flat on her stomach on the bed, legs together, he lies on top of her back, his penis entering her from behind between her buttocks', shot: 'side view, both full bodies visible', orient: 'landscape' },
-  { id: 'standing_doggy', en: 'Standing doggy style', fr: 'levrette debout', re: /standing doggy|bent over|penchée|levrette debout/i,
-    desc: 'she stands bent forward at the waist with her hands on the furniture, back arched, he stands behind her holding her hips, his penis entering her from behind', shot: 'side view, both full bodies visible', orient: 'landscape' },
-  { id: 'doggy', en: 'Doggy style', fr: 'levrette (à quatre pattes)', re: /doggy|all fours|from behind|hands and knees|levrette|quatre pattes/i,
-    desc: 'she is on her hands and knees on the bed, back arched, ass raised, he kneels upright behind her holding her hips, his penis entering her from behind', shot: 'side view, both full bodies visible', orient: 'landscape' },
-  { id: 'mating_press', en: 'Mating press', fr: 'jambes contre la poitrine (mating press)', re: /mating press|knees (pressed )?to (her )?chest|jambes relevées contre sa poitrine/i,
-    desc: 'she lies on her back with her knees pressed to her chest, he leans over her with his weight on his arms, his hips pressed down between her thighs, his penis deep inside her', shot: 'side view, both full bodies visible', orient: 'landscape' },
-  { id: 'legs_shoulders', en: 'Legs on his shoulders', fr: 'jambes sur ses épaules', re: /legs (up )?(on|over) his shoulders|ankles on his shoulders|jambes sur ses épaules/i,
-    desc: 'she lies on her back at the edge of the bed, her legs raised straight up resting on his shoulders, he kneels upright between her thighs, his penis inside her', shot: 'side view, both full bodies visible', orient: 'landscape' },
-  { id: 'edge_bed', en: 'Edge of the bed', fr: 'au bord du lit, lui debout', re: /edge of the bed|bord du lit/i,
+  { id: 'spooning', en: 'Spooning', fr: 'sur le côté (cuillère)', re: /spoon\w*|on (her|their|his) sides?|lying behind her|cuillère|sur le côté/i,
+    desc: 'both lie on their sides on the bed, he lies behind her pressed against her back, her upper leg raised, his penis entering her from behind', shot: 'side view, both full bodies visible', orient: 'landscape' },
+  { id: 'edge_bed', en: 'Edge of the bed', fr: 'au bord du lit, lui debout', re: /edge of the (bed|mattress)|torso hanging off|bord du lit/i,
     desc: 'she lies on her back with her hips at the edge of the bed, legs spread, he stands on the floor between her thighs holding her legs, his penis inside her', shot: 'side view, both full bodies visible', orient: 'landscape' },
+  { id: 'standing_carry', en: 'Standing carry', fr: 'portée debout', re: /carr(y|ies|ied|ying) her|lift(s|ed|ing)? her|holding her up|wrapped around (a|the) man in a standing|^(?=.*\b(stand\w*|holding|lift\w*)\b)(?=.*\b(legs|thighs|ankles) (\w+ ){0,2}(around|crossed behind) (his|the man'?s) (waist|back)\b)|portée/i,
+    desc: 'he stands holding her up by her thighs, she wraps her legs around his waist and her arms around his neck, his penis inside her', shot: 'full body side view', orient: 'portrait' },
+  { id: 'ballerina', en: 'Ballerina position', fr: 'ballerine (une jambe levée)', re: /ballerina|standing splits|(stands?|standing) on one leg|one leg (raised|lifted|up)|(right|left|other) (leg|knee) raised|leg raised high|ballerine/i,
+    desc: 'she stands on one leg, her other leg raised high and resting on his shoulder, he stands facing her holding her raised leg, his penis inside her', shot: 'full body side view', orient: 'portrait' },
+  { id: 'against_wall', en: 'Against the wall', fr: 'debout contre le mur', re: /(back|body|her) (pressed |pinned )?against (the|a) wall|pinned to the wall|holding (her|a woman) against (a|the) wall|contre le mur/i,
+    desc: 'she stands with her back against the wall, one leg lifted and held at his hip, he stands pressed against her facing her, his penis inside her', shot: 'full body side view', orient: 'portrait' },
+  { id: 'standing_doggy', en: 'Standing doggy style', fr: 'levrette debout', re: /standing doggy|bent (over|forward)|leaning forward with (her )?(forearms|hands|palms|torso)|(man|he) (stands?|standing) behind (a |the )?(woman|her)|penchée|levrette debout/i,
+    desc: 'she stands bent forward at the waist with her hands on the furniture, back arched, he stands behind her holding her hips, his penis entering her from behind', shot: 'side view, both full bodies visible', orient: 'landscape' },
+  { id: 'doggy', en: 'Doggy style', fr: 'levrette (à quatre pattes)', re: /doggy|all fours|hands and knees|from behind|levrette|quatre pattes/i,
+    desc: 'she is on her hands and knees on the bed, back arched, ass raised, he kneels upright behind her holding her hips, his penis entering her from behind', shot: 'side view, both full bodies visible', orient: 'landscape' },
+  { id: 'legs_shoulders', en: 'Legs on his shoulders', fr: 'jambes sur ses épaules', re: new RegExp("(legs?|ankles?|knees?|feet|calves)( [\\w']+){0,5} (on|over|resting on|against) " + W + "(his )?shoulders|jambes sur ses épaules", 'i'),
+    desc: 'she lies on her back at the edge of the bed, her legs raised straight up resting on his shoulders, he kneels upright between her thighs, his penis inside her', shot: 'side view, both full bodies visible', orient: 'landscape' },
+  { id: 'mating_press', en: 'Mating press', fr: 'jambes contre la poitrine (mating press)', re: /mating press|knees (pulled |pressed |drawn )?(tightly )?(to|toward|against) (her )?chest|jambes relevées contre sa poitrine/i,
+    desc: 'she lies on her back with her knees pressed to her chest, he leans over her with his weight on his arms, his hips pressed down between her thighs, his penis deep inside her', shot: 'side view, both full bodies visible', orient: 'landscape' },
   { id: 'missionary', en: 'Missionary', fr: 'missionnaire', re: /missionary|on her back|lying on (her )?back|missionnaire|sur le dos/i,
     desc: 'she lies on her back on the bed, legs spread and wrapped around his waist, he lies on top of her between her thighs, face to face, his penis inside her', shot: 'high angle shot from above, both full bodies visible', orient: 'landscape' },
-  { id: 'spooning', en: 'Spooning', fr: 'sur le côté (cuillère)', re: /spoon\w*|on (her|their) side|cuillère|sur le côté/i,
-    desc: 'both lie on their sides on the bed, he lies behind her pressed against her back, her upper leg raised, his penis entering her from behind', shot: 'side view, both full bodies visible', orient: 'landscape' },
-  { id: 'standing_carry', en: 'Standing carry', fr: 'portée debout', re: /carr(y|ies|ied) her|lifted her|portée/i,
-    desc: 'he stands holding her up by her thighs, she wraps her legs around his waist and her arms around his neck, his penis inside her', shot: 'full body side view', orient: 'portrait' },
-  { id: 'against_wall', en: 'Against the wall', fr: 'debout contre le mur', re: /against (the|a) wall|contre le mur/i,
-    desc: 'she stands with her back against the wall, one leg lifted and held at his hip, he stands pressed against her facing her, his penis inside her', shot: 'full body side view', orient: 'portrait' },
-  { id: 'ballerina', en: 'Ballerina position', fr: 'ballerine (une jambe levée)', re: /ballerina|one leg raised high|standing splits|ballerine/i,
-    desc: 'she stands on one leg, her other leg raised high and resting on his shoulder, he stands facing her holding her raised leg, his penis inside her', shot: 'full body side view', orient: 'portrait' },
-  { id: 'lap_face', en: 'Lap sitting face to face', fr: 'assise sur lui, face à face', re: /on his lap|sitting on (him|his lap) facing|assise sur lui/i,
-    desc: 'he sits on the edge of the bed, she sits on his lap facing him with her legs around him, chests pressed together, his penis inside her', shot: 'side view, medium shot', orient: 'portrait' },
-  { id: 'titjob', en: 'Titjob', fr: 'entre ses seins', re: /titjob|titfuck|between her breasts|entre ses seins/i,
-    desc: 'she kneels in front of him pressing her breasts together around his penis with her hands, looking up at him', shot: 'POV shot from above', orient: 'portrait' },
-  { id: 'handjob', en: 'Handjob', fr: 'avec la main', re: /handjob|stroking his penis|branle/i,
-    desc: 'she sits beside him, her hand wrapped around his erect penis, stroking it, looking at his face', shot: 'medium shot', orient: 'portrait' },
-  { id: 'solo', en: 'Solo masturbation', fr: 'seule, elle se caresse', re: /masturbat\w*|fingers rubbing|touching herself|se caresse|se touche/i,
-    desc: 'she lies alone on her back on the bed, thighs spread, one hand between her legs rubbing her clitoris, the other on her breast', shot: 'front view, full body', orient: 'portrait' },
   { id: 'kneeling', en: 'Kneeling', fr: 'à genoux devant lui', re: /kneel\w*|on her knees|à genoux/i,
     desc: 'she kneels on the floor in front of him, looking up at him', shot: 'medium shot from slightly above', orient: 'portrait' },
   { id: 'standing', en: 'Standing', fr: 'debout', re: /\bstanding\b|debout/i,
@@ -4408,10 +4439,10 @@ let autoOrient = '', perchanceVariant = '';
 const compactPrompts = new Set();
 function savePosOpts(patch) { localStorage.setItem('posOpts', JSON.stringify({ ...posOpts(), ...patch })); }
 function positionFor(text) {
-  const t = String(text || ''); let generic = null;
+  const t = String(text || '').replace(/[’‘]/g, "'").replace(/\b[A-Z][\w -]{2,30}: /g, ' '); let generic = null;   // apostrophes typographiques ; on ignore les étiquettes « Kneeling: » déjà collées
   for (const p of POSITIONS) if (p.re.test(t)) { if (p.id === 'kneeling' || p.id === 'standing') { generic = generic || p; continue; } return p; }
   // « à genoux » / « debout » seulement s'il n'y a pas de pénétration décrite (sinon : position inconnue, pas de géométrie fausse)
-  return generic && !/penetrat|thrust|inside her|in her (pussy|ass|anus)|from behind|fuck/i.test(t) ? generic : null;
+  return generic && !/penetrat|thrust|inside her|in her (pussy|ass|anus|mouth)|from behind|fuck|impaled|penis (in|into|between)/i.test(t) ? generic : null;
 }
 function autoShotFor(text) { if (!posOpts().autoShot) return null; const p = positionFor(text); return p ? { shot: p.shot, orient: p.orient } : null; }
 // Description géométrique de la position du message (ou de la fiche) ; les expressions du résumé qui la répètent sont retirées
@@ -4426,8 +4457,27 @@ function withPositionDetail(actionList, actionText, sh) {
   if (FACE_SHOTS.includes(localStorage.getItem('shotPreset') || '')) {
     return actionList.length ? [label + actionList[0], ...actionList.slice(1)] : actionList;
   }
+  const look = lookAtCamera(p.id, actionText);
+  // L'action décrit déjà les corps (≥ 2 indices) : on ne recolle pas la géométrie du catalogue, seulement son nom.
+  // Ta feuille de tests : mating press et « bord du lit » donnaient de la « chair en bouillie » avec les deux descriptions, et marchaient en décochant.
+  if (geometryCues(actionText) >= GEOMETRY_ENOUGH) return dedupePhrases([label + (actionList[0] || p.desc), ...actionList.slice(1), look].filter(Boolean));
   const d = toPhrases(p.desc);
-  return dedupePhrases([label + d[0], ...d.slice(1), ...actionList.filter((x) => phraseOverlap(x, p.desc) < 0.75)]);
+  return dedupePhrases([label + d[0], ...d.slice(1), ...actionList.filter((x) => phraseOverlap(x, p.desc) < 0.75), look].filter(Boolean));
+}
+// ===== REGARD CAMÉRA (PARAMÈTRES MODIFIABLES) =====
+// Ta feuille revient souvent sur « parfait, en plus elle regarde la caméra » : on le demande quand l'action ne dit rien du regard.
+// LOOK_AT_CAMERA = false pour couper. Positions de dos : elle regarde par-dessus son épaule. Gros plan sexe / seins : pas de regard.
+const LOOK_AT_CAMERA = true;
+const LOOK_BACK_IDS = ['doggy', 'ass_up', 'prone_bone', 'standing_doggy', 'reverse_cowgirl', 'spooning'];
+function lookAtCamera(id, actionText) {
+  if (!LOOK_AT_CAMERA || /camera|viewer/i.test(actionText || '') || castNow().p.length > 1) return '';   // à trois, sa bouche est souvent occupée
+  if (isCloseupShot() && closeupZone(actionText).id !== 'face') return '';
+  return LOOK_BACK_IDS.includes(id) ? 'she looks back over her shoulder at the camera' : 'she looks at the camera';
+}
+// combien d'indices de placement des corps l'action contient déjà (couchée, à genoux, debout, à califourchon…)
+const GEOMETRY_ENOUGH = 2;   // à partir de combien on ne rajoute plus la description du catalogue (3 = la rajouter plus souvent)
+function geometryCues(t) {
+  return (String(t || '').match(/\b(lies|lying|lie|kneel\w*|stand\w*|straddl\w*|astride|squat\w*|all fours|bent (over|forward)|sits?|sitting|on (her|his) (back|side|stomach)|legs (wrapped|spread|raised|lifted|locked)|knees (pulled|pressed)|behind her|on top of)\b/gi) || []).length;
 }
 // Historique des positions (par profil) : les suggestions évitent les dernières utilisées → plus de diversité
 function posHistPush(id) {
@@ -4442,6 +4492,8 @@ function positionPicks(n) {
   return pool.sort(() => Math.random() - 0.5).slice(0, n).map((p) => p.fr);
 }
 
+// Scènes à trois (2 partenaires) : prompt en blocs, comme ta feuille 5. false = phrase unique comme à deux. PARAMÈTRE MODIFIABLE.
+const STRUCTURED_MULTI = true;
 function buildCompactPerchancePrompt(botText) {
   const po = perchanceOpts(), budget = po.budget > 0 ? po.budget : 2000;
   const sh = sceneOn() ? getSceneSheet() : {};
@@ -4478,9 +4530,15 @@ function buildCompactPerchancePrompt(botText) {
   const sent = (list) => (list.length ? capFirst(list.join(', ')) + '.' : '');
   // ordre : cadrage. ELLE (sujet, traits, puis « she wears … » : la tenue reste attachée à elle, pas à l'homme). Action. Homme neutre. Lieu. Détails.
   const wears = O.length ? (/nude|naked/i.test(O.join(' ')) ? O.join(', ') : 'she wears ' + O.join(', ')) : '';
-  const out = [
-    shot ? capFirst(shot) + '.' : '', sent([core, ...K, wears].filter(Boolean)), sent(A), man ? capFirst(man) + '.' : '', sent(L), sent(D), tags ? capFirst(tags) + '.' : '',
-  ].filter(Boolean).join(' ').replace(/\s{2,}/g, ' ').replace(/\.\./g, '.').trim();
+  const c3 = castNow(), blocks = STRUCTURED_MULTI && c3.p.length >= 2;
+  const out = (blocks
+    // À trois : format en blocs de ta feuille 5 (« Act: … / setting: … / the blonde: … »), chaque personne décrite à part
+    ? [shot ? capFirst(shot) + '.' : '', A.length ? 'Act: ' + A.join(', ') + '.' : '', L.length ? 'setting: ' + L.join(', ') + '.' : '',
+       'the woman: ' + [core, ...K, wears, ...D].filter(Boolean).join(', ') + ', she has a pussy, all the attention is on her.',
+       ...c3.p.map((x, i) => x.n + ': ' + (x.futa ? 'a woman with breasts and a ' + PENIS_DESC + (castDesc && i === 0 ? ', ' + castDesc : '') : 'a generic anonymous man with a ' + PENIS_DESC) + '.'),
+       'exactly three people in the image.', tags ? capFirst(tags) + '.' : '']
+    : [shot ? capFirst(shot) + '.' : '', sent([core, ...K, wears].filter(Boolean)), sent(A), man ? capFirst(man) + '.' : '', sent(L), sent(D), tags ? capFirst(tags) + '.' : '']
+  ).filter(Boolean).join(' ').replace(/\s{2,}/g, ' ').replace(/\.\./g, '.').trim();
   console.log('[Perchance compact] ≈' + estTokens(out) + ' jetons / budget ' + budget + (auto ? ' | cadrage auto : ' + auto.shot + ' (' + auto.orient + ')' : ''));
   return out;
 }
@@ -5887,7 +5945,7 @@ function avatarBodySetup() {
   }
   sel.value = localStorage.getItem('avatarPose') || '';
   let pv = localStorage.getItem('avatarPartner') || 'homme'; if (pv === 'auto') pv = 'homme';
-  if (AV.partner) { AV.partner.show = pv === 'off' ? 'off' : 'auto'; if (pv !== 'off' && AV.partnerModel) AV.partnerModel(pv); }
+  if (AV.partner) { AV.partner.show = pv === 'off' ? 'off' : 'auto'; if (AV.setCast) AV.setCast(castMode, castDesc); if (pv !== 'off' && AV.partnerModel) AV.partnerModel(pv); }   // partenaires du profil (homme, femme à pénis, à deux…)
   avEl('avatarPartnerSel').value = pv; avEl('avatarPartnerSel').style.display = avEl('avatarManPick').style.display = AV.partner ? '' : 'none';
   const lg = localStorage.getItem('avatarLegs') || 'auto';
   avEl('avatarLegsSel').value = lg; avEl('avatarLegsSel').style.display = AV.anatomy && AV.anatomy.hasLegwear ? '' : 'none'; if (AV.legwear) AV.legwear(lg);
@@ -5899,7 +5957,8 @@ function avatarBodySetup() {
 function avatarScene() {                               // fiche de scène -> pose, partenaire, rythme (appelé à chaque mise à jour de la fiche)
   const AV = avatarLive(); if (!AV || !AV.scene) return;
   const sh = getSceneSheet(), p = sh.position && typeof positionFor === 'function' ? positionFor(sh.position) : null;
-  try { AV.scene(sh, { positionId: p ? p.id : '', manual: localStorage.getItem('avatarPose') || '' }); } catch (e) { console.warn('[Avatar] scène :', e); }
+  const ALIAS_3D = { squat: 'cowgirl', ass_up: 'doggy' };   // positions sans scène 3D propre : la plus proche
+  try { AV.scene(sh, { positionId: p ? (ALIAS_3D[p.id] || p.id) : '', manual: localStorage.getItem('avatarPose') || '' }); } catch (e) { console.warn('[Avatar] scène :', e); }
 }
 avEl('avatarPoseSel').addEventListener('change', (e) => { localStorage.setItem('avatarPose', e.target.value); avatarScene(); });
 avEl('avatarPartnerSel').addEventListener('change', (e) => {
