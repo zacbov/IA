@@ -342,6 +342,16 @@
   <div>
     <label>Description physique (pour génération d'image)</label>
     <textarea id="physicalDescription" placeholder="ex: redhead, green eyes, athletic build, 1m70..." style="min-height:50px;"></textarea>
+    <!-- Partenaire(s) avec pénis : la femme du profil (avec un vagin) reste toujours au centre de la scène -->
+    <label for="castMode" style="margin-top:8px;">Partenaire(s) avec pénis (elle reste au centre)</label>
+    <select id="castMode">
+      <option value="man">1 homme (classique)</option>
+      <option value="futa">⚧ 1 femme à pénis (futanari)</option>
+      <option value="futa2">⚧ 2 femmes à pénis</option>
+      <option value="men2">2 hommes</option>
+      <option value="manfuta">⚧ 1 homme + 1 femme à pénis</option>
+    </select>
+    <input type="text" id="castDesc" placeholder="Apparence de la / des partenaire(s) à pénis (facultatif, en anglais) : ex. a tall blonde woman with big breasts" style="margin-top:4px;">
     <button type="button" id="personaOpen" class="secondary" style="margin-top:6px;">🎭 Éditeur de persona (choisir les traits, générer la description et le prompt)</button>
     <!-- Import SillyTavern : fiche PNG (avec la fiche cachée dedans) ou JSON, V1/V2/V3. Crée un nouveau profil, rien n'est écrasé sans confirmation. -->
     <button type="button" id="stImportBtn" class="secondary" style="margin-top:6px;">📥 Importer une fiche SillyTavern (PNG / JSON)</button>
@@ -692,7 +702,7 @@
     <input type="file" id="avatarManFile" accept=".glb,model/gltf-binary,application/octet-stream" style="display:none;">
     <!-- Tenue gardée : « Auto » suit la fiche de scène puis le persona (Bas / Collants) -->
     <select id="avatarLegsSel" title="Vêtements qu'elle garde (jambes)"><option value="auto">Tenue : auto</option><option value="none">Nue</option><option value="collants">Collants</option><option value="ouverts">Collants ouverts</option><option value="bas">Bas</option><option value="resille">Bas résille</option><option value="jarretelles">Porte-jarretelles + bas</option><option value="hautes">Chaussettes hautes</option><option value="chaussettes">Chaussettes</option></select>
-    <label title="Mouvement selon l'étape de la scène (va-et-vient, chevauchée, tremblements…)">Mouv. <input type="range" id="avatarMotion" min="0" max="100" step="5" value="50"></label>
+    <label title="Mouvement selon l'étape de la scène (va-et-vient, chevauchée, tremblements…)">Mouv. <input type="range" id="avatarMotion" min="0" max="100" step="5" value="70"></label>
     <label title="Rebond de la poitrine et des fesses">Rebond <input type="range" id="avatarJiggle" min="0" max="200" step="10" value="100"></label>
   </div>
 </div>
@@ -912,6 +922,7 @@ async function verifyWorkerPassword() {
 }
 let systemPrompt = '';
 let physicalDescription = '';
+let castMode = 'man', castDesc = '';                         // partenaire(s) avec pénis du profil (voir CASTS)
 let genPerchance = true;
 let genHFSpace = false;
 let hfSpaceId = 'properfool/nsfwadult';
@@ -1074,6 +1085,8 @@ function fillFormFromProfile(name) {
   document.getElementById('profileName').value = name;
   document.getElementById('systemPrompt').value = p.systemPrompt || '';
   document.getElementById('physicalDescription').value = p.physicalDescription || '';
+  document.getElementById('castMode').value = CASTS[p.cast] ? p.cast : 'man';
+  document.getElementById('castDesc').value = p.castDesc || '';
   const igForm = p.imageGenerators || {};
   document.getElementById('genPerchance').checked = igForm.perchance !== false;
   document.getElementById('genHFSpace').checked = !!igForm.hfSpace;
@@ -1118,6 +1131,7 @@ document.getElementById('saveProfileBtn').addEventListener('click', () => {
     password: document.getElementById('password').value,
     systemPrompt: document.getElementById('systemPrompt').value.trim(),
     physicalDescription: document.getElementById('physicalDescription').value.trim(),
+    cast: document.getElementById('castMode').value, castDesc: document.getElementById('castDesc').value.trim(),
     imageGenerators: readImageGeneratorsFromForm(),
     tts: readTtsFromForm(),
     sampling: readSamplingFromForm(),
@@ -1174,6 +1188,8 @@ function activateProfile(name, isSwitch) {
   verifyWorkerPassword();
   systemPrompt = p.systemPrompt || '';
   physicalDescription = p.physicalDescription || '';
+  castMode = CASTS[p.cast] ? p.cast : 'man'; castDesc = p.castDesc || '';
+  try { const AVc = avatarLive(); if (AVc && AVc.setCast) AVc.setCast(castMode, castDesc); } catch (e) {}
   const ig = p.imageGenerators || {};
   genPerchance = ig.perchance !== false;
   genHFSpace = !!ig.hfSpace;
@@ -1215,6 +1231,7 @@ document.getElementById('startBtn').addEventListener('click', () => {
       password: pw,
       systemPrompt: document.getElementById('systemPrompt').value.trim(),
       physicalDescription: document.getElementById('physicalDescription').value.trim(),
+      cast: document.getElementById('castMode').value, castDesc: document.getElementById('castDesc').value.trim(),
       imageGenerators: readImageGeneratorsFromForm(),
       tts: readTtsFromForm(),
       sampling: readSamplingFromForm(),
@@ -1238,6 +1255,7 @@ document.getElementById('startBtn').addEventListener('click', () => {
     verifyWorkerPassword();
     systemPrompt = document.getElementById('systemPrompt').value.trim();
     physicalDescription = document.getElementById('physicalDescription').value.trim();
+    castMode = document.getElementById('castMode').value; castDesc = document.getElementById('castDesc').value.trim();
     const ig = readImageGeneratorsFromForm();
     genPerchance = ig.perchance;
     genHFSpace = ig.hfSpace;
@@ -1334,6 +1352,8 @@ function buildMessages(userText, isInit) {
   // Description physique : l'IA sait à quoi ressemble son personnage (si le prompt système ne la contient pas déjà)
   const look = (physicalDescription || '').trim();
   if (APPEARANCE_IN_SYSTEM && look && !sys.includes(look.slice(0, 60))) sys += (sys ? '\n\n' : '') + '[Apparence physique de ton personnage — reste cohérente avec elle quand tu décris ton corps et tes vêtements] ' + look;
+  const castSys = castChatNote();
+  if (castSys) sys += (sys ? '\n\n' : '') + castSys;
   if (sheet) sys += (sys ? '\n\n' : '') + '[Scene continuity — keep consistent unless the story changes it] ' + sheet;
   const lore = loreForCurrent(recent, isInit ? '' : userText);   // lorebook d'une fiche SillyTavern importée
   if (lore) sys += (sys ? '\n\n' : '') + '[Contexte du monde — à utiliser seulement si c\'est pertinent]\n' + lore;
@@ -2552,7 +2572,7 @@ function guessStage(t) {
 // Positions que les suggestions peuvent proposer quand la scène devient érotique (tirées au hasard à chaque analyse pour varier)
 const SUGGEST_POSITIONS = ['missionnaire', 'levrette', 'elle sur lui (cowgirl)', 'cowgirl inversée', 'à quatre pattes', 'sur le côté (cuillère)', 'debout contre le mur', 'assise sur lui, face à face',
   'jambes sur ses épaules', 'sur le bord du lit', 'en 69', 'à genoux devant lui', 'penchée sur le canapé', 'levrette debout', 'jambes relevées contre sa poitrine', 'accroupie sur lui', 'sur le bureau', 'ballerine (une jambe levée)'];
-const SUGGEST_ICON = { position: '🔄 ', tenue: '👗 ' };
+const SUGGEST_ICON = { position: '🔄 ', intense: '🔥 ', tenue: '👗 ' };
 function normalizeSuggestions(list) {
   return (Array.isArray(list) ? list : []).map((x) => typeof x === 'string' ? { t: x, k: '' } : (x && typeof x === 'object' ? { t: String(x.t || x.text || x.suggestion || ''), k: String(x.k || x.kind || '') } : null))
     .filter((x) => x && x.t.trim()).map((x) => ({ t: x.t.trim(), k: x.k.trim().toLowerCase() })).slice(0, 3);
@@ -2566,7 +2586,8 @@ const SCENE_ANALYSIS_SYSTEM = 'Tu analyses une scène de roleplay adulte entre p
   'stage : un seul mot parmi calm, flirt, erotic, climax, aftermath. ' +
   '"suggestions" : exactement 3 répliques que l\'UTILISATEUR pourrait écrire ensuite (première personne, langue et registre de la conversation, 1 à 2 phrases courtes, cohérentes avec la tenue et la position actuelles). "k" = le type : ' +
   'si stage = calm ou flirt : (1) "action" fait avancer l\'action, (2) "tendre" plus douce, (3) "virage" change de direction. ' +
-  'Si stage = erotic ou climax : (1) "position" propose de CHANGER de position en nommant clairement UNE position différente de la position actuelle, choisie dans la liste fournie ; (2) "tenue" agit sur les vêtements (écarter, baisser, soulever, déboutonner) OU "action" intensifie ; (3) "tendre" ou "virage" (ralentir, embrasser, changer de rythme). ' +
+  'Les suggestions sont des répliques AFFIRMATIVES de l\'utilisateur (il fait ou annonce l\'action), jamais des questions : sinon le personnage attend et l\'image ne montre rien. ' +
+  'Si stage = erotic ou climax : (1) "position" propose de CHANGER de position en nommant clairement UNE position différente de la position actuelle, choisie dans la liste fournie ; (2) "intense" GARDE EXACTEMENT la position actuelle (la nommer) mais intensifie l\'action : plus fort, plus profond, plus vite, plus cru, un geste en plus ; (3) "tenue" agit sur les vêtements (écarter, baisser, soulever, déboutonner) ou "tendre" / "virage" (ralentir, embrasser, changer de rythme). ' +
   'Si stage = aftermath : "tendre", "virage" (calme, parler) et "action" qui relance.';
 
 // Après chaque réponse : UN appel au modèle du chat qui rédige les 3 suggestions de réplique ET
@@ -2623,8 +2644,14 @@ async function analyzeReply(afterEl) {
         if (ma) { try { list = normalizeSuggestions(JSON.parse(ma[0])); } catch (e) {} }
       }
       // scène érotique : au moins une suggestion propose une autre position (le modèle l'oublie parfois)
-      if (list.length && erotic && !list.some(x => x.k === 'position')) {
-        list[Math.min(list.length, 3) - 1] = { t: 'On change de position… ' + picks[0] + ' ?', k: 'position' };
+      // scène érotique : toujours UNE nouvelle position et UNE intensification de la position actuelle (le modèle l'oublie parfois)
+      if (list.length && erotic && picks.length && !list.some(x => x.k === 'position')) {
+        const i = list.findIndex((x) => x.k !== 'intense'); list[i < 0 ? 0 : i] = { t: 'Viens, on passe en ' + picks[0] + ', maintenant.', k: 'position' };
+      }
+      if (list.length && erotic && !list.some(x => x.k === 'intense')) {
+        const cur = positionFor((obj && obj.scene && obj.scene.position) || prev.position || '');
+        const i = list.findIndex((x) => x.k !== 'position'); const t = 'Reste comme ça' + (cur ? ' (' + cur.fr + ')' : '') + '… plus fort, plus profond, ne t\'arrête pas.';
+        if (i >= 0) list[i] = { t, k: 'intense' }; else list.push({ t, k: 'intense' });
       }
       if (!list.length || !afterEl.isConnected) return;
       clearSuggestions();
@@ -2637,6 +2664,17 @@ async function analyzeReply(afterEl) {
         b.onclick = () => { input.value = t; input.dispatchEvent(new Event('input')); handleSend(); };
         row.appendChild(b);
       });
+      // liste de toutes les positions du catalogue, au choix
+      const pb = document.createElement('button');
+      pb.type = 'button'; pb.className = 'suggest-chip'; pb.textContent = '📋 Choisir une position…';
+      pb.onclick = () => {
+        const sel = document.createElement('select'); sel.className = 'suggest-chip';
+        sel.appendChild(new Option('Choisis une position…', ''));
+        POSITIONS.filter((x) => x.desc).forEach((x) => sel.appendChild(new Option(x.fr, x.fr)));
+        sel.onchange = () => { if (!sel.value) return; input.value = 'On passe en ' + sel.value + ', maintenant.'; input.dispatchEvent(new Event('input')); handleSend(); };
+        pb.replaceWith(sel); sel.focus();
+      };
+      row.appendChild(pb);
       afterEl.after(row);
       messagesEl.scrollTop = messagesEl.scrollHeight;
     }
@@ -3528,10 +3566,72 @@ const SHOT_PHRASES = {
 const SHOT_BEHIND_MAN = 'viewed from behind the man, his back to the camera, both of them visible in action';
 const FACE_SHOTS = ['closeup', 'portrait'];           // cadrages centrés sur le visage
 function sceneHasMan(t) { return /\b(he|him|his|man|men)\b/i.test(String(t || '')); }
+// ===== CADRAGE ADAPTÉ À LA POSITION (PARAMÈTRES MODIFIABLES) =====
+// « Vue subjective » et « Gros plan » génériques ne vont pas avec toutes les positions (69, cunni, cuillère, debout…) :
+// pour chaque position du catalogue, le point de vue de l'homme (pov) et le gros plan (close) qui marchent.
+const POS_CAMERA = {
+  blowjob_kneel:  { pov: 'POV shot from the man\'s eyes looking down at her face, his penis in her mouth', close: 'extreme close-up of her face and his penis in her mouth, framed from forehead to chin, nothing below her neck' },
+  facial:         { pov: 'POV shot from the man\'s eyes looking down at her upturned face covered in semen', close: 'extreme close-up of her face covered in semen, framed from forehead to chin, nothing below her neck' },
+  sixtynine:      { pov: 'POV shot from below, lying on our back under her, her pussy right above the camera, her mouth on the penis', close: 'extreme close-up of her pussy just above a man\'s face, his tongue on her pussy, her mouth on his penis in the background' },
+  facesit:        { pov: 'POV shot from below, she sits on the viewer\'s face, her pussy right above the camera, looking down at the camera', close: 'extreme close-up from below of her pussy pressed on a man\'s mouth, his face partly visible under her' },
+  cunnilingus:    { pov: 'POV shot from between her spread thighs, her pussy right in front of the camera, she looks down at the camera', close: 'extreme close-up of a man\'s face between her spread thighs, his tongue licking her pussy, no penis' },
+  reverse_cowgirl:{ pov: 'POV shot lying on our back, she rides facing away, her ass toward the camera', close: 'extreme close-up from behind of her pussy riding his penis, her ass filling the frame' },
+  cowgirl:        { pov: 'POV shot lying on our back, she rides on top facing the camera, looking down at the camera', close: 'extreme close-up on the penetration, her pussy riding his penis, seen from below' },
+  prone_bone:     { pov: 'POV shot kneeling over her, looking down at her lying flat on her stomach, his penis entering her from behind', close: 'extreme close-up on the penetration from behind, her ass filling the frame' },
+  standing_doggy: { pov: 'POV shot standing behind her, looking down at her arched back and ass, she stands bent forward, his penis entering her', close: 'extreme close-up on the penetration from behind, her ass filling the frame' },
+  doggy:          { pov: 'POV shot kneeling behind her, looking down at her arched back and ass, his penis entering her from behind', close: 'extreme close-up on the penetration from behind, her ass and pussy filling the frame' },
+  mating_press:   { pov: 'POV shot from above her, she lies on her back with her knees pressed to her chest, his penis deep inside her', close: 'extreme close-up on the penetration, her pussy and his penis filling the frame' },
+  legs_shoulders: { pov: 'POV shot kneeling in front of her, her legs resting on our shoulders, she lies on her back looking at the camera', close: 'extreme close-up on the penetration, her raised thighs framing it' },
+  edge_bed:       { pov: 'POV shot standing at the edge of the bed, looking down at her lying on her back with legs spread, his penis inside her', close: 'extreme close-up on the penetration, her pussy and his penis filling the frame' },
+  missionary:     { pov: 'POV shot from above, looking down at her lying on her back under us, his penis inside her', close: 'extreme close-up on the penetration, her pussy and his penis filling the frame' },
+  spooning:       { pov: 'POV shot over her shoulder, lying on our side behind her, his penis entering her from behind', close: 'extreme close-up on the penetration, both lying on their side, her raised leg framing it' },
+  standing_carry: { pov: 'POV shot standing, holding her up against us, her face close to the camera, her legs around our waist', close: 'extreme close-up on the penetration, her thighs wrapped around him' },
+  against_wall:   { pov: 'POV shot standing in front of her, she leans with her back against the wall, one leg lifted, looking at the camera', close: 'extreme close-up on the penetration, her lifted leg framing it' },
+  ballerina:      { pov: 'POV shot standing in front of her, she stands on one leg with the other leg raised high, looking at the camera', close: 'extreme close-up on the penetration, her raised leg framing it' },
+  lap_face:       { pov: 'POV shot sitting, she sits on our lap facing the camera, her face close', close: 'extreme close-up on the penetration, her pussy on his penis, seen from below' },
+  titjob:         { pov: 'POV shot looking down at her breasts squeezed around his penis', close: 'extreme close-up of his penis between her breasts, her breasts filling the frame' },
+  handjob:        { pov: 'POV shot looking down at her hand gripping his penis, she looks up at the camera', close: 'extreme close-up of her hand gripping his penis, her face in the background' },
+  solo:           { pov: 'POV shot in front of her, she looks at the camera while touching herself', close: 'extreme close-up of her fingers on her pussy' },
+  kneeling:       { pov: 'POV shot looking down at her kneeling, she looks up at the camera', close: 'extreme close-up of her face looking up' },
+  squat:          { pov: 'POV shot lying on our back, she squats over us facing the camera, knees spread wide, looking down at the camera', close: 'extreme close-up on the penetration from below, her spread thighs framing it' },
+  ass_up:         { pov: 'POV shot kneeling behind her, looking down at her raised ass, her face pressed on the mattress turned toward the camera', close: 'extreme close-up on the penetration from behind, her raised ass filling the frame' },
+  fingering:      { pov: 'POV shot looking down between her spread thighs, our fingers inside her pussy, she looks at the camera', close: 'extreme close-up of his fingers inside her pussy' },
+};
 function shotPhrase(actionText) {
   const k = localStorage.getItem('shotPreset') || '';
-  if (k === 'behind' && sceneHasMan(actionText)) return SHOT_BEHIND_MAN;
+  if (k === 'behind' && sceneHasPartner(actionText)) return SHOT_BEHIND_MAN;
+  if (k === 'pov' || k === 'closeup') {
+    const sh = sceneOn() ? getSceneSheet() : {}, pos = positionFor(String(actionText || '') + ', ' + (sh.position || ''));
+    const cam = pos && POS_CAMERA[pos.id]; if (cam && cam[k === 'pov' ? 'pov' : 'close']) return castify(cam[k === 'pov' ? 'pov' : 'close']);
+  }
+  if (k === 'closeup') return closeupZone(actionText).shot;
   return SHOT_PHRASES[k] || '';
+}
+// ===== GROS PLAN QUI SUIT L'ACTION (PARAMÈTRES MODIFIABLES) =====
+// Le gros plan se cale sur la partie du corps où se passe l'action, et le persona est TRIÉ : on ne garde que ce qui se voit
+// dans le cadre (ex. fellation = visage, cheveux, maquillage ; plus de hanches, de pubis ni de bottes qui font reculer la caméra).
+// re = mots de l'action qui choisissent la zone (testées dans l'ordre) ; must = traits toujours gardés ; keep = gardés sauf s'ils
+// contiennent un mot de drop ; shot = cadrage envoyé. L'origine et l'âge (début de la description) sont toujours gardés.
+const CLOSEUP_ZONES = [
+  { id: 'face', re: /blow ?job|suck|deep ?throat|in her mouth|her lips (around|on)|lick\w* (his|the) (penis|cock|shaft|balls|glans)|\bfacial\b|cum on (her )?face|kiss|ahegao|fellation|\bsuce/i,
+    shot: 'extreme close-up of her face and the action, framed from forehead to chin, nothing below her neck',
+    must: /\bface\b|\beyes?\b|makeup|\blips\b|freckle|cheek/i, keep: /hair|skin|complexion|lash|brow|nose|jaw|pierc|choker|earring|glasses|teeth/i,
+    drop: /pussy|labia|clit|pubic|anus|breast|tits|areola|nipple|hips|\bass\b|butt|thigh|\blegs?\b|waist|belly|stocking|socks|boots|heels?|skirt|dress|corset|panties|thong|shorts|garter|\bbra\b|lingerie|(crop|tank|knit) top|shirt|jeans/i },
+  { id: 'crotch', re: /penetrat|inside her|pussy|vagina|\banus\b|\banal\b|\bass\b|clit|labia|fingering|fingers (in|inside)|cunnilingus|gap(ing|e)|creampie|pénètr|chatte/i,
+    shot: 'extreme close-up shot on the penetration, her crotch filling the frame',
+    must: /pussy|labia|clit|pubic|vulva|anus/i, keep: /\bass\b|butt|hips|thigh|skin|stocking|garter/i,
+    drop: /\bface\b|\beyes?\b|lips|makeup|breast|tits|areola|nipple|\bhair\b|lash|brow|cheek|nose|choker|earring|boots|heels?|(crop|tank|knit) top|shirt/i },
+  { id: 'breasts', re: /titjob|titfuck|between her breasts|breasts?|\btits\b|nipples?|areolas?|\bseins\b/i,
+    shot: 'extreme close-up shot on her breasts filling the frame',
+    must: /breast|\btits\b|areola|nipple|cleavage/i, keep: /skin|chest|pierc|corset|\bbra\b|lingerie|choker/i,
+    drop: /pussy|labia|clit|pubic|anus|hips|\bass\b|butt|thigh|\blegs?\b|\bface\b|\beyes?\b|lips|makeup|\bhair\b|stocking|socks|boots|heels?|skirt|panties/i },
+];
+function closeupZone(actionText) { const t = String(actionText || ''); return CLOSEUP_ZONES.find((z) => z.re.test(t)) || CLOSEUP_ZONES[0]; }
+function isCloseupShot() { return (localStorage.getItem('shotPreset') || '') === 'closeup'; }
+// trie une liste d'expressions pour la zone (null = pas de gros plan : liste inchangée)
+function zoneFilter(list, zone, keepFirst) {
+  if (!zone) return list;
+  return list.filter((x, i) => (keepFirst && i === 0) || zone.must.test(x) || (!zone.drop.test(x) && (zone.keep.test(x) || keepFirst === 'action')));
 }
 // Retire du résumé de scène les cadrages que le modèle y a glissés (« Low angle shot »…) pour
 // qu'ils ne contredisent pas le préréglage choisi.
@@ -3822,6 +3922,12 @@ Example patterns (optional inspiration):
 - Solo masturbation: her fingers rubbing her clitoris, pussy visible
 - Solo spread: she holds her asscheeks open, pussy and anus visible
 - Cum on face: he ejaculating semen onto her face, she looking up, close-up on face
+- Cock worship: she holds his wet glossy penis pressed against her cheek, saliva on the shaft
+- Face down ass up: her face pressed to the floor, hips arched high in the air, wrists bound behind her back
+- Doggy, arms held: she kneels, he kneels behind her holding both her arms behind her back, eyes rolled up
+- Squat: she squats on tiptoe over him, hands on his knees, his penis inside her pussy from below
+- 69: he lies on his back, she lies on top of him reversed, her mouth on his penis, his tongue on her pussy
+- Face-sitting: he lies on his back, she sits on his face, her pussy pressed on his mouth
 
 Style rules:
 - Name the contact: penis in her pussy, fingers rubbing her clitoris, fist in her anus, ejaculating onto her face — not vague "touching herself" or only "thrusting into her".
@@ -3830,12 +3936,18 @@ Style rules:
 - The man stays generic: never describe his clothes, hair, face or body beyond "a man". Clothing words always belong to the woman.
 - More than two people: first say where each person is, naming each by ONE visible trait (the redhead, the blonde, the man), then the acts, one person at a time.
 - Futanari or trans woman: write "a woman with breasts and an erect penis" and say exactly whose penis goes where.
+- If the messages propose, ask for or announce a position or an act (even as a question), show it ALREADY HAPPENING, penetration or contact visible.
+- Every penis is a huge erect penis with a big swollen glans, never soft or small.
 - No dialogue, names, quotes, dashes.`;
 
 // Exemples de positions dans le résumé de scène : désactivables (le modèle les recopie parfois au lieu de suivre le message)
 function sceneSystemPrompt() {
-  if (posOpts().examples) return SCENE_SYSTEM_PROMPT;
-  return SCENE_SYSTEM_PROMPT.replace(/How to use position examples[\s\S]*?(?=Style rules:)/, 'Describe the position exactly as the messages show it, in plain physical words: who lies, kneels or stands where, which way each body faces, where hands and legs are.\n\n');
+  const c = castNow();
+  const cast = castMode === 'man' ? '' : '\n\nCAST (overrides "a man"): the woman of the character messages has a pussy and stays the center. Her partner(s) with a penis: ' +
+    c.p.map((x) => x.n + (x.futa ? ' (a woman with breasts and an erect penis)' : ' (a man)')).join(' and ') + (castDesc ? ' — look: ' + castDesc : '') +
+    '. Name them exactly like that, never "a man" for a futanari. ' + (c.p.length > 1 ? 'Both partners are in the action: say what each one does to her.' : '');
+  if (posOpts().examples) return SCENE_SYSTEM_PROMPT + cast;
+  return SCENE_SYSTEM_PROMPT.replace(/How to use position examples[\s\S]*?(?=Style rules:)/, 'Describe the position exactly as the messages show it, in plain physical words: who lies, kneels or stands where, which way each body faces, where hands and legs are.\n\n') + cast;
 }
 function cleanSceneText(raw) {
   let s = String(raw || '');
@@ -3973,8 +4085,13 @@ function extractAction(botText) {
   const cached = sceneCache.get(botText);
   if (cached) return cached;
   const raw = extractActionRaw(botText);
-  return translatePrompts ? (translateCache.get(raw) || raw) : raw;
+  const out = translatePrompts ? (translateCache.get(raw) || raw) : raw;
+  // Texte du chat resté en français (résumé de scène raté) : ta feuille montre que l'image ne fait alors rien (« Je m'arrête un instant… »).
+  // On le remplace par la position de la fiche de scène, en anglais.
+  if (mostlyFrench(out)) { const sh = sceneOn() ? getSceneSheet() : {}, p = (sh.position ? positionFor(sh.position) : null) || positionFor(out); return p && p.desc ? p.desc : (sh.position || ''); }   // le catalogue reconnaît aussi « quatre pattes », « missionnaire »…
+  return out;
 }
+function mostlyFrench(t) { return (String(t || '').match(/\b(je|tu|mon|ma|mes|ton|ta|tes|moi|toi|une|dans|avec|sur|les|des|et|mais|contre)\b/gi) || []).length >= 4; }
 
 // Prompt partagé par les trois générateurs : description physique du personnage (profil)
 // + action/position extraite du dernier message + les tags de style fixes.
@@ -4005,6 +4122,7 @@ const CASUAL_PHOTO_SUFFIX = ". (((actual, actual photo))) 2020s Western-style po
 // Tes prompts réussis commencent tous par la phrase « casual photo » répétée : placée AU DÉBUT, elle est lue en premier par le
 // modèle et c'est elle qui évite le rendu dessin. Ajoute tes propres variantes : { label: 'nom affiché', text: 'texte envoyé' }.
 const PERCHANCE_PREFIXES = {
+  top: { label: '⭐ Top (casual ×4, ton meilleur)', text: 'A casual real-life photograph. A casual photo of A casual real-life photograph. A casual photo of A casual real-life photograph. A casual photo of A casual real-life photograph. A casual photo of' },
   casual2: { label: 'Casual photo ×2 (recommandé)', text: 'A casual real-life photograph. A casual photo of A casual real-life photograph. A casual photo of' },
   casual1: { label: 'Casual photo ×1', text: 'A casual real-life photograph. A casual photo of' },
   casual3: { label: 'Casual photo ×3 (anti-dessin renforcé)', text: 'A casual real-life photograph. A casual photo of A casual real-life photograph. A casual photo of A casual real-life photograph. A casual photo of' },
@@ -4013,10 +4131,16 @@ const PERCHANCE_PREFIXES = {
   custom: { label: 'Personnalisé…', text: null },
 };
 const PERCHANCE_SUFFIXES = {
+  // commence par une virgule : collé directement à la fin de la scène (« …, Photorealistic. »)
+  top: { label: '⭐ Top (Photorealistic + Canon EOS R1)', text: ", Photorealistic. (((actual, actual photo))) 2020s Western-style porn film screencap. Kodak 400 film, natural colors, raw unedited aesthetic, shallow depth of field, skin pores visible, no retouching, muted color grading, 8K resolution, documentary realism, HDR, professional lighting, taken with Canon EOS R1, DSLR, 50mm lens. It's a casual photo. Overall it's an actual real-life photograph. It's a casual photo. Overall it's an actual real-life photograph." },
   film: { label: 'Film amateur + casual (recommandé)', text: "Actual photo, 2020s amateur porn film screencap, Kodak 400 film, natural colors, raw unedited, visible skin pores, shallow depth of field. It's a casual photo. Overall it's an actual real-life photograph." },
   casual: { label: 'Casual seul (court)', text: "It's a casual photo. Overall it's an actual real-life photograph." },
   long: { label: 'Long « Canon EOS R1 » (tes anciens prompts)', text: "(((actual, actual photo))) 2020s Western-style porn film screencap. Kodak 400 film, natural colors, raw unedited aesthetic, shallow depth of field, skin pores visible, no retouching, muted color grading, 8K resolution, documentary realism, HDR, professional lighting, taken with Canon EOS R1, DSLR, 50mm lens. It's a casual photo. Overall it's an actual real-life photograph." },
   raw: { label: 'Peau brute (réalisme, flash)', text: "Authentic features, raw skin texture, sharp focus, photorealistic. It's a casual photo. Overall it's an actual real-life photograph." },
+  // ta feuille 5 (« contorsion incroyable ») : rendu cinéma
+  cinema: { label: 'Cinéma (75mm, Technicolor)', text: 'cinematic shot, dynamic lighting, 75mm, Technicolor, Panavision, cinemascope, sharp focus, fine details, 8k, HDR, realism, film still, cinematic color grading, depth of field.' },
+  // ta feuille « Images » (style Caravage)
+  caravage: { label: 'Clair-obscur (Caravage)', text: 'dark tenebrism oil painting in the style of Georges de La Tour, dramatic chiaroscuro lighting, limited palette of pitch black, deep vermilion red and aged bone ochre, heavy canvas grain, visible brushstrokes, cracked antique varnish, minimalist dark background.' },
   none: { label: 'Aucun', text: '' },
   custom: { label: 'Personnalisé…', text: null },
 };
@@ -4186,6 +4310,54 @@ function compactSuffix(sfx) {
 // Le style (préfixe / suffixe) vient UNIQUEMENT des deux listes des réglages : rien n'est ajouté en dur ici.
 // Phrase ajoutée quand un homme est dans la scène : il reste neutre, toute l'attention va à elle (vide = rien ajouté). PARAMÈTRE MODIFIABLE.
 const MAN_NOTE = 'the man is generic and anonymous, all the attention is on her';
+// ===== PARTENAIRES AVEC PÉNIS (PARAMÈTRES MODIFIABLES) =====
+// La femme du profil (avec un vagin) est toujours au centre ; les partenaires ont un pénis (homme ou femme futanari).
+// PENIS_DESC : sans précision, le générateur dessine un petit pénis au repos ; on impose une érection et un gros gland.
+const PENIS_DESC = 'huge erect penis with a big swollen glans';
+const CASTS = {
+  man:     { label: '1 homme', p: [{ n: 'the man', futa: false }] },
+  futa:    { label: '1 femme à pénis', p: [{ n: 'the futanari', futa: true }] },
+  futa2:   { label: '2 femmes à pénis', p: [{ n: 'the first futanari', futa: true }, { n: 'the second futanari', futa: true }] },
+  men2:    { label: '2 hommes', p: [{ n: 'the first man', futa: false }, { n: 'the second man', futa: false }] },
+  manfuta: { label: '1 homme + 1 femme à pénis', p: [{ n: 'the man', futa: false }, { n: 'the futanari', futa: true }] },
+};
+function castNow() { return CASTS[castMode] || CASTS.man; }
+// note pour l'image : qui est là, à quoi ressemblent les partenaires
+function castImageNote() {
+  const c = castNow(), d = castDesc ? ' (' + castDesc + ')' : '';
+  let dUsed = false;
+  const one = (x) => x.futa ? x.n + ' is a woman with breasts and a ' + PENIS_DESC + (dUsed ? '' : (dUsed = true, d)) : x.n + ' is generic and anonymous with a ' + PENIS_DESC;
+  // nombre de personnes écrit en clair : ta feuille signale « parfois une femme en plus » (missionnaire, cuillère)
+  const count = c.p.length === 1 ? 'only two people in the image' : 'exactly three people in the image';
+  if (c.p.length === 1 && !c.p[0].futa) return 'the man is generic and anonymous with a ' + PENIS_DESC + ', all the attention is on her, ' + count;
+  return [one(c.p[0]), c.p[1] ? one(c.p[1]) : '', 'the main woman has a pussy, all the attention is on her', count].filter(Boolean).join(', ');
+}
+// note pour le chat (système)
+function castChatNote() {
+  const c = castNow();
+  if (castMode === 'man') return '';
+  const who = c.p.map((x) => x.futa ? 'une femme à pénis (futanari : seins, et un gros pénis toujours en érection avec un gros gland)' : 'un homme (gros pénis en érection, gros gland)').join(' et ');
+  return '[Partenaires de la scène] Tu restes la femme centrale, avec un vagin. Ton ou tes partenaires : ' + who + (castDesc ? ' — apparence : ' + castDesc : '') +
+    '. Décris clairement qui fait quoi à qui. Le ou les pénis sont toujours en érection.';
+}
+// remplace « he / his / him / the man » par le nom du 1er partenaire (futanari), et grossit le premier pénis cité
+function castify(t) {
+  let x = String(t || ''); const c = castNow(), p0 = c.p[0].n;
+  if (c.p[0].futa || castMode === 'men2' || castMode === 'futa2') {   // « he / his » -> le 1er partenaire nommé (inutile avec 1 homme + 1 futa : « he » est l'homme)
+    x = x.replace(/\b(a|the) man's\b/gi, p0 + "'s").replace(/\b(a|the) man\b/gi, p0).replace(/\bhis\b/gi, p0 + "'s").replace(/\bhim\b/gi, p0).replace(/\bhe\b/gi, p0);
+  }
+  return x.replace(/\b(his|the man's|the futanari's|the first futanari's|the first man's|the second (?:man|futanari)'s) (penis|cock|dick|shaft)\b/i, '$1 ' + PENIS_DESC);
+}
+// rôle du 2e partenaire selon la position (sa bouche si elle est libre, sinon sa main)
+const SECOND_ROLE = { blowjob_kneel: 'hand', facial: 'hand', titjob: 'hand', handjob: 'hand', sixtynine: 'pussy', facesit: 'pussy', cunnilingus: 'mouth' };
+function secondPartnerPhrase(posId) {
+  const c = castNow(); if (c.p.length < 2) return '';
+  const p1 = c.p[1].n, role = SECOND_ROLE[posId] || 'mouth';
+  if (role === 'hand') return p1 + ' stands beside her, she strokes ' + p1 + "'s " + PENIS_DESC + ' with her hand';
+  if (role === 'pussy') return p1 + ' kneels behind her, ' + p1 + "'s " + PENIS_DESC + ' deep inside her pussy';
+  return p1 + ' kneels at her face, ' + p1 + "'s " + PENIS_DESC + ' in her mouth';
+}
+function sceneHasPartner(t) { return castMode !== 'man' || sceneHasMan(t); }
 const PIERCINGS_FACE_ONLY = true;   // piercings du visage seulement en gros plan / portrait (en plan large ils deviennent du métal au hasard)
 const COMPACT_PERSONA_SHARE = 0.25;  // part réservée aux traits du personnage (cheveux, yeux, peau, silhouette, poitrine)
 const COMPACT_ACTION_SHARE = 0.55;   // part maximale du budget pour la position / l'action (0.4 = plus de persona, 0.7 = plus de scène)
@@ -4198,51 +4370,61 @@ const estTokens = (t) => Math.ceil(String(t || '').length / CHARS_PER_TOKEN);
 //   desc = description géométrique ajoutée au prompt (anglais) ; shot = cadrage ; orient = 'landscape' ou 'portrait'.
 // PARAMÈTRES MODIFIABLES : ajoute, retire ou réécris des entrées. L'ordre compte : la première qui correspond gagne
 // (les plus précises avant les plus générales, ex. « cowgirl inversée » avant « cowgirl »).
+// Ordre = priorité : d'abord les ACTES précis (oral, facesitting, entre les seins, main, solo), puis les positions précises,
+// puis les générales (missionnaire, à genoux, debout). Reconnaissance testée sur les 71 actions de ta feuille « Biblio_Prompt ».
+const W = "(?:a |the )?(?:man'?s |woman'?s )?";   // « his », « a man's », « the man's »
+const FACE_OF = "(?:his|her|(?:a|the) (?:man|futanari|woman)'?s)";
 const POSITIONS = [
-  { id: 'blowjob_kneel', en: 'Blowjob', fr: 'à genoux, fellation', re: /blowjob|sucking (his )?(penis|cock)|deepthroat|penis (deep )?in her mouth|fellation|\bsuce/i,
-    desc: 'she kneels on the floor in front of the standing man, her face at the height of his hips, her lips around his penis, looking up at him', shot: 'POV shot from above, close-up on her face', orient: 'portrait' },
-  { id: 'facial', en: 'Facial', fr: 'éjaculation sur le visage', re: /cum on (her )?face|ejaculat\w* (onto|on) her face|\bfacial\b/i,
+  { id: 'facial', en: 'Facial', fr: 'éjaculation sur le visage', re: new RegExp("cum on (her )?face|ejaculat\\w*( semen)? (onto|on|over|across) (her|the woman'?s|a woman'?s) face|semen (on|over|all over|across) her (face|cheeks)|\\bfacial\\b(?! expression)|éjacul\\w* sur (son|le) visage", 'i'),
     desc: 'close-up of her face tilted up, eyes looking at the camera, semen on her cheeks and lips', shot: 'close-up on her face', orient: 'portrait' },
-  { id: 'sixtynine', en: '69 position', fr: 'en 69', re: /\b69\b|sixty-?nine|soixante-neuf/i,
+  { id: 'sixtynine', en: '69 position', fr: 'en 69', re: /\b69\b|sixty-?nine|soixante-neuf|tête-bêche/i,
     desc: "he lies on his back, she lies on top of him in the opposite direction, her face at his hips and her hips over his face, both mouths on each other's genitals", shot: 'side view, both full bodies visible', orient: 'landscape' },
-  { id: 'facesit', en: 'Face-sitting', fr: 'assise sur son visage', re: /face-?sitting|sits? on his face|assise sur son visage/i,
+  { id: 'facesit', en: 'Face-sitting', fr: 'assise sur son visage', re: new RegExp("face-?sit\\w*|(sits?|sitting|seated|straddl\\w*|astride|squat\\w*|kneel\\w*|lower\\w*)( [\\w']+){0,2} (on |over |onto )?" + FACE_OF + " face|(pussy|crotch|vulva) (pressed |lowered |grinding )?(on|onto|against|over) " + FACE_OF + " (face|mouth)|assise sur son visage", 'i'),
     desc: 'he lies on his back, she kneels astride his head facing his feet, her pussy lowered onto his mouth, her hands on his chest', shot: 'low angle shot from his chest', orient: 'portrait' },
-  { id: 'cunnilingus', en: 'Cunnilingus', fr: 'cunnilingus', re: /cunnilingus|mouth on her pussy|licking her pussy|lèche sa chatte/i,
+  { id: 'cunnilingus', en: 'Cunnilingus', fr: 'cunnilingus', re: /cunnilingus|eat\w* her (out|pussy)|(mouth|tongue|face|lips)( [\w']+){0,3} (on|against|into|in|between|at|buried in|pressed against|positioned at)( [\w']+){0,2} (her |the woman'?s )?(pussy|vulva|clit\w*|labia)|lick\w*( [\w']+){0,2} (her|the woman'?s|a woman'?s) (wet )?(pussy|clit\w*|vulva|labia)|lèche (sa chatte|son clito)/i,
     desc: 'she lies on her back with her thighs spread wide, his head between her thighs, his mouth on her pussy, her hands in his hair', shot: 'POV shot from between her thighs', orient: 'landscape' },
-  { id: 'reverse_cowgirl', en: 'Reverse cowgirl', fr: 'cowgirl inversée', re: /reverse cowgirl|facing away from him|cowgirl invers/i,
-    desc: 'he lies on his back, she sits astride his hips facing away from him toward his feet, her back and ass toward his face, his penis inside her from below', shot: 'shot from behind, low angle', orient: 'portrait' },
-  { id: 'cowgirl', en: 'Cowgirl', fr: 'elle sur lui (cowgirl)', re: /cowgirl|straddl\w*|riding him|on top of him|elle sur lui|chevauche/i,
-    desc: 'he lies on his back, she sits upright astride his hips facing him, knees on the bed on each side of him, his penis inside her from below, her hands on his chest', shot: 'POV shot from below, low angle', orient: 'portrait' },
-  { id: 'prone_bone', en: 'Prone bone', fr: 'à plat ventre (prone bone)', re: /prone bone|flat on her (stomach|belly)|lying face down|à plat ventre/i,
+  { id: 'blowjob_kneel', en: 'Blowjob', fr: 'à genoux, fellation', re: /blow ?job|suck(s|ing)?( on)?( [\w']+){0,3} (penis|cock|shaft|glans|tip)|deep ?throat|(penis|cock|shaft) (deep )?in(to|side)? her (mouth|throat)|(mouth|lips)( [\w']+){0,2} (on|around|enclosing|wrapped around|pressed against)( [\w']+){0,3} (penis|cock|shaft|glans)|kiss\w* (the|his) (tip|glans|penis|cock)|fellation|\bsuce/i,
+    desc: 'she kneels on the floor in front of the standing man, her face at the height of his hips, her lips around his penis, looking up at him', shot: 'POV shot from above, close-up on her face', orient: 'portrait' },
+  { id: 'titjob', en: 'Titjob', fr: 'entre ses seins', re: /tit ?job|tit ?fuck|paizuri|between (her|the woman'?s|a woman'?s) ([\w-]+ ){0,2}(breasts|tits)|(breasts|tits) (squeezed|pressed|wrapped)( tightly)?( together)? around|entre ses seins/i,
+    desc: 'she kneels in front of him pressing her breasts together around his penis with her hands, looking up at him', shot: 'POV shot from above', orient: 'portrait' },
+  { id: 'handjob', en: 'Handjob', fr: 'avec la main (elle le branle)', re: /hand ?job|(hand|hands|fingers)( [\w']+){0,2} (gripping|wrapped around|around|stroking|pumping)( [\w']+){0,2} (his|the man'?s|a man'?s|the futanari'?s) (erect |huge |thick )?(penis|cock|shaft)|strok\w* (his|the) (erect )?(penis|cock|shaft)|masturbat\w* (him|the man|his)|jerk\w* (him|his)|branle/i,
+    desc: 'she sits beside him, her hand wrapped around his erect penis, stroking it, looking at his face', shot: 'medium shot', orient: 'portrait' },
+  { id: 'fingering', en: 'Fingering', fr: 'il la caresse avec les doigts', re: /(his|the man'?s|a man'?s) fingers( [\w']+){0,3} (into|in|inside|deep in) her (wet )?(pussy|vagina|anus)|guid\w* (the man'?s|his) (hand|fingers)|fingering her|il la doigte/i,
+    desc: 'she lies back with her thighs spread, his hand between her legs, two of his fingers inside her pussy, his thumb on her clitoris', shot: 'medium shot', orient: 'portrait' },
+  { id: 'solo', en: 'Solo masturbation', fr: 'seule, elle se caresse', re: /masturbat\w*(?! (him|the man|his))|fingers( [\w']+){0,4} (into|in|inside|rubbing|on|penetrating) her own|her own (pussy|clit\w*|nipples)|touching herself|play\w* with herself|se caresse|se touche/i,
+    desc: 'she lies alone on her back on the bed, thighs spread, one hand between her legs rubbing her clitoris, the other on her breast', shot: 'front view, full body', orient: 'portrait' },
+  { id: 'reverse_cowgirl', en: 'Reverse cowgirl', fr: 'cowgirl inversée', re: /reverse cowgirl|(astride|straddl\w*|rid\w*|sits?|sitting)( [\w']+){0,3} facing away|her back (and ass )?(turned )?to(ward)? (him|his face)|cowgirl invers/i,
+    desc: 'he lies on his back, she sits astride his hips facing away from him toward his feet, her back and ass toward his face, his penis inside her from below', shot: 'rear view, medium shot', orient: 'portrait' },
+  { id: 'squat', en: 'Squat cowgirl', fr: 'accroupie sur lui (squat)', re: /squat\w*|on (her )?tip-?toes|accroupie/i,
+    desc: 'he lies on his back, she squats over his hips with her feet flat on the bed and her knees spread wide, his penis inside her from below, her hands on his knees', shot: 'front view, medium shot', orient: 'portrait' },
+  { id: 'lap_face', en: 'Lap sitting face to face', fr: 'assise sur lui, face à face', re: new RegExp("(on|astride|straddl\\w*|sits? on|sitting on) " + W + "(his )?lap|lap,? facing (him|each other)|straddl\\w* (a |the )?man (sitting|seated)|sitting on (him|his lap) facing|assise sur lui", 'i'),
+    desc: 'he sits on the edge of the bed, she sits on his lap facing him with her legs around him, chests pressed together, his penis inside her', shot: 'side view, medium shot', orient: 'portrait' },
+  { id: 'cowgirl', en: 'Cowgirl', fr: 'elle sur lui (cowgirl)', re: /cowgirl|straddl\w*|astride|riding him|on top of him|elle sur lui|chevauche/i,
+    desc: 'he lies on his back, she sits upright astride his hips facing him, knees on the bed on each side of him, his penis inside her from below, her hands on his chest', shot: 'front view, medium shot, slightly low angle', orient: 'portrait' },
+  { id: 'ass_up', en: 'Face down ass up', fr: 'cul en l\'air (visage contre le lit)', re: /ass[- ]up|face[- ]down,? (ass|hips)|(face|cheek|head)( and shoulders)? (pressed|pinned|resting)( [\w']+){0,2} (against|on|into) the (floor|ground|mattress|bed|pillow)|cul en l'air/i,
+    desc: 'her face and shoulders pressed down on the mattress, hips raised high, back deeply arched, knees spread, he kneels behind her holding her hips, his penis entering her from behind', shot: 'side view, both full bodies visible', orient: 'landscape' },
+  { id: 'prone_bone', en: 'Prone bone', fr: 'à plat ventre (prone bone)', re: /prone|on her (stomach|belly)|lying face ?down|flat on her|à plat ventre/i,
     desc: 'she lies flat on her stomach on the bed, legs together, he lies on top of her back, his penis entering her from behind between her buttocks', shot: 'side view, both full bodies visible', orient: 'landscape' },
-  { id: 'standing_doggy', en: 'Standing doggy style', fr: 'levrette debout', re: /standing doggy|bent over|penchée|levrette debout/i,
-    desc: 'she stands bent forward at the waist with her hands on the furniture, back arched, he stands behind her holding her hips, his penis entering her from behind', shot: 'side view, both full bodies visible', orient: 'landscape' },
-  { id: 'doggy', en: 'Doggy style', fr: 'levrette (à quatre pattes)', re: /doggy|all fours|from behind|hands and knees|levrette|quatre pattes/i,
-    desc: 'she is on her hands and knees on the bed, back arched, ass raised, he kneels upright behind her holding her hips, his penis entering her from behind', shot: 'side view, both full bodies visible', orient: 'landscape' },
-  { id: 'mating_press', en: 'Mating press', fr: 'jambes contre la poitrine (mating press)', re: /mating press|knees (pressed )?to (her )?chest|jambes relevées contre sa poitrine/i,
-    desc: 'she lies on her back with her knees pressed to her chest, he leans over her with his weight on his arms, his hips pressed down between her thighs, his penis deep inside her', shot: 'side view, both full bodies visible', orient: 'landscape' },
-  { id: 'legs_shoulders', en: 'Legs on his shoulders', fr: 'jambes sur ses épaules', re: /legs (up )?(on|over) his shoulders|ankles on his shoulders|jambes sur ses épaules/i,
-    desc: 'she lies on her back at the edge of the bed, her legs raised straight up resting on his shoulders, he kneels upright between her thighs, his penis inside her', shot: 'side view, both full bodies visible', orient: 'landscape' },
-  { id: 'edge_bed', en: 'Edge of the bed', fr: 'au bord du lit, lui debout', re: /edge of the bed|bord du lit/i,
+  { id: 'spooning', en: 'Spooning', fr: 'sur le côté (cuillère)', re: /spoon\w*|on (her|their|his) sides?|lying behind her|cuillère|sur le côté/i,
+    desc: 'both lie on their sides on the bed, he lies behind her pressed against her back, her upper leg raised, his penis entering her from behind', shot: 'side view, both full bodies visible', orient: 'landscape' },
+  { id: 'edge_bed', en: 'Edge of the bed', fr: 'au bord du lit, lui debout', re: /edge of the (bed|mattress)|torso hanging off|bord du lit/i,
     desc: 'she lies on her back with her hips at the edge of the bed, legs spread, he stands on the floor between her thighs holding her legs, his penis inside her', shot: 'side view, both full bodies visible', orient: 'landscape' },
+  { id: 'standing_carry', en: 'Standing carry', fr: 'portée debout', re: /carr(y|ies|ied|ying) her|lift(s|ed|ing)? her|holding her up|wrapped around (a|the) man in a standing|^(?=.*\b(stand\w*|holding|lift\w*)\b)(?=.*\b(legs|thighs|ankles) (\w+ ){0,2}(around|crossed behind) (his|the man'?s) (waist|back)\b)|portée/i,
+    desc: 'he stands holding her up by her thighs, she wraps her legs around his waist and her arms around his neck, his penis inside her', shot: 'full body side view', orient: 'portrait' },
+  { id: 'ballerina', en: 'Ballerina position', fr: 'ballerine (une jambe levée)', re: /ballerina|standing splits|(stands?|standing) on one leg|one leg (raised|lifted|up)|(right|left|other) (leg|knee) raised|leg raised high|ballerine/i,
+    desc: 'she stands on one leg, her other leg raised high and resting on his shoulder, he stands facing her holding her raised leg, his penis inside her', shot: 'full body side view', orient: 'portrait' },
+  { id: 'against_wall', en: 'Against the wall', fr: 'debout contre le mur', re: /(back|body|her) (pressed |pinned )?against (the|a) wall|pinned to the wall|holding (her|a woman) against (a|the) wall|contre le mur/i,
+    desc: 'she stands with her back against the wall, one leg lifted and held at his hip, he stands pressed against her facing her, his penis inside her', shot: 'full body side view', orient: 'portrait' },
+  { id: 'standing_doggy', en: 'Standing doggy style', fr: 'levrette debout', re: /standing doggy|bent (over|forward)|leaning forward with (her )?(forearms|hands|palms|torso)|(man|he) (stands?|standing) behind (a |the )?(woman|her)|penchée|levrette debout/i,
+    desc: 'she stands bent forward at the waist with her hands on the furniture, back arched, he stands behind her holding her hips, his penis entering her from behind', shot: 'side view, both full bodies visible', orient: 'landscape' },
+  { id: 'doggy', en: 'Doggy style', fr: 'levrette (à quatre pattes)', re: /doggy|all fours|hands and knees|from behind|levrette|quatre pattes/i,
+    desc: 'she is on her hands and knees on the bed, back arched, ass raised, he kneels upright behind her holding her hips, his penis entering her from behind', shot: 'side view, both full bodies visible', orient: 'landscape' },
+  { id: 'legs_shoulders', en: 'Legs on his shoulders', fr: 'jambes sur ses épaules', re: new RegExp("(legs?|ankles?|knees?|feet|calves)( [\\w']+){0,5} (on|over|resting on|against) " + W + "(his )?shoulders|jambes sur ses épaules", 'i'),
+    desc: 'she lies on her back at the edge of the bed, her legs raised straight up resting on his shoulders, he kneels upright between her thighs, his penis inside her', shot: 'side view, both full bodies visible', orient: 'landscape' },
+  { id: 'mating_press', en: 'Mating press', fr: 'jambes contre la poitrine (mating press)', re: /mating press|knees (pulled |pressed |drawn )?(tightly )?(to|toward|against) (her )?chest|jambes relevées contre sa poitrine/i,
+    desc: 'she lies on her back with her knees pressed to her chest, he leans over her with his weight on his arms, his hips pressed down between her thighs, his penis deep inside her', shot: 'side view, both full bodies visible', orient: 'landscape' },
   { id: 'missionary', en: 'Missionary', fr: 'missionnaire', re: /missionary|on her back|lying on (her )?back|missionnaire|sur le dos/i,
     desc: 'she lies on her back on the bed, legs spread and wrapped around his waist, he lies on top of her between her thighs, face to face, his penis inside her', shot: 'high angle shot from above, both full bodies visible', orient: 'landscape' },
-  { id: 'spooning', en: 'Spooning', fr: 'sur le côté (cuillère)', re: /spoon\w*|on (her|their) side|cuillère|sur le côté/i,
-    desc: 'both lie on their sides on the bed, he lies behind her pressed against her back, her upper leg raised, his penis entering her from behind', shot: 'side view, both full bodies visible', orient: 'landscape' },
-  { id: 'standing_carry', en: 'Standing carry', fr: 'portée debout', re: /carr(y|ies|ied) her|lifted her|portée/i,
-    desc: 'he stands holding her up by her thighs, she wraps her legs around his waist and her arms around his neck, his penis inside her', shot: 'full body side view', orient: 'portrait' },
-  { id: 'against_wall', en: 'Against the wall', fr: 'debout contre le mur', re: /against (the|a) wall|contre le mur/i,
-    desc: 'she stands with her back against the wall, one leg lifted and held at his hip, he stands pressed against her facing her, his penis inside her', shot: 'full body side view', orient: 'portrait' },
-  { id: 'ballerina', en: 'Ballerina position', fr: 'ballerine (une jambe levée)', re: /ballerina|one leg raised high|standing splits|ballerine/i,
-    desc: 'she stands on one leg, her other leg raised high and resting on his shoulder, he stands facing her holding her raised leg, his penis inside her', shot: 'full body side view', orient: 'portrait' },
-  { id: 'lap_face', en: 'Lap sitting face to face', fr: 'assise sur lui, face à face', re: /on his lap|sitting on (him|his lap) facing|assise sur lui/i,
-    desc: 'he sits on the edge of the bed, she sits on his lap facing him with her legs around him, chests pressed together, his penis inside her', shot: 'side view, medium shot', orient: 'portrait' },
-  { id: 'titjob', en: 'Titjob', fr: 'entre ses seins', re: /titjob|titfuck|between her breasts|entre ses seins/i,
-    desc: 'she kneels in front of him pressing her breasts together around his penis with her hands, looking up at him', shot: 'POV shot from above', orient: 'portrait' },
-  { id: 'handjob', en: 'Handjob', fr: 'avec la main', re: /handjob|stroking his penis|branle/i,
-    desc: 'she sits beside him, her hand wrapped around his erect penis, stroking it, looking at his face', shot: 'medium shot', orient: 'portrait' },
-  { id: 'solo', en: 'Solo masturbation', fr: 'seule, elle se caresse', re: /masturbat\w*|fingers rubbing|touching herself|se caresse|se touche/i,
-    desc: 'she lies alone on her back on the bed, thighs spread, one hand between her legs rubbing her clitoris, the other on her breast', shot: 'front view, full body', orient: 'portrait' },
   { id: 'kneeling', en: 'Kneeling', fr: 'à genoux devant lui', re: /kneel\w*|on her knees|à genoux/i,
     desc: 'she kneels on the floor in front of him, looking up at him', shot: 'medium shot from slightly above', orient: 'portrait' },
   { id: 'standing', en: 'Standing', fr: 'debout', re: /\bstanding\b|debout/i,
@@ -4256,7 +4438,12 @@ function posOpts() {
 let autoOrient = '', perchanceVariant = '';
 const compactPrompts = new Set();
 function savePosOpts(patch) { localStorage.setItem('posOpts', JSON.stringify({ ...posOpts(), ...patch })); }
-function positionFor(text) { const t = String(text || ''); for (const p of POSITIONS) if (p.re.test(t)) return p; return null; }
+function positionFor(text) {
+  const t = String(text || '').replace(/[’‘]/g, "'").replace(/\b[A-Z][\w -]{2,30}: /g, ' '); let generic = null;   // apostrophes typographiques ; on ignore les étiquettes « Kneeling: » déjà collées
+  for (const p of POSITIONS) if (p.re.test(t)) { if (p.id === 'kneeling' || p.id === 'standing') { generic = generic || p; continue; } return p; }
+  // « à genoux » / « debout » seulement s'il n'y a pas de pénétration décrite (sinon : position inconnue, pas de géométrie fausse)
+  return generic && !/penetrat|thrust|inside her|in her (pussy|ass|anus|mouth)|from behind|fuck|impaled|penis (in|into|between)/i.test(t) ? generic : null;
+}
 function autoShotFor(text) { if (!posOpts().autoShot) return null; const p = positionFor(text); return p ? { shot: p.shot, orient: p.orient } : null; }
 // Description géométrique de la position du message (ou de la fiche) ; les expressions du résumé qui la répètent sont retirées
 // Forme « Nom: géométrie » (tes prompts réussis : « Reverse cowgirl: she straddling him facing away, … »).
@@ -4270,8 +4457,27 @@ function withPositionDetail(actionList, actionText, sh) {
   if (FACE_SHOTS.includes(localStorage.getItem('shotPreset') || '')) {
     return actionList.length ? [label + actionList[0], ...actionList.slice(1)] : actionList;
   }
+  const look = lookAtCamera(p.id, actionText);
+  // L'action décrit déjà les corps (≥ 2 indices) : on ne recolle pas la géométrie du catalogue, seulement son nom.
+  // Ta feuille de tests : mating press et « bord du lit » donnaient de la « chair en bouillie » avec les deux descriptions, et marchaient en décochant.
+  if (geometryCues(actionText) >= GEOMETRY_ENOUGH) return dedupePhrases([label + (actionList[0] || p.desc), ...actionList.slice(1), look].filter(Boolean));
   const d = toPhrases(p.desc);
-  return dedupePhrases([label + d[0], ...d.slice(1), ...actionList.filter((x) => phraseOverlap(x, p.desc) < 0.75)]);
+  return dedupePhrases([label + d[0], ...d.slice(1), ...actionList.filter((x) => phraseOverlap(x, p.desc) < 0.75), look].filter(Boolean));
+}
+// ===== REGARD CAMÉRA (PARAMÈTRES MODIFIABLES) =====
+// Ta feuille revient souvent sur « parfait, en plus elle regarde la caméra » : on le demande quand l'action ne dit rien du regard.
+// LOOK_AT_CAMERA = false pour couper. Positions de dos : elle regarde par-dessus son épaule. Gros plan sexe / seins : pas de regard.
+const LOOK_AT_CAMERA = true;
+const LOOK_BACK_IDS = ['doggy', 'ass_up', 'prone_bone', 'standing_doggy', 'reverse_cowgirl', 'spooning'];
+function lookAtCamera(id, actionText) {
+  if (!LOOK_AT_CAMERA || /camera|viewer/i.test(actionText || '') || castNow().p.length > 1) return '';   // à trois, sa bouche est souvent occupée
+  if (isCloseupShot() && closeupZone(actionText).id !== 'face') return '';
+  return LOOK_BACK_IDS.includes(id) ? 'she looks back over her shoulder at the camera' : 'she looks at the camera';
+}
+// combien d'indices de placement des corps l'action contient déjà (couchée, à genoux, debout, à califourchon…)
+const GEOMETRY_ENOUGH = 2;   // à partir de combien on ne rajoute plus la description du catalogue (3 = la rajouter plus souvent)
+function geometryCues(t) {
+  return (String(t || '').match(/\b(lies|lying|lie|kneel\w*|stand\w*|straddl\w*|astride|squat\w*|all fours|bent (over|forward)|sits?|sitting|on (her|his) (back|side|stomach)|legs (wrapped|spread|raised|lifted|locked)|knees (pulled|pressed)|behind her|on top of)\b/gi) || []).length;
 }
 // Historique des positions (par profil) : les suggestions évitent les dernières utilisées → plus de diversité
 function posHistPush(id) {
@@ -4286,6 +4492,8 @@ function positionPicks(n) {
   return pool.sort(() => Math.random() - 0.5).slice(0, n).map((p) => p.fr);
 }
 
+// Scènes à trois (2 partenaires) : prompt en blocs, comme ta feuille 5. false = phrase unique comme à deux. PARAMÈTRE MODIFIABLE.
+const STRUCTURED_MULTI = true;
 function buildCompactPerchancePrompt(botText) {
   const po = perchanceOpts(), budget = po.budget > 0 ? po.budget : 2000;
   const sh = sceneOn() ? getSceneSheet() : {};
@@ -4294,19 +4502,21 @@ function buildCompactPerchancePrompt(botText) {
   autoOrient = auto ? auto.orient : '';
   const shot = preset || (auto ? auto.shot : '');
   if (shot) action = stripFraming(action);
-  const actionL = withPositionDetail(dedupePhrases([...prioritizePhrases(dedupePhrases(toPhrases(action))), ...scenePositionPhrases(sh, action)]), action, sh);
+  const zone = isCloseupShot() ? closeupZone(action) : null;                 // gros plan : seulement ce qui est dans le cadre
+  const actionL = zoneFilter(withPositionDetail(dedupePhrases([...prioritizePhrases(dedupePhrases(toPhrases(action))), ...scenePositionPhrases(sh, action)]), action, sh), zone, 'action').map(castify);
+  { const sp = sceneHasPartner(action) ? secondPartnerPhrase((positionFor(action + ', ' + (sh.position || '')) || {}).id) : ''; if (sp) actionL.splice(1, 0, sp); }   // 2e partenaire juste après l'acte principal
   const subj = subjectList(sh), core = subj[0] || 'a woman';
   // traits clés (gardés en priorité) : couleur / longueur des cheveux, couleur des yeux, peau, silhouette, poitrine, hanches
   const KEY = /\b(hair|skin|build|figure|physique|body|breasts|waist|hips|ass|tall|petite|curvy|slender|chubby|thick|plus-size|athletic|freckles)\b|\b(brown|blue|green|hazel|gr[ae]y|amber|black) eyes\b/i;
   let hairN = 0;
   const isKey = (x) => KEY.test(x) && !(/\bhair\b/i.test(x) && ++hairN > 3) && !/makeup|lashes|eyelashes|piercing|tattoo/i.test(x);
   const key = [], other = [];
-  subj.slice(1).forEach((x) => (isKey(x) ? key : other).push(x));
-  const outfit = dedupePhrases(toPhrases(outfitForPrompt(sh)));
-  const loc = sceneLocationPhrases(sh, action);
+  zoneFilter(subj.slice(1), zone).forEach((x) => (zone || isKey(x) ? key : other).push(x));   // gros plan : tout ce qui reste est prioritaire
+  const outfit = zoneFilter(dedupePhrases(toPhrases(outfitForPrompt(sh))), zone);
+  const loc = zone ? [] : sceneLocationPhrases(sh, action);                   // gros plan : pas de décor (il fait reculer la caméra)
   const faceShot = FACE_SHOTS.includes(localStorage.getItem('shotPreset') || '');
   const details = other.filter((x) => !(PIERCINGS_FACE_ONLY && !faceShot && /pierc/i.test(x)));
-  const man = MAN_NOTE && sceneHasMan(action) ? MAN_NOTE : '';
+  const man = MAN_NOTE && sceneHasPartner(action) ? castImageNote() : '';
   const tags = po.tagsOn ? (po.tags ?? PERCHANCE_TAGS).replace(/^[\s,]+|[\s,]+$/g, '') : '';
   // sélection par priorité, dans la limite du budget ; le préfixe et le suffixe choisis comptent dans le budget
   let used = estTokens([perchancePrefixText(), perchanceSuffixText(), core, shot, man, tags].join(' ')) + 8;
@@ -4320,9 +4530,15 @@ function buildCompactPerchancePrompt(botText) {
   const sent = (list) => (list.length ? capFirst(list.join(', ')) + '.' : '');
   // ordre : cadrage. ELLE (sujet, traits, puis « she wears … » : la tenue reste attachée à elle, pas à l'homme). Action. Homme neutre. Lieu. Détails.
   const wears = O.length ? (/nude|naked/i.test(O.join(' ')) ? O.join(', ') : 'she wears ' + O.join(', ')) : '';
-  const out = [
-    shot ? capFirst(shot) + '.' : '', sent([core, ...K, wears].filter(Boolean)), sent(A), man ? capFirst(man) + '.' : '', sent(L), sent(D), tags ? capFirst(tags) + '.' : '',
-  ].filter(Boolean).join(' ').replace(/\s{2,}/g, ' ').replace(/\.\./g, '.').trim();
+  const c3 = castNow(), blocks = STRUCTURED_MULTI && c3.p.length >= 2;
+  const out = (blocks
+    // À trois : format en blocs de ta feuille 5 (« Act: … / setting: … / the blonde: … »), chaque personne décrite à part
+    ? [shot ? capFirst(shot) + '.' : '', A.length ? 'Act: ' + A.join(', ') + '.' : '', L.length ? 'setting: ' + L.join(', ') + '.' : '',
+       'the woman: ' + [core, ...K, wears, ...D].filter(Boolean).join(', ') + ', she has a pussy, all the attention is on her.',
+       ...c3.p.map((x, i) => x.n + ': ' + (x.futa ? 'a woman with breasts and a ' + PENIS_DESC + (castDesc && i === 0 ? ', ' + castDesc : '') : 'a generic anonymous man with a ' + PENIS_DESC) + '.'),
+       'exactly three people in the image.', tags ? capFirst(tags) + '.' : '']
+    : [shot ? capFirst(shot) + '.' : '', sent([core, ...K, wears].filter(Boolean)), sent(A), man ? capFirst(man) + '.' : '', sent(L), sent(D), tags ? capFirst(tags) + '.' : '']
+  ).filter(Boolean).join(' ').replace(/\s{2,}/g, ' ').replace(/\.\./g, '.').trim();
   console.log('[Perchance compact] ≈' + estTokens(out) + ' jetons / budget ' + budget + (auto ? ' | cadrage auto : ' + auto.shot + ' (' + auto.orient + ')' : ''));
   return out;
 }
@@ -4369,10 +4585,12 @@ function buildPerchancePrompt(botText, maxLen, compact, mode) {
   // action d'abord, décor ensuite ; aucune expression n'est coupée en son milieu
   const actionText = shot ? stripFraming(rawAction) : rawAction;
   const sh = sceneOn() ? getSceneSheet() : {};
-  const actionAll = withPositionDetail(dedupePhrases([...prioritizePhrases(dedupePhrases(toPhrases(actionText))), ...scenePositionPhrases(sh, actionText), ...sceneLocationPhrases(sh, actionText)]), actionText, sh);
-  const outfit0 = fitPhrases(dedupePhrases(toPhrases(outfitForPrompt(sh))), 320).join(', ');   // tenue : toujours présente, attachée à elle
+  const zone = isCloseupShot() ? closeupZone(actionText) : null;            // gros plan : seulement ce qui est dans le cadre
+  const actionAll = zoneFilter(withPositionDetail(dedupePhrases([...prioritizePhrases(dedupePhrases(toPhrases(actionText))), ...scenePositionPhrases(sh, actionText), ...sceneLocationPhrases(sh, actionText)]), actionText, sh), zone, 'action');
+  actionAll.splice(0, actionAll.length, ...actionAll.map(castify));
+  const outfit0 = fitPhrases(zoneFilter(dedupePhrases(toPhrases(outfitForPrompt(sh))), zone), 320).join(', ');   // tenue : toujours présente, attachée à elle
   const outfitPart = outfit0 && !/nude|naked/i.test(outfit0) ? 'she wears ' + outfit0 : outfit0;
-  if (MAN_NOTE && sceneHasMan(actionText)) actionAll.push(MAN_NOTE);
+  if (MAN_NOTE && sceneHasPartner(actionText)) { const sp = secondPartnerPhrase((positionFor(actionText) || {}).id); if (sp) actionAll.push(sp); actionAll.push(castImageNote()); }
   const po = perchanceOpts();
   const tags = po.tagsOn ? (po.tags ?? PERCHANCE_TAGS) : '';
   const prefix = perchancePrefixText() ? perchancePrefixText() + ' ' : '', suffix = perchanceSuffixText();   // comptés dans la longueur ; ajoutés à l'envoi
@@ -4382,10 +4600,10 @@ function buildPerchancePrompt(botText, maxLen, compact, mode) {
   // description se réduisait à ses deux premiers mots).
   let descPart, actionPart;
   if (charAnchor) {
-    descPart = subjectList(sh).join(', ').slice(0, 1000);
+    descPart = zoneFilter(subjectList(sh), zone, true).join(', ').slice(0, 1000);
     actionPart = fitPhrases(actionAll, Math.max(budget - descPart.length - 2, 200)).join(', ');
   } else {
-    const d0 = subjectList(sh).join(', ');
+    const d0 = zoneFilter(subjectList(sh), zone, true).join(', ');
     const descBudget = Math.min(d0.length, Math.floor(budget * 0.3));
     actionPart = fitPhrases(actionAll, Math.max(budget - descBudget - 2, 120)).join(', ');
     descPart = fitText(d0, Math.max(budget - actionPart.length - 2, 0));
@@ -4397,10 +4615,26 @@ function buildPerchancePrompt(botText, maxLen, compact, mode) {
 // Prompt réellement envoyé : préfixe choisi + corps (nettoyé) + suffixe choisi. Plus rien n'est ajouté « en dur » :
 // « Aucun » dans les deux listes = le corps seul. o = { prefixMode, suffixMode } pour la 2e image du lot.
 // Le prompt gardé dans la galerie est ce texte complet : sur le site Perchance, colle-le avec le style « No style ».
+// Phrases de style déjà présentes dans le corps (persona avec son « Accroche », prompt collé, texte personnalisé répété…) :
+// retirées du corps, pour que le préfixe et le suffixe choisis n'apparaissent qu'UNE fois (avant : jusqu'à 10 fois).
+const STYLE_SENTENCES = [
+  /^(?:\s*A casual real-life photograph[.,]?\s*(?:A casual photo of\s*)?|\s*A casual photo of\s+(?=A casual))+/i,
+  /\(*\s*\(\(\(actual, actual photo\)\)\)[^]*?(?:\d+mm lens\.?|$)/gi,
+  /\bActual photo, 2020s amateur porn film screencap[^.]*\./gi,
+  /\s*It'?s a casual photo\.?/gi, /\s*Overall it'?s an actual real-life photo(?:graph)?\.?/gi,
+  /\s*Authentic features, raw skin texture, sharp focus, photorealistic\.?/gi, /,?\s*\bPhotorealistic\.\s*/gi,
+];
+function stripStyleSentences(t) {
+  let x = String(t || '');
+  for (const re of STYLE_SENTENCES) x = x.replace(re, ' ');
+  return x.replace(/\s+/g, ' ').replace(/(\s*[.,]\s*){2,}/g, (m) => (m.includes('.') ? '. ' : ', ')).replace(/^[\s.,]+/, '').trim();
+}
 function perchanceStyled(prompt, o = {}) {
   const pre = perchancePrefixText(o.prefixMode), suf = perchanceSuffixText(o.suffixMode);
-  const body = rawPromptOverride === prompt ? prompt : refineForPhoto(prompt);
-  return [pre, body.replace(/[\s.,]+$/, '') + '.', suf].filter(Boolean).join(' ').replace(/ {2,}/g, ' ').replace(/\.\.+/g, '.').trim();
+  let body = stripStyleSentences(rawPromptOverride === prompt ? prompt : refineForPhoto(prompt)).replace(/[\s.,]+$/, '');
+  if (/\bof$/i.test(pre)) body = body.replace(/^([A-Z])(?=[a-z])/, (c) => c.toLowerCase());   // « …A casual photo of extreme close-up… »
+  const tail = suf ? (/^[,;]/.test(suf) ? body + suf : body + '. ' + suf) : body + '.';   // suffixe « , Photorealistic… » collé à la scène
+  return [pre, tail].filter(Boolean).join(' ').replace(/ {2,}/g, ' ').replace(/\.\.+/g, '.').trim();
 }
 // ===== Nettoyage du corps du prompt (PARAMÈTRES MODIFIABLES) =====
 // Mots « beauté / rendu 3D » : dans tes prompts ratés (rendu dessin), on trouvait « light natural sheen on the skin »,
@@ -4446,7 +4680,9 @@ function perchanceOpts() {
   let o = {}; try { o = JSON.parse(localStorage.getItem('perchanceOpts') || '{}') || {}; } catch (e) {}
   return {
     tagsOn: o.tagsOn !== false,
-    prefixMode: PERCHANCE_PREFIXES[o.prefixMode] ? o.prefixMode : 'casual2', suffixMode: PERCHANCE_SUFFIXES[o.suffixMode] ? o.suffixMode : 'film',
+    // style v2 : « Top » devient le défaut (réglages plus anciens basculés une fois ; ton texte personnalisé reste gardé)
+    prefixMode: o.styleV >= 2 && PERCHANCE_PREFIXES[o.prefixMode] ? o.prefixMode : 'top', suffixMode: o.styleV >= 2 && PERCHANCE_SUFFIXES[o.suffixMode] ? o.suffixMode : 'top',
+    styleV: 2,
     variant2: ['same', 'suffix', 'prefix', 'mode'].includes(o.variant2) ? o.variant2 : 'same',
     variant2Suffix: PERCHANCE_SUFFIXES[o.variant2Suffix] ? o.variant2Suffix : 'casual', variant2Prefix: PERCHANCE_PREFIXES[o.variant2Prefix] ? o.variant2Prefix : 'casual3',
     prefix: typeof o.prefix === 'string' ? o.prefix : null, tags: typeof o.tags === 'string' ? o.tags : null, suffix: typeof o.suffix === 'string' ? o.suffix : null,   // null = texte par défaut
@@ -5618,7 +5854,8 @@ function personaLookFrom(v) {
   if (Object.keys(body).length) look.body = body;
   const HT = { 'petite height': 0.95, 'short and curvy': 0.96, 'tall statuesque height': 1.04 }[v['height-proportion']]; if (HT) look.height = HT;   // utilisé par l'avatar VRM
   look.intimate = { areolas: v.areolas || '', nipples: v.nipples || '', pubic: v.pussy || '' };   // [Humanoit] aréoles, tétons, pilosité (avatar-anatomy.js)
-  if (v['outfit-legs']) look.legs = v['outfit-legs'];                                            // bas, collants, chaussettes gardés
+  if (v['outfit-legs']) look.legs = v['outfit-legs'];
+  try { look.outfit = peOutfit(v) || ''; } catch (e) {}                                          // vêtements peints (retirés selon la scène)                                            // bas, collants, chaussettes gardés
   return look;
 }
 let avatarLookWarned = false;
@@ -5708,11 +5945,11 @@ function avatarBodySetup() {
   }
   sel.value = localStorage.getItem('avatarPose') || '';
   let pv = localStorage.getItem('avatarPartner') || 'homme'; if (pv === 'auto') pv = 'homme';
-  if (AV.partner) { AV.partner.show = pv === 'off' ? 'off' : 'auto'; if (pv !== 'off' && AV.partnerModel) AV.partnerModel(pv); }
+  if (AV.partner) { AV.partner.show = pv === 'off' ? 'off' : 'auto'; if (AV.setCast) AV.setCast(castMode, castDesc); if (pv !== 'off' && AV.partnerModel) AV.partnerModel(pv); }   // partenaires du profil (homme, femme à pénis, à deux…)
   avEl('avatarPartnerSel').value = pv; avEl('avatarPartnerSel').style.display = avEl('avatarManPick').style.display = AV.partner ? '' : 'none';
   const lg = localStorage.getItem('avatarLegs') || 'auto';
   avEl('avatarLegsSel').value = lg; avEl('avatarLegsSel').style.display = AV.anatomy && AV.anatomy.hasLegwear ? '' : 'none'; if (AV.legwear) AV.legwear(lg);
-  const mo = +(localStorage.getItem('avatarMotion') ?? 50), jg = +(localStorage.getItem('avatarJiggle') ?? 100);
+  const mo = +(localStorage.getItem('avatarMotion') ?? 70), jg = +(localStorage.getItem('avatarJiggle') ?? 100);
   avEl('avatarMotion').value = mo; AV.pose.motion = mo / 100;
   avEl('avatarJiggle').value = jg; avEl('avatarJiggle').parentElement.style.display = AV.jiggle ? '' : 'none'; if (AV.jiggle) AV.jiggle.intensity = jg / 100;
   avatarScene();
@@ -5720,7 +5957,8 @@ function avatarBodySetup() {
 function avatarScene() {                               // fiche de scène -> pose, partenaire, rythme (appelé à chaque mise à jour de la fiche)
   const AV = avatarLive(); if (!AV || !AV.scene) return;
   const sh = getSceneSheet(), p = sh.position && typeof positionFor === 'function' ? positionFor(sh.position) : null;
-  try { AV.scene(sh, { positionId: p ? p.id : '', manual: localStorage.getItem('avatarPose') || '' }); } catch (e) { console.warn('[Avatar] scène :', e); }
+  const ALIAS_3D = { squat: 'cowgirl', ass_up: 'doggy' };   // positions sans scène 3D propre : la plus proche
+  try { AV.scene(sh, { positionId: p ? (ALIAS_3D[p.id] || p.id) : '', manual: localStorage.getItem('avatarPose') || '' }); } catch (e) { console.warn('[Avatar] scène :', e); }
 }
 avEl('avatarPoseSel').addEventListener('change', (e) => { localStorage.setItem('avatarPose', e.target.value); avatarScene(); });
 avEl('avatarPartnerSel').addEventListener('change', (e) => {
