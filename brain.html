@@ -5,35 +5,29 @@
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>CERVEAU — Second Cerveau &amp; Gemini Live</title>
     <link rel="preconnect" href="https://fonts.googleapis.com/">
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400..600&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-root: #0b0d10;
-            --bg-panel: #12161b;
-            --bg-elevated: #181e25;
-            --bg-input: #0d1014;
-            --bg-hover: #202832;
-            --border: #26303c;
-            --border-strong: #3b4b5e;
-            --text-main: #e8ecf2;
-            --text-muted: #8f9bad;
-            --rust: #c85a28;
-            --rust-glow: rgba(200, 90, 40, 0.22);
-            --amber: #c9a24b;
-            --amber-dim: rgba(201, 162, 75, 0.14);
-            --cyan: #38a89d;
-            --cyan-dim: rgba(56, 168, 157, 0.15);
-            --emerald: #4fbf82;
-            --emerald-dim: rgba(79, 191, 130, 0.15);
-            --danger: #d9534f;
-            --danger-dim: rgba(217, 83, 79, 0.16);
-            --radius: 14px;
-            --radius-sm: 8px;
-            /* ⚙️ Typographie : --font-sans sert au corps de texte (serif de lecture), --font-mono à l'interface */
-            --font-sans: 'Lora', Georgia, 'Times New Roman', serif;
-            --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-            --font-serif: 'Cinzel', Georgia, serif;
+            /* ⚙️ Les trois teintes et la saturation (--c) sont réglées par le script (TAB_HUES, LOOK_DEFAULT) : ici, les valeurs avant chargement */
+            --h1: 28; --h2: 78; --h3: 288; --c: 1; --halo: .9;
+            --a1: oklch(.71 calc(.17 * var(--c)) var(--h1)); --a2: oklch(.86 calc(.13 * var(--c)) var(--h2)); --a3: oklch(.6 calc(.2 * var(--c)) var(--h3));
+            /* Dégradé des boutons pleins : assez sombre pour un texte blanc lisible, quelle que soit la teinte */
+            --p1: oklch(.51 calc(.05 + .12 * var(--c)) var(--h1)); --p2: oklch(.46 calc(.05 + .13 * var(--c)) calc(var(--h1) - 62));
+            --bg-root: #0b0a14; --bg-solid: color-mix(in oklab, #14111e 88%, oklch(.4 calc(.12 * var(--c)) var(--h3)));
+            --bg-panel: rgba(16, 13, 28, .5); --bg-elevated: rgba(255, 255, 255, .07); --bg-input: rgba(6, 5, 14, .42); --bg-hover: rgba(255, 255, 255, .14);
+            --border: rgba(255, 255, 255, .14); --border-strong: rgba(255, 255, 255, .22);
+            --text-main: #f6f3ff; --text-muted: rgba(246, 243, 255, .7);
+            --rust: var(--p1); --rust-glow: transparent; --amber: oklch(.87 calc(.1 * var(--c)) var(--h2)); --amber-dim: color-mix(in oklab, var(--amber) 13%, transparent);
+            --cyan: oklch(.84 calc(.09 * var(--c)) var(--h3)); --cyan-dim: color-mix(in oklab, var(--cyan) 13%, transparent);
+            --emerald: oklch(.84 .14 155); --emerald-dim: oklch(.84 .14 155 / .14); --danger: oklch(.68 .18 20); --danger-dim: oklch(.68 .18 20 / .18);
+            /* ⚙️ Arrondis : plus grand = plus doux */
+            --radius: 28px; --radius-sm: 16px; --ease: cubic-bezier(.2, .8, .2, 1);
+            /* ⚙️ Typographie : une serif de lecture (texte, titres, boutons), une chasse fixe pour les chiffres et les étiquettes */
+            --font-sans: 'Newsreader', 'Iowan Old Style', Palatino, Georgia, serif; --font-serif: var(--font-sans); --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
         }
+        /* Teintes déclarées comme nombres : le halo peut glisser d'une couleur à l'autre */
+        @property --h1 { syntax: "<number>"; inherits: true; initial-value: 28; } @property --h2 { syntax: "<number>"; inherits: true; initial-value: 78; } @property --h3 { syntax: "<number>"; inherits: true; initial-value: 288; } @property --c { syntax: "<number>"; inherits: true; initial-value: 1; }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -109,7 +103,7 @@
             font-size: 16px;
             display: grid;
             place-items: center;
-            box-shadow: 0 0 14px rgba(201, 162, 75, 0.15);
+            box-shadow: 0 0 14px color-mix(in oklab, var(--amber) 15%, transparent);
         }
 
         .brand-title {
@@ -134,9 +128,9 @@
             border: 1px solid var(--border);
             color: var(--text-muted);
         }
-        .status-pill.ok { color: var(--emerald); border-color: rgba(79, 191, 130, 0.45); }
-        .status-pill.warn { color: #e09f3e; border-color: rgba(224, 159, 62, 0.45); }
-        .status-pill.live { color: #6cd4ca; border-color: var(--cyan); background: var(--cyan-dim); }
+        .status-pill.ok { color: var(--emerald); border-color: color-mix(in oklab, var(--emerald) 45%, transparent); }
+        .status-pill.warn { color: oklch(.86 .12 80); border-color: rgba(224, 159, 62, 0.45); }
+        .status-pill.live { color: var(--cyan); border-color: var(--cyan); background: var(--cyan-dim); }
 
         .header-actions {
             display: flex;
@@ -185,19 +179,19 @@
             gap: 6px;
             transition: all 0.18s ease;
         }
-        button:hover:not(:disabled) { border-color: var(--amber); color: #ffffff; background: var(--bg-hover); }
+        button:hover:not(:disabled) { border-color: var(--amber); color:var(--text-main); background: var(--bg-hover); }
         button:disabled { opacity: 0.45; cursor: not-allowed; }
 
-        .btn-amber { background: var(--rust); color: #ffffff; border: 1px solid var(--rust); font-weight: 600; box-shadow: 0 2px 10px var(--rust-glow); }
+        .btn-amber { background: var(--rust); color:var(--text-main); border: 1px solid var(--rust); font-weight: 600; box-shadow: 0 2px 10px var(--rust-glow); }
         .btn-amber:hover:not(:disabled) { filter: brightness(1.12); background: var(--rust); border-color: var(--amber); }
-        .btn-cyan { background: var(--cyan-dim); border-color: rgba(56, 168, 157, 0.45); color: #6cd4ca; }
-        .btn-cyan:hover:not(:disabled) { background: rgba(56, 168, 157, 0.25); border-color: var(--cyan); }
-        .btn-emerald { background: var(--emerald-dim); border-color: rgba(79, 191, 130, 0.45); color: var(--emerald); }
-        .btn-emerald:hover:not(:disabled) { background: rgba(79, 191, 130, 0.25); border-color: var(--emerald); }
-        .btn-brass { background: var(--amber-dim); border-color: rgba(201, 162, 75, 0.4); color: var(--amber); }
-        .btn-brass:hover:not(:disabled) { background: rgba(201, 162, 75, 0.24); border-color: var(--amber); }
-        .btn-danger { background: var(--danger-dim); border-color: rgba(217, 83, 79, 0.5); color: #f29b98; }
-        .btn-danger:hover:not(:disabled) { background: rgba(217, 83, 79, 0.28); border-color: var(--danger); }
+        .btn-cyan { background: var(--cyan-dim); border-color: color-mix(in oklab, var(--cyan) 45%, transparent); color: var(--cyan); }
+        .btn-cyan:hover:not(:disabled) { background: color-mix(in oklab, var(--cyan) 25%, transparent); border-color: var(--cyan); }
+        .btn-emerald { background: var(--emerald-dim); border-color: color-mix(in oklab, var(--emerald) 45%, transparent); color: var(--emerald); }
+        .btn-emerald:hover:not(:disabled) { background: color-mix(in oklab, var(--emerald) 25%, transparent); border-color: var(--emerald); }
+        .btn-brass { background: var(--amber-dim); border-color: color-mix(in oklab, var(--amber) 40%, transparent); color: var(--amber); }
+        .btn-brass:hover:not(:disabled) { background: color-mix(in oklab, var(--amber) 24%, transparent); border-color: var(--amber); }
+        .btn-danger { background: var(--danger-dim); border-color: color-mix(in oklab, var(--danger) 50%, transparent); color: #ffc9c5; }
+        .btn-danger:hover:not(:disabled) { background: color-mix(in oklab, var(--danger) 28%, transparent); border-color: var(--danger); }
 
         .btn-connect-hero {
             padding: 9px 18px;
@@ -206,7 +200,7 @@
             letter-spacing: 0.04em;
             background: var(--rust);
             border-color: var(--rust);
-            color: #ffffff;
+            color:var(--text-main);
             font-weight: 600;
             box-shadow: 0 4px 16px var(--rust-glow);
         }
@@ -264,7 +258,7 @@
             padding: 2px 8px;
             border-radius: 5px;
             background: var(--amber-dim);
-            border: 1px solid rgba(201, 162, 75, 0.28);
+            border: 1px solid color-mix(in oklab, var(--amber) 28%, transparent);
             color: var(--amber);
         }
 
@@ -305,7 +299,7 @@
             flex-direction: column;
             justify-content: space-between;
         }
-        canvas#live-scope { width: 100%; height: 76px; display: block; border-radius: 6px; background: #080a0d; }
+        canvas#live-scope { width: 100%; height: 76px; display: block; border-radius: 6px; background: rgba(6,5,14,.42); }
         .scope-legend { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); margin-top: 5px; }
 
         .transcript-box {
@@ -358,7 +352,7 @@
         }
         .center-tab-btn.active {
             background: var(--rust);
-            color: #ffffff;
+            color:var(--text-main);
             font-weight: 600;
             box-shadow: 0 2px 10px var(--rust-glow);
         }
@@ -396,7 +390,7 @@
         .cascade-node .dot { width: 7px; height: 7px; border-radius: 50%; background: #475569; }
         .cascade-node.trying { border-color: var(--amber); color: var(--amber); background: var(--amber-dim); }
         .cascade-node.trying .dot { background: var(--amber); }
-        .cascade-node.failed { border-color: rgba(217, 83, 79, 0.45); color: #f29b98; background: var(--danger-dim); text-decoration: line-through; }
+        .cascade-node.failed { border-color: color-mix(in oklab, var(--danger) 45%, transparent); color: #ffc9c5; background: var(--danger-dim); text-decoration: line-through; }
         .cascade-node.failed .dot { background: var(--danger); }
         .cascade-node.active { border-color: var(--emerald); color: var(--emerald); background: var(--emerald-dim); font-weight: 700; }
         .cascade-node.active .dot { background: var(--emerald); }
@@ -428,12 +422,12 @@
             padding: 7px 10px;
             font-family: var(--font-mono);
             font-size: 11px;
-            color: #6cd4ca;
+            color: var(--cyan);
         }
 
         .rem-banner {
-            background: linear-gradient(90deg, rgba(201, 162, 75, 0.14), var(--bg-panel));
-            border: 1px solid rgba(201, 162, 75, 0.42);
+            background: linear-gradient(90deg, color-mix(in oklab, var(--amber) 14%, transparent), var(--bg-panel));
+            border: 1px solid color-mix(in oklab, var(--amber) 42%, transparent);
             border-radius: var(--radius);
             padding: 10px 14px;
             display: flex;
@@ -459,18 +453,18 @@
         .deliv-card { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; transition: 0.18s; }
         .deliv-card:hover { border-color: var(--border-strong); }
         .deliv-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
-        .tag-badge { font-family: var(--font-mono); font-size: 10px; padding: 2px 7px; border-radius: 5px; background: var(--cyan-dim); border: 1px solid rgba(56, 168, 157, 0.3); color: #6cd4ca; display: inline-block; margin-right: 4px; }
-        .tag-badge.fusion { color: #f08c5c; border-color: rgba(200, 90, 40, 0.35); background: rgba(200, 90, 40, 0.15); }
-        .tag-badge.amber { color: var(--amber); border-color: rgba(201, 162, 75, 0.32); background: var(--amber-dim); }
+        .tag-badge { font-family: var(--font-mono); font-size: 10px; padding: 2px 7px; border-radius: 5px; background: var(--cyan-dim); border: 1px solid color-mix(in oklab, var(--cyan) 30%, transparent); color: var(--cyan); display: inline-block; margin-right: 4px; }
+        .tag-badge.fusion { color: var(--a2); border-color: color-mix(in oklab, var(--a1) 35%, transparent); background: color-mix(in oklab, var(--a1) 15%, transparent); }
+        .tag-badge.amber { color: var(--amber); border-color: color-mix(in oklab, var(--amber) 32%, transparent); background: var(--amber-dim); }
 
         .table-scroll { overflow-x: auto; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-input); }
         table.sb-grid { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-        table.sb-grid th { background: #14181e; color: var(--amber); font-family: var(--font-mono); font-size: 10.5px; text-transform: uppercase; padding: 8px 9px; border-bottom: 1px solid var(--border-strong); text-align: left; }
+        table.sb-grid th { background: rgba(255,255,255,.06); color: var(--amber); font-family: var(--font-mono); font-size: 10.5px; text-transform: uppercase; padding: 8px 9px; border-bottom: 1px solid var(--border-strong); text-align: left; }
         table.sb-grid td { padding: 8px 9px; border-bottom: 1px solid var(--border); vertical-align: top; }
-        .prompt-cell { font-family: var(--font-mono); font-size: 11px; color: #e8d5a3; background: rgba(201, 162, 75, 0.06); }
+        .prompt-cell { font-family: var(--font-mono); font-size: 11px; color: var(--text-main); background: color-mix(in oklab, var(--amber) 6%, transparent); }
 
         .code-box { border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-input); overflow: hidden; }
-        .code-header { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; background: #14181e; border-bottom: 1px solid var(--border-strong); font-family: var(--font-mono); font-size: 11px; color: var(--amber); }
+        .code-header { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; background: rgba(255,255,255,.06); border-bottom: 1px solid var(--border-strong); font-family: var(--font-mono); font-size: 11px; color: var(--amber); }
         pre.code-body { padding: 10px; overflow-x: auto; font-family: var(--font-mono); font-size: 11.5px; color: var(--text-main); max-height: 240px; }
 
         .checklist-box { background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 9px; display: flex; flex-direction: column; gap: 6px; }
@@ -485,34 +479,34 @@
         .book-author { font-size: 12px; color: var(--amber); margin-top: 2px; }
         .book-genre { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); margin-top: 3px; }
         .reading-seg { cursor: pointer; border-radius: 5px; padding: 2px 5px; transition: background 0.2s ease, color 0.2s ease; }
-        .reading-seg:hover { background: rgba(201, 162, 75, 0.14); color: #ffffff; }
-        .reading-seg.active { background: rgba(201, 162, 75, 0.2); color: #fff8eb; border-left: 3px solid var(--amber); font-weight: 500; }
+        .reading-seg:hover { background: color-mix(in oklab, var(--amber) 14%, transparent); color:var(--text-main); }
+        .reading-seg.active { background: color-mix(in oklab, var(--amber) 20%, transparent); color:var(--text-main); border-left: 3px solid var(--amber); font-weight: 500; }
         .reading-seg.read-done { color: #9c9283; }
-        .reader-box { background: #14120e; border: 1px solid #2e2920; border-radius: var(--radius); padding: 20px 24px; display: flex; flex-direction: column; gap: 12px; color: #e8e0cf; }
-        .reader-excerpt { background: #100e0b; border: 1px solid #2e2920; border-radius: 10px; padding: 18px 22px; font-family: var(--font-sans); font-size: 18px; line-height: 1.8; hyphens: auto; color: #e8e0cf; max-height: 340px; overflow-y: auto; white-space: pre-wrap; }
+        .reader-box { background: transparent; border: 1px solid rgba(255,255,255,.12); border-radius: var(--radius); padding: 20px 24px; display: flex; flex-direction: column; gap: 12px; color: var(--text-main); }
+        .reader-excerpt { background: rgba(6,5,14,.42); border: 1px solid rgba(255,255,255,.12); border-radius: 10px; padding: 18px 22px; font-family: var(--font-sans); font-size: 18px; line-height: 1.8; hyphens: auto; color: var(--text-main); max-height: 340px; overflow-y: auto; white-space: pre-wrap; }
 
         /* Moodboard */
         .mood-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 9px 11px; margin-bottom: 12px; }
         .mood-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
         .mood-card { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; transition: 0.18s; }
         .mood-card:hover { border-color: var(--border-strong); }
-        .mood-img-wrap { position: relative; width: 100%; height: 160px; background: #080a0d; overflow: hidden; }
+        .mood-img-wrap { position: relative; width: 100%; height: 160px; background: rgba(6,5,14,.42); overflow: hidden; }
         .mood-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
         .palette-bar { display: grid; grid-template-columns: repeat(5, 1fr); height: 28px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-        .swatch-btn { border: none; border-radius: 0; padding: 0; justify-content: center; font-family: var(--font-mono); font-size: 9.5px; font-weight: 700; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85); color: #ffffff; }
+        .swatch-btn { border: none; border-radius: 0; padding: 0; justify-content: center; font-family: var(--font-mono); font-size: 9.5px; font-weight: 700; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85); color:var(--text-main); }
         .mood-body { padding: 12px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
         .mood-meta-line { font-size: 12px; color: var(--text-muted); line-height: 1.4; }
         .mood-noimg { height: 100%; display: grid; place-items: center; text-align: center; color: var(--text-muted); font-size: 12px; padding: 10px; }
         .mood-empty { grid-column: 1 / -1; padding: 18px; text-align: center; border: 1px dashed var(--border-strong); border-radius: 10px; }
-        .mood-title { font-family: var(--font-sans); font-size: 0.95rem; color: #fff; }
+        .mood-title { font-family: var(--font-sans); font-size: 0.95rem; color:var(--text-main); }
         .btn-xs { padding: 2px 6px; font-size: 0.68rem; }
         .photo-kind-bar { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 10px; }
         .photo-kind-bar .radar-tab { flex: 0 0 auto; padding: 5px 12px; font-size: 11.5px; }
-        .daily-figure { background: radial-gradient(circle at center, #161b24 0%, #080a0d 100%); border: 1px solid var(--border-strong); border-radius: 12px; padding: 14px; display: flex; justify-content: center; align-items: center; }
+        .daily-figure { background: radial-gradient(circle at center, #161b24 0%, rgba(6,5,14,.42) 100%); border: 1px solid var(--border-strong); border-radius: 12px; padding: 14px; display: flex; justify-content: center; align-items: center; }
         .daily-figure img { max-width: 100%; max-height: 460px; object-fit: contain; border-radius: 6px; box-shadow: 0 16px 40px rgba(0,0,0,0.75); }
-        .daily-title { font-family: var(--font-serif); font-size: 1.05rem; letter-spacing: 0.04em; color: #fff; }
-        .daily-why { font-family: var(--font-sans); font-style: italic; color: #e8dcc0; margin-top: 6px; font-size: 1rem; }
-        .mood-prompt-box { background: var(--bg-input); border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; font-family: var(--font-mono); font-size: 11px; color: #e8d5a3; }
+        .daily-title { font-family: var(--font-serif); font-size: 1.05rem; letter-spacing: 0.04em; color:var(--text-main); }
+        .daily-why { font-family: var(--font-sans); font-style: italic; color: var(--text-main); margin-top: 6px; font-size: 1rem; }
+        .mood-prompt-box { background: var(--bg-input); border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; font-family: var(--font-mono); font-size: 11px; color: var(--text-main); }
 
         /* Goûts & CLAUDE.md dans modales */
         .taste-add-row { display: flex; flex-direction: column; gap: 6px; margin-bottom: 9px; }
@@ -528,11 +522,11 @@
         .threshold-controls input[type="number"] { width: 56px; text-align: center; font-family: var(--font-mono); padding: 3px; }
         .tastes-list { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow-y: auto; padding-right: 2px; }
         .taste-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 7px 9px; }
-        .taste-item.overdue { border-color: rgba(201, 162, 75, 0.55); background: rgba(201, 162, 75, 0.08); }
+        .taste-item.overdue { border-color: color-mix(in oklab, var(--amber) 55%, transparent); background: color-mix(in oklab, var(--amber) 8%, transparent); }
         .taste-info { min-width: 0; flex: 1; }
         .taste-word { font-size: 13px; font-weight: 600; color: var(--text-main); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .taste-submeta { display: flex; flex-wrap: wrap; gap: 5px; font-size: 11px; color: var(--text-muted); margin-top: 2px; }
-        .cat-pill { font-family: var(--font-mono); font-size: 10px; padding: 1px 6px; border-radius: 4px; background: var(--amber-dim); border: 1px solid rgba(201, 162, 75, 0.28); color: var(--amber); }
+        .cat-pill { font-family: var(--font-mono); font-size: 10px; padding: 1px 6px; border-radius: 4px; background: var(--amber-dim); border: 1px solid color-mix(in oklab, var(--amber) 28%, transparent); color: var(--amber); }
         .age-tag.stale { color: var(--rust); font-weight: 700; }
         .taste-actions { display: flex; gap: 3px; flex-shrink: 0; }
         .taste-actions button { padding: 3px 6px; font-size: 11px; }
@@ -567,8 +561,8 @@
             box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
             z-index: 50;
         }
-        .corner-left { left: 14px; border-color: rgba(201, 162, 75, 0.45); }
-        .corner-right { right: 14px; border-color: rgba(56, 168, 157, 0.45); }
+        .corner-left { left: 14px; border-color: color-mix(in oklab, var(--amber) 45%, transparent); }
+        .corner-right { right: 14px; border-color: color-mix(in oklab, var(--cyan) 45%, transparent); }
 
         @media (max-width: 720px) {
             body { padding-bottom: 16px; }
@@ -602,20 +596,20 @@
         .player-deck { display: flex; flex-direction: column; gap: 5px; }
         .player-row { display: flex; align-items: center; gap: 5px; }
         .player-row select { flex: 1; min-width: 0; font-size: 11.5px; padding: 4px 6px; }
-        canvas#music-eq { width: 100%; height: 24px; background: #080a0d; border-radius: 5px; display: block; }
+        canvas#music-eq { width: 100%; height: 24px; background: rgba(6,5,14,.42); border-radius: 5px; display: block; }
 
         .radar-tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; margin-bottom: 6px; }
         .radar-tab { justify-content: center; font-size: 10.5px; padding: 4px 5px; background: var(--bg-input); border-color: var(--border); color: var(--text-muted); }
-        .radar-tab.active { background: var(--rust); border-color: var(--rust); color: #ffffff; font-weight: 600; }
+        .radar-tab.active { background: var(--rust); border-color: var(--rust); color:var(--text-main); font-weight: 600; }
         .radar-feed { display: flex; flex-direction: column; gap: 6px; max-height: 170px; overflow-y: auto; padding-right: 2px; }
         .radar-card { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 4px; transition: 0.18s; }
         .radar-card:hover { border-color: var(--border-strong); }
         .radar-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
         .src-badge { font-family: var(--font-mono); font-size: 9.5px; font-weight: 600; padding: 2px 6px; border-radius: 4px; }
-        .src-claude { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(201, 162, 75, 0.25); }
-        .src-three { background: var(--cyan-dim); color: #6cd4ca; border: 1px solid rgba(56, 168, 157, 0.3); }
-        .src-ghtaste { background: rgba(200, 90, 40, 0.15); color: #f08c5c; border: 1px solid rgba(200, 90, 40, 0.3); }
-        .src-ghtrend { background: var(--emerald-dim); color: var(--emerald); border: 1px solid rgba(79, 191, 130, 0.3); }
+        .src-claude { background: var(--amber-dim); color: var(--amber); border: 1px solid color-mix(in oklab, var(--amber) 25%, transparent); }
+        .src-three { background: var(--cyan-dim); color: var(--cyan); border: 1px solid color-mix(in oklab, var(--cyan) 30%, transparent); }
+        .src-ghtaste { background: color-mix(in oklab, var(--a1) 15%, transparent); color: var(--a2); border: 1px solid color-mix(in oklab, var(--a1) 30%, transparent); }
+        .src-ghtrend { background: var(--emerald-dim); color: var(--emerald); border: 1px solid color-mix(in oklab, var(--emerald) 30%, transparent); }
         .radar-title { font-size: 12px; font-weight: 600; color: var(--text-main); line-height: 1.3; }
         .radar-desc { font-size: 11px; color: var(--text-muted); line-height: 1.32; }
         .radar-footer { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
@@ -663,7 +657,7 @@
         }
         body.immersive .yt-dock { display: none; }
         body.immersive .immersive-veil-ctl { display: inline-flex; }
-        body.immersive #btn-immersive { background: var(--rust); color: #fff; border-color: var(--rust); }
+        body.immersive #btn-immersive { background: var(--rust); color:var(--text-main); border-color: var(--rust); }
         body.immersive .main-stage { position: relative; z-index: 2; }
         body.immersive header { background: rgba(11, 13, 16, 0.55); }
         /* Panneaux en verre dépoli pour rester lisibles au-dessus de la vidéo */
@@ -690,7 +684,7 @@
         .lyrics-lines { font-family: var(--font-sans); text-align: center; min-height: 64px; }
         .lyrics-lines .lyr[data-lk] { cursor: pointer; }
         .lyrics-lines .lyr { font-size: 11.5px; color: var(--text-muted); min-height: 1.3em; transition: color .2s; }
-        .lyrics-lines .lyr.cur { font-size: 14px; color: #fff8eb; font-weight: 600; }
+        .lyrics-lines .lyr.cur { font-size: 14px; color:var(--text-main); font-weight: 600; }
         .lyrics-plain { font-size: 11.5px; white-space: pre-wrap; max-height: 120px; overflow-y: auto; text-align: left; color: var(--text-main); }
         .lyrics-msg { font-size: 11px; color: var(--text-muted); padding-top: 18px; }
         .lyrics-overlay { display: none; }
@@ -698,7 +692,7 @@
         body.immersive.lyrics-on .lyrics-overlay {
             display: flex; flex-direction: column; gap: .35em; position: fixed; left: 50%; bottom: 18vh; transform: translateX(-50%); z-index: 45; width: min(90vw, 1000px);
             text-align: center; pointer-events: none; font-family: var(--font-serif); letter-spacing: 0.04em;
-            color: #fff8eb; text-shadow: 0 2px 18px rgba(0,0,0,0.9), 0 0 2px rgba(0,0,0,0.9);
+            color:var(--text-main); text-shadow: 0 2px 18px rgba(0,0,0,0.9), 0 0 2px rgba(0,0,0,0.9);
         }
         /* ⚙️ Paroles en grand : taille de la ligne en cours et des lignes voisines */
         .lyrics-overlay .ov { transition: opacity .3s, transform .3s; }
@@ -712,12 +706,12 @@
         body.lyrics-mode .lyrics-overlay .ov.prev, body.lyrics-mode .lyrics-overlay .ov.next { font-size: clamp(16px, 2.2vw, 28px); }
         body.lyrics-mode .lyrics-mode-bar {
             display: flex; align-items: center; gap: 8px; position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 60; width: max-content;
-            background: rgba(11, 13, 16, .62); border: 1px solid rgba(201,162,75,.35); border-radius: 999px; padding: 6px 12px;
+            background: rgba(11, 13, 16, .62); border: 1px solid color-mix(in oklab, var(--amber) 35%, transparent); border-radius: 999px; padding: 6px 12px;
             backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); max-width: 94vw; flex-wrap: wrap; justify-content: center;
         }
         .lyrics-mode-bar button { padding: 3px 9px; font-size: 13px; border-radius: 999px; }
         .lm-now { display: flex; flex-direction: column; max-width: 40vw; font-size: 12px; line-height: 1.25; }
-        .lm-now strong { font-family: var(--font-sans); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .lm-now strong { font-family: var(--font-sans); color:var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .lm-now span { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .lm-veil { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-muted); }
         .lm-veil input { width: 70px; accent-color: var(--amber); }
@@ -727,17 +721,17 @@
         .art-pick form { display: flex; gap: 6px; flex: 1 1 240px; }
         .art-pick input { flex: 1; min-width: 0; }
         .art-strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
-        .art-strip button { flex: 0 0 auto; width: 74px; height: 74px; padding: 0; border: 1px solid var(--border-strong); border-radius: 7px; overflow: hidden; background: #0b0d10; opacity: .7; }
+        .art-strip button { flex: 0 0 auto; width: 74px; height: 74px; padding: 0; border: 1px solid var(--border-strong); border-radius: 7px; overflow: hidden; background: rgba(6,5,14,.42); opacity: .7; }
         .art-strip button.on, .art-strip button:hover { opacity: 1; border-color: var(--amber); }
         .art-strip img { width: 100%; height: 100%; object-fit: cover; display: block; }
-        .art-cartel { border-left: 3px solid var(--amber); padding: 4px 10px; margin: 6px 0; background: rgba(201,162,75,.06); border-radius: 0 6px 6px 0; }
+        .art-cartel { border-left: 3px solid var(--amber); padding: 4px 10px; margin: 6px 0; background: color-mix(in oklab, var(--amber) 6%, transparent); border-radius: 0 6px 6px 0; }
         .cartel-artist { font-family: var(--font-sans); font-weight: 700; font-size: 14px; letter-spacing: .02em; }
         .cartel-work { font-family: var(--font-serif); font-size: 15px; }
         .cartel-meta { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); margin-top: 2px; }
         .now-info { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .dj-source { display: flex; gap: 0; margin-bottom: 5px; border: 1px solid var(--border-strong); border-radius: 7px; overflow: hidden; }
         .dj-source button { flex: 1; justify-content: center; border: none; border-radius: 0; padding: 4px 6px; font-size: 0.7rem; background: transparent; color: var(--text-muted); }
-        .dj-source button[aria-checked="true"] { background: rgba(201,162,75,.2); color: #ffe7b0; font-weight: 600; }
+        .dj-source button[aria-checked="true"] { background: color-mix(in oklab, var(--amber) 20%, transparent); color:var(--text-main); font-weight: 600; }
         .music-mode { font-size: 10px; padding: 1px 4px; max-width: 150px; }
         .live-dot { cursor: help; }
         .cfg-section { border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 10px; }
@@ -802,7 +796,7 @@
         .data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
         .data-table th { text-align: left; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--amber); border-bottom: 1px solid var(--border-strong); padding: 5px 6px; }
         .data-table td { border-bottom: 1px solid var(--border); padding: 5px 6px; vertical-align: middle; }
-        .data-table td.strong { color: #fff; font-weight: 600; }
+        .data-table td.strong { color:var(--text-main); font-weight: 600; }
         .data-table select { padding: 2px 4px; font-size: 11.5px; }
         .row-actions { white-space: nowrap; text-align: right; }
         .table-scroll { overflow-x: auto; }
@@ -815,7 +809,7 @@
         .agenda-date { font-family: var(--font-serif); font-size: 12px; letter-spacing: .1em; color: var(--amber); text-transform: capitalize; margin-bottom: 3px; }
         .agenda-ev { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; border-bottom: 1px dashed var(--border); flex-wrap: wrap; }
         .agenda-time { font-family: var(--font-mono); font-size: 11px; color: var(--cyan); min-width: 52px; }
-        .agenda-title { color: #fff; }
+        .agenda-title { color:var(--text-main); }
         .agenda-loc { font-size: 11px; color: var(--text-muted); }
         .todo-row { display: flex; align-items: center; gap: 8px; padding: 5px 2px; border-bottom: 1px solid var(--border); }
         .todo-row.done .todo-title { text-decoration: line-through; color: var(--text-muted); }
@@ -831,10 +825,10 @@
         .wp-frame { width: 100%; height: 520px; border: 1px solid var(--border-strong); border-radius: 10px; background: #141311; margin-bottom: 8px; }
         .wp-log { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
         .wp-msg { padding: 6px 9px; border-radius: 8px; font-size: 12.5px; }
-        .wp-msg.me { align-self: flex-end; background: var(--amber-dim); color: #f4e6c4; }
+        .wp-msg.me { align-self: flex-end; background: var(--amber-dim); color:var(--text-main); }
         .wp-msg.bot { background: var(--bg-input); border: 1px solid var(--border); }
         .wp-steps { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); margin-bottom: 4px; }
-        .anecdote-title { font-family: var(--font-serif); color: #fff; margin-top: 10px; }
+        .anecdote-title { font-family: var(--font-serif); color:var(--text-main); margin-top: 10px; }
         .anecdote-title em { font-family: var(--font-sans); color: var(--text-muted); font-weight: 400; }
         .anecdote-text { white-space: pre-wrap; font-size: 14px; line-height: 1.65; margin-top: 6px; max-height: 340px; overflow-y: auto; }
         .anecdote-sb { margin-top: 8px; }
@@ -946,15 +940,182 @@
         .review-list label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; } .review-list label > span { min-width: 0; overflow-wrap: anywhere; } .review-list small { color: var(--text-muted); } .review-list select { flex: 0 0 150px; }
         .film-shots { margin-top: 10px; font-size: 13.5px; } .film-shots ul { margin: 4px 0 0 18px; } .art-link { margin-top: 6px; font-size: 13px; color: var(--amber); }
         .game-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
-        .game-card { display: grid; justify-items: start; align-content: start; gap: 4px; text-align: left; white-space: normal; padding: 16px; min-height: 132px; border: 0; border-radius: var(--radius); background: var(--game); color: #fff; font-family: var(--font-sans); font-size: 13px; line-height: 1.4; }
+        .game-card { display: grid; justify-items: start; align-content: start; gap: 4px; text-align: left; white-space: normal; padding: 16px; min-height: 132px; border: 0; border-radius: var(--radius); background: var(--game); color:var(--text-main); font-family: var(--font-sans); font-size: 13px; line-height: 1.4; }
         .game-card strong { font-size: 17px; line-height: 1.2; } .game-card:hover { filter: brightness(1.12); background: var(--game); } .game-icon { font-size: 26px; line-height: 1.2; }
-        .game-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; } .game-bar strong { margin-right: auto; font-size: 15px; } .game-bar input[type=range] { width: 90px; } #btn-game-live.on { background: var(--rust); color: #fff; border-color: var(--rust); }
+        .game-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; } .game-bar strong { margin-right: auto; font-size: 15px; } .game-bar input[type=range] { width: 90px; } #btn-game-live.on { background: var(--rust); color:var(--text-main); border-color: var(--rust); }
         #game-frame { display: block; width: 100%; height: min(78dvh, 860px); min-height: 460px; border: 1px solid var(--border-strong); border-radius: 10px; background: #0d0c0b; } #game-frame:fullscreen { height: 100dvh; border: 0; border-radius: 0; }
         #game-status { margin-top: 6px; font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
         .adv-stats { display: flex; flex-wrap: wrap; gap: 14px; margin: 6px 0; font-family: var(--font-mono); font-size: 12.5px; } .adv-stats b { color: var(--amber); font-size: 15px; } .adv-log { margin: 6px 0 0 4px; list-style: none; font-size: 12.5px; color: var(--text-muted); }
+
+        /* =====================================================================
+           v18 — VERRE : halo coloré, panneaux translucides, boutons en pilule, icônes au trait
+           Les couleurs viennent de trois teintes (--h1, --h2, --h3) que le script règle selon la musique ou l'onglet.
+           ===================================================================== */
+        .aurora { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--bg-root); pointer-events: none; transition: --h1 1.2s var(--ease), --h2 1.2s var(--ease), --h3 1.2s var(--ease), --c 1.2s var(--ease); }
+        .aurora i {
+            position: absolute; left: 50%; top: 50%; width: 150vmax; height: 150vmax; margin: -75vmax 0 0 -75vmax; border-radius: 50%; opacity: var(--halo); animation: aurora-turn 140s linear infinite;
+            background:
+                radial-gradient(38% 38% at 27% 30%, oklch(.68 calc(.19 * var(--c)) var(--h1) / .95), transparent 72%),
+                radial-gradient(34% 34% at 74% 34%, oklch(.74 calc(.14 * var(--c)) var(--h2) / .7), transparent 72%),
+                radial-gradient(42% 42% at 64% 74%, oklch(.52 calc(.21 * var(--c)) var(--h3) / .95), transparent 72%),
+                radial-gradient(34% 34% at 24% 72%, oklch(.42 calc(.17 * var(--c)) calc(var(--h3) + 30) / .8), transparent 72%);
+        }
+        .aurora::after { content: ""; position: absolute; inset: 0; background: radial-gradient(90% 90% at 50% 45%, rgba(11, 10, 20, .42), rgba(11, 10, 20, .05) 60%, rgba(11, 10, 20, .35)); }
+        @keyframes aurora-turn { to { transform: rotate(360deg); } }
+        body.no-motion .aurora i, body.modal-open .aurora i { animation-play-state: paused; }
+        body.immersive .aurora { display: none; }
+        html { background: var(--bg-root); }
+        body { background: none; font-size: 16px; line-height: 1.5; font-optical-sizing: auto; }
+
+        /* --- Icônes : le script remplace l'emoji de tête d'un bouton ou d'un titre par son dessin (l'emoji reste dans le texte, invisible) --- */
+        .ic { display: inline-grid; place-items: center; flex: none; vertical-align: -0.2em; }
+        .ic svg { width: 1.2em; height: 1.2em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+        .ic.fill svg { fill: currentColor; stroke-width: 1.4; }
+        .ic b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+        .ic.spin svg { animation: ic-spin 1.1s linear infinite; } @keyframes ic-spin { to { transform: rotate(360deg); } }
+
+        /* --- Boutons --- */
+        button {
+            position: relative; justify-content: center; gap: 8px; min-height: 38px; padding: 6px 16px 4px; border-radius: 999px; border: 1px solid var(--border); background: rgba(255, 255, 255, .09);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .13); color: var(--text-main); font: 500 15px/1.45 var(--font-sans); transition: transform .2s var(--ease), background-color .2s, border-color .2s, box-shadow .2s;
+        }
+        button:hover:not(:disabled) { background: rgba(255, 255, 255, .17); border-color: rgba(255, 255, 255, .3); color:var(--text-main); }
+        button:active:not(:disabled) { transform: scale(.96); }
+        button .ic { color: var(--amber); }
+        .btn-cyan, .btn-emerald, .btn-brass { background: rgba(255, 255, 255, .09); border-color: var(--border); color: var(--text-main); }
+        .btn-cyan:hover:not(:disabled), .btn-emerald:hover:not(:disabled), .btn-brass:hover:not(:disabled) { background: rgba(255, 255, 255, .17); border-color: rgba(255, 255, 255, .3); }
+        .btn-amber, .btn-connect-hero, .btn-amber:hover:not(:disabled) { background: linear-gradient(135deg, var(--p1), var(--p2)); border-color: rgba(255, 255, 255, .22); color:var(--text-main); font-weight: 600; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 10px 24px -12px var(--p1); }
+        .btn-amber:hover:not(:disabled), .btn-connect-hero:hover:not(:disabled) { filter: brightness(1.14); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 14px 28px -10px var(--p1); }
+        .btn-amber .ic, .btn-connect-hero .ic, .btn-danger .ic, button.active .ic, button.on .ic { color: inherit; }
+        .btn-connect-hero { min-height: 48px; padding: 8px 24px; font-size: 17px; border-radius: 999px; letter-spacing: 0; }
+        .btn-danger, .btn-danger:hover:not(:disabled) { background: oklch(.55 .17 18 / .34); border-color: oklch(.72 .15 18 / .5); color: #ffd9d6; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12); }
+        .btn-danger:hover:not(:disabled) { background: oklch(.55 .17 18 / .55); }
+        .btn-connect-hero.btn-danger { background: oklch(.5 .17 18 / .75); color:var(--text-main); }
+        button.ic-only { width: 38px; padding: 0; }
+        .btn-xs, .row-actions button, .taste-actions button, .yt-immersive-bar button, .ytq-row button { min-height: 30px; padding: 3px 12px; font-size: 13.5px; gap: 6px; box-shadow: none; }
+        .btn-xs.ic-only, .row-actions button.ic-only, .taste-actions button.ic-only, .yt-immersive-bar button.ic-only, .ytq-row button.ic-only { width: 30px; padding: 0; }
+        @media (pointer: coarse) { .btn-xs, .row-actions button, .taste-actions button, .ytq-row button, .yt-immersive-bar button { min-height: 36px; } .btn-xs.ic-only, .row-actions button.ic-only, .taste-actions button.ic-only, .yt-immersive-bar button.ic-only { width: 36px; } }
+        /* Boutons qui sont autre chose qu'une pilule */
+        .swatch-btn, .art-strip button, .star, .taste-stars button, .list-open, .cover-card, .game-card { box-shadow: none; min-height: 0; }
+        .star, .taste-stars button { padding: 0 1px; border: 0; background: none; border-radius: 4px; font-size: 18px; color: rgba(255, 255, 255, .26); } .taste-stars button { font-size: 15px; opacity: 1; color: rgba(255, 255, 255, .26); }
+        .star:hover:not(:disabled), .taste-stars button:hover:not(:disabled), .list-open:hover:not(:disabled) { background: none; }
+        .star.on, .taste-stars button.on { color: var(--amber); }
+        .swatch-btn { padding: 0; border: 0; border-radius: 0; font: 600 10px var(--font-mono); }
+        .list-open { border-radius: 12px; padding: 4px 8px; align-items: flex-start; }
+
+        /* --- Champs --- */
+        input[type="text"], input[type="password"], input[type="number"], input[type="date"], input[type="time"], select, textarea, textarea.idea-box, textarea.claude-unified {
+            min-height: 40px; padding: 7px 15px 5px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-input); color: var(--text-main); font: 400 15px/1.6 var(--font-sans); outline: none; transition: border-color .2s, box-shadow .2s;
+        }
+        textarea.idea-box, textarea.claude-unified, .journal-box { padding: 14px 16px; } textarea.claude-unified, .journal-box { font: 400 12.5px/1.55 var(--font-mono); }
+        input:not([type="range"], [type="checkbox"]) { padding-block: 0 !important; line-height: 38px !important; }   /* ligne haute : les accents des capitales ne sont pas rognés */
+        input::placeholder { line-height: 38px !important; overflow: visible !important; }
+        input::placeholder, textarea::placeholder { color: rgba(246, 243, 255, .55); }
+        input:focus, select:focus, textarea:focus { border-color: var(--amber); box-shadow: 0 0 0 4px color-mix(in oklab, var(--amber) 18%, transparent); }
+        select { appearance: none; -webkit-appearance: none; padding-right: 34px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23d9d4e8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 13px center; }
+        option, optgroup { background: #17141f; color: #f6f3ff; }
+        input[type="checkbox"] { accent-color: var(--p1); width: 17px; height: 17px; }
+        input[type="range"] { -webkit-appearance: none; appearance: none; height: 22px; min-height: 0; padding: 0; border: 0; background: none; cursor: pointer; --v: 50%; }
+        input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--amber) var(--v), rgba(255, 255, 255, .22) var(--v)); }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 15px; height: 15px; margin-top: -5.5px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .5); transition: transform .2s var(--ease), box-shadow .2s; }
+        input[type="range"]:hover::-webkit-slider-thumb, input[type="range"]:focus-visible::-webkit-slider-thumb { transform: scale(1.15); box-shadow: 0 2px 8px rgba(0, 0, 0, .5), 0 0 0 7px rgba(255, 255, 255, .16); }
+        input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .22); } input[type="range"]::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--amber); } input[type="range"]::-moz-range-thumb { width: 15px; height: 15px; border: 0; background: #fff; }
+
+        /* --- Surfaces --- */
+        header { background: rgba(11, 10, 20, .5); backdrop-filter: blur(22px) saturate(1.4); -webkit-backdrop-filter: blur(22px) saturate(1.4); border-bottom-color: rgba(255, 255, 255, .1); }
+        .panel, .capture-box, .corner-widget, .center-tabs-bar, .reader-box { position: relative; background: linear-gradient(160deg, rgba(255, 255, 255, .11), rgba(255, 255, 255, .03) 45%, rgba(255, 255, 255, .05)), var(--bg-panel); border: 1px solid rgba(255, 255, 255, .15); border-radius: var(--radius); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 30px 70px -40px rgba(0, 0, 0, .9); }
+        .corner-widget { position: fixed; }
+        .panel { padding: 22px; } .capture-box { padding: 14px 16px; margin: 0; border-left-width: 1px; }
+        .hero-live-panel { gap: 16px; }
+        .main-stage { gap: 18px; padding-top: 24px; } .center-view { gap: 18px; }
+        .panel-head { border-bottom: 0; padding-bottom: 0; margin-bottom: 16px; gap: 10px; }
+        .panel-title, .corner-title, h2.panel-title, .modal-box .panel-title { font: 500 23px/1.15 var(--font-serif); font-size: 23px !important; letter-spacing: -.01em; text-transform: none; color: var(--text-main); gap: 11px; }
+        .corner-title { font-size: 19px !important; display: inline-flex; align-items: center; gap: 9px; } .corner-head { border: 0; margin-bottom: 10px; padding: 0; }
+        .panel-title .ic, .corner-title .ic { color: var(--amber); }
+        .brand-title { font: 500 21px/1 var(--font-serif); letter-spacing: -.01em; text-transform: none; }
+        .brand-logo { width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .25); background: conic-gradient(from 120deg, var(--a1), var(--a3), var(--a2), var(--a1)); color:var(--text-main); font: 600 16px var(--font-serif); text-shadow: 0 1px 4px rgba(0, 0, 0, .6); box-shadow: none; }
+        .status-pill, .mono-chip, .tag-badge, .cat-pill, .style-chip, .src-badge { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .13); background: rgba(255, 255, 255, .08); color: var(--text-main); font: 500 11.5px/1.3 var(--font-mono); padding: 3px 10px; }
+        .status-pill { padding: 5px 12px; } .status-pill.ok, .status-pill.live { color: var(--emerald); border-color: oklch(.82 .15 155 / .4); background: oklch(.82 .15 155 / .1); } .status-pill .ic, .cat-pill .ic, .tag-badge .ic { color: var(--amber); }
+        .chk-label { font-size: 15px; gap: 8px; } .chk-label .ic { color: var(--amber); margin-right: 5px; } .hint-text { font-size: 14px; } .book-genre, .taste-submeta, .radar-desc, .cartel-meta { font-size: 12px; }
+        .scope-box, .transcript-box, .code-box, .checklist-box, .file-sync-bar, .threshold-box, .mood-toolbar, .cascade-pipeline, .live-toggles, .cfg-section, .lyrics-panel, .fix-panel, .deliv-card, .book-card, .mood-card, .radar-card, .taste-item, .list-card, .reader-excerpt { border-radius: 18px; border-color: rgba(255, 255, 255, .1); }
+        .scope-box, .transcript-box { padding: 12px 14px; } .transcript-box { font-size: 15.5px; height: 122px; } canvas#live-scope { background: none; } canvas#music-eq { background: none; }
+        .tr-user { background: rgba(255, 255, 255, .14); border: 0; border-radius: 16px 16px 4px 16px; padding: 6px 13px; } .tr-ai { background: rgba(255, 255, 255, .06); border: 0; border-radius: 16px 16px 16px 4px; padding: 7px 13px; } .tr-sys { font-size: 12px; }
+        .deliv-card, .book-card, .radar-card { transition: background-color .25s, border-color .25s, transform .25s var(--ease); } .book-card { padding: 15px; } .book-card:hover, .radar-card:hover, .deliv-card:hover { background: rgba(255, 255, 255, .12); }
+        .book-title, .taste-word, .radar-title { font-size: 15.5px; }
+        .list-card { padding: 9px; } .song-row, .todo-row, .capture-row, .agenda-ev { border-color: rgba(255, 255, 255, .09); border-bottom-style: solid; padding: 9px 4px; }
+        .cover { border-radius: 14px; background-image: linear-gradient(140deg, oklch(.45 calc(.12 * var(--c)) var(--h1)), oklch(.3 calc(.12 * var(--c)) var(--h3))); } .cover-card { padding: 10px; border-radius: 20px; background: rgba(255, 255, 255, .06); } .cover-card strong { font-size: 15.5px; }
+        .daily-figure { background: rgba(6, 5, 14, .5); border-radius: 22px; padding: 12px; } .daily-figure img { border-radius: 14px; } .daily-title { font-size: 26px; letter-spacing: -.01em; line-height: 1.15; } .daily-why { font-size: 17px; color: var(--text-main); }
+        .art-cartel { border: 0; background: rgba(255, 255, 255, .07); border-radius: 18px; padding: 14px 18px; } .cartel-artist, .cartel-work { font: 500 19px/1.2 var(--font-serif); letter-spacing: 0; } .art-strip button { border-radius: 14px; } .art-strip button.on { box-shadow: 0 0 0 2px var(--amber); }
+        .yt-dock, #yt-player-wrap { border-radius: 18px; } .yt-dock { height: 164px; margin-bottom: 12px; } body.immersive #yt-player-wrap { border-radius: 0; }
+        .modal-backdrop { background: rgba(7, 6, 14, .62); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+        .modal-box { background: var(--bg-solid); border: 1px solid rgba(255, 255, 255, .17); border-radius: 30px; padding: 24px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 40px 100px -30px #000; } .modal-box .panel-head { position: static; background: none; padding: 0; } .modal-box > .panel-head { position: sticky; background: var(--bg-solid); top: -24px; margin: -24px -24px 6px; padding: 20px 24px 12px; z-index: 3; }
+        .field-group label { font: 400 14px var(--font-sans); }
+        .toast { top: 78px; background: var(--bg-solid); border-color: rgba(255, 255, 255, .24); border-radius: 999px; padding: 11px 20px; font: 500 15px/1.35 var(--font-sans); max-width: min(92vw, 640px); }
+        .data-table th, table.sb-grid th { letter-spacing: .02em; text-transform: none; font-size: 12px; background: none; color: var(--text-muted); font-weight: 500; } .data-table { font-size: 14px; } .data-table select { min-height: 32px; padding: 3px 28px 3px 10px; font-size: 13px; }
+        .ws-label { font: 500 14px var(--font-sans); letter-spacing: 0; text-transform: none; } .agenda-date { font-size: 17px; letter-spacing: 0; }
+        #tastes-review { border-color: color-mix(in oklab, var(--amber) 45%, transparent); border-radius: 18px; padding: 12px 14px; }
+        summary { border-radius: 8px; } .capture-box summary, #tastes-review summary { font: 400 14px var(--font-sans); }
+        .capture-last { font-size: 15px; } .review-list select { min-height: 34px; padding: 4px 30px 4px 12px; }
+
+        /* --- Onglets : une seule rangée, icône au-dessus du nom --- */
+        .center-tabs-bar { flex-wrap: nowrap; gap: 2px; padding: 6px; overflow-x: auto; scrollbar-width: none; } .center-tabs-bar::-webkit-scrollbar { display: none; }
+        .center-tab-btn { flex: 1 0 auto; min-width: 54px; flex-direction: column; gap: 5px; min-height: 58px; padding: 9px 5px 6px; border: 1px solid transparent; border-radius: 20px; background: none; box-shadow: none; color: var(--text-muted); font: 500 13px/1.2 var(--font-sans); }
+        .center-tab-btn .ic svg { width: 21px; height: 21px; } .center-tab-btn .ic { color: inherit; }
+        .center-tab-btn.active, .center-tab-btn.active:hover { background: rgba(255, 255, 255, .17); border-color: rgba(255, 255, 255, .2); color:var(--text-main); font-weight: 600; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22); } .center-tab-btn.active .ic { color: var(--amber); }
+
+        /* --- Choix en rangée : la sélection est pleine, le reste est discret --- */
+        .radar-tab { min-height: 32px; padding: 4px 14px; font: 500 13.5px/1.2 var(--font-sans); background: rgba(255, 255, 255, .06); border-color: transparent; box-shadow: none; } .photo-kind-bar .radar-tab, .tastes-domains .radar-tab { font-size: 14px; padding: 5px 15px; }
+        .radar-tab.active, .radar-tab.active:hover, .mview-tabs button.active, .mview-tabs button.active:hover { background: #f6f3ff; border-color: #f6f3ff; color: #1a1526; font-weight: 600; } .radar-tab.active .ic, .mview-tabs button.active .ic { color: inherit; }
+        .dj-source { border: 0; background: rgba(6, 5, 14, .42); border-radius: 999px; padding: 3px; margin: 0; } .dj-source button { min-height: 32px; border-radius: 999px; font-size: 13.5px; box-shadow: none; } .dj-source button[aria-checked="true"] { background: rgba(255, 255, 255, .18); color:var(--text-main); }
+
+        /* --- Lecteur --- */
+        .corner-widget { bottom: 18px; padding: 18px; } .corner-left { left: 18px; width: 336px; max-height: calc(100dvh - 92px); overflow-y: auto; scrollbar-width: none; } .corner-left::-webkit-scrollbar { display: none; } .corner-right { right: 18px; } .corner-left, .corner-right { border-color: rgba(255, 255, 255, .15); }
+        .np { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 16px; align-items: center; }
+        .np-disc { position: relative; width: 84px; height: 84px; }
+        .vinyl { position: absolute; inset: 0; border-radius: 50%; background: repeating-radial-gradient(circle, #131019 0 1.5px, #221d2c 1.5px 2.5px); box-shadow: 0 16px 30px -14px #000, inset 0 0 0 1px rgba(255, 255, 255, .1); animation: ic-spin 5s linear infinite paused; }
+        .vinyl::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, .2) 46%, transparent 60%); }
+        .vinyl span { position: absolute; inset: 24%; border-radius: 50%; background: conic-gradient(from 120deg, var(--a1), var(--a3), var(--a2), var(--a1)) center / cover; box-shadow: 0 0 0 2px rgba(0, 0, 0, .55); }
+        .vinyl span::after { content: ""; position: absolute; inset: 44%; border-radius: 50%; background: #0b0a14; }
+        .np-arm { position: absolute; right: -7px; top: -5px; width: 4px; height: 56px; border-radius: 2px; background: linear-gradient(#efecf8, #8f8ba3); transform-origin: 50% 5%; transform: rotate(4deg); transition: transform .7s var(--ease); } .np-arm::before { content: ""; position: absolute; left: -4px; top: -5px; width: 12px; height: 12px; border-radius: 50%; background: #dcd8ea; }
+        .playing .vinyl { animation-play-state: running; } .playing .np-arm { transform: rotate(27deg); }
+        .np-title { font: 500 20px/1.15 var(--font-serif); letter-spacing: -.01em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; } .np-artist { margin-top: 3px; font-size: 14.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #player-status-chip { margin-top: 8px; font-size: 10.5px; }
+        .np-seek { margin: 14px 0 6px; } .np-seek input { display: block; width: 100%; } .np-times { display: flex; justify-content: space-between; font: 400 11.5px var(--font-mono); color: var(--text-muted); } .np-seek.off { opacity: .35; pointer-events: none; }
+        .np-ctl { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; } .np-ctl button { width: 42px; min-height: 42px; padding: 0; background: none; border-color: transparent; box-shadow: none; font-size: 17px; } .np-ctl button .ic { color: inherit; } .np-ctl button:hover:not(:disabled) { background: rgba(255, 255, 255, .13); } .np-ctl button[aria-pressed="true"] { color: var(--amber); }
+        .np-ctl #np-play { width: 62px; min-height: 62px; font-size: 21px; background: linear-gradient(135deg, var(--p1), var(--p2)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 16px 30px -12px var(--p1); } .np-ctl #np-play:hover { filter: brightness(1.15); } #np-play .pause, .playing #np-play .play { display: none; } .playing #np-play .pause { display: inline-grid; }
+        .np-vol { display: flex; align-items: center; gap: 10px; color: var(--text-muted); } .np-vol input { flex: 1; min-width: 0; }
+        .now-rating-bar { margin: 0 0 8px; } .yt-immersive-bar.active { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+        .np-launch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 8px; } .np-launch button { padding: 6px 8px; }
+        .ytq-box { margin-top: 12px; padding-top: 12px; border-color: rgba(255, 255, 255, .1); } .ytq-head { display: flex; align-items: center; gap: 6px; } .ytq-head > span { font-size: 14px; margin-right: auto; white-space: nowrap; } .music-mode { max-width: 140px; min-height: 32px; padding: 3px 28px 3px 12px; font-size: 13px; background-position: right 10px center; } #yt-queue-list { max-height: 132px; margin-top: 6px; } .ytq-label { font-size: 13.5px; } .ytq-row { padding: 2px 4px; border-radius: 10px; } .ytq-row:hover { background: rgba(255, 255, 255, .07); }
+        .np-radios { margin-top: 10px; } .np-radios summary { cursor: pointer; font-size: 14px; color: var(--text-muted); } .np-radios .player-row { margin-top: 8px; flex-wrap: wrap; } .np-radios select { font-size: 14px; min-height: 36px; }
+        .ai-dj-pitch { font-size: 13px; } .now-info { font-size: 11.5px; } .lyrics-lines .lyr { font-size: 14px; } .lyrics-lines .lyr.cur { font-size: 17px; color:var(--text-main); } .radar-link { font: 500 13px var(--font-sans); } .radar-desc { font-size: 13px; } .radar-title { font-size: 14.5px; }
+        .lyrics-mode-bar { background: rgba(11, 10, 20, .62); border-color: rgba(255, 255, 255, .2); }
+
+        /* --- Jeux, moodboard, apparence --- */
+        .game-card { padding: 20px; border-radius: 24px; min-height: 148px; background: linear-gradient(150deg, color-mix(in oklab, var(--game) 88%, white), var(--game) 45%, color-mix(in oklab, var(--game) 55%, black)); border: 1px solid rgba(255, 255, 255, .18); font-size: 14.5px; } .game-card:hover:not(:disabled) { background: linear-gradient(150deg, color-mix(in oklab, var(--game) 80%, white), var(--game) 50%, color-mix(in oklab, var(--game) 60%, black)); } .game-card strong { font: 500 21px/1.15 var(--font-serif); } .game-icon { font-size: 28px; } .game-icon .ic { color:var(--text-main); } #game-frame, .wp-frame { border-radius: 22px; }
+        #btn-game-live.on { background: linear-gradient(135deg, var(--p1), var(--p2)); border-color: rgba(255, 255, 255, .22); }
+        .look-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 10px; } .look-row label { display: inline-flex; align-items: center; gap: 9px; font-size: 15px; } .look-row input[type="range"] { width: 150px; }
+
+        .age-tag.stale, .todo-due.late { color: oklch(.82 .13 50); } .file-sync-bar { align-items: center; gap: 8px; padding: 12px 14px; } .threshold-box, .checklist-box, .fix-panel { padding: 12px 16px; } .threshold-controls input[type="number"] { width: 72px; } .threshold-top { font-size: 14.5px; } .chk-label .ic { margin-right: 0; }
+
+        /* Fenêtre moyenne : le lecteur reste à gauche, le radar passe sous le contenu ; plus étroit, les deux passent dessous. Rien ne recouvre plus rien. */
+        @media (min-width: 1000px) and (max-width: 1359px) {
+            body { padding-bottom: 24px; } .corner-right { position: relative; inset: auto; width: auto; max-width: none; margin: 0 20px; }
+            body:has(#corner-audio-body:not([style*="none"])) .main-stage { width: auto; margin: 0 0 0 354px; } body:has(#corner-audio-body:not([style*="none"])) .corner-right { margin-left: 374px; }
+        }
+        @media (min-width: 721px) and (max-width: 999px) { body { padding-bottom: 24px; } .corner-widget, .corner-left { position: relative; inset: auto; width: auto; max-width: none; max-height: none; margin: 0 20px 18px; } .yt-dock { height: 300px; } }
+        @media (min-width: 1360px) { body:has(#corner-audio-body:not([style*="none"])) .main-stage { max-width: min(1180px, calc(100vw - 748px)); } }
+        @media (max-width: 720px) {
+            .corner-widget, .corner-left { position: relative; inset: auto; width: calc(100% - 28px); max-height: none; margin: 0 14px 16px; } .main-stage { padding: 14px; gap: 14px; } .panel { padding: 17px; } .panel, .capture-box, .corner-widget { border-radius: 24px; }
+            .center-tabs-bar { position: sticky; top: 60px; z-index: 40; background: var(--bg-solid); } .aurora i { animation: none; } .header-actions .status-pill { padding: 4px 9px; } .header-actions button { min-height: 34px; padding: 5px 10px 4px; } #pantry-header-badge { display: none; } .center-view [style*="grid-template-columns"] { grid-template-columns: 1fr 1fr !important; } .center-view input, .center-view select { min-width: 0; max-width: 100%; } .yt-dock { height: 200px; } .center-view, #photo-kind-bar { scroll-margin-top: 144px; }
+            body.immersive .center-tabs-bar { background: rgba(11, 10, 20, .85); }
+        }
+        @media (prefers-reduced-transparency: reduce) { .panel, .capture-box, .corner-widget, .center-tabs-bar, header { background: var(--bg-solid); } }
 </style>
 </head>
 <body>
+    <!-- Halo coloré derrière tout le site (couleurs : script, TAB_HUES et pochette du morceau) -->
+    <div class="aurora" aria-hidden="true"><i></i></div>
 
     <!-- =====================================================================
          BARRE SUPÉRIEURE ÉPURÉE (CLAUDE.MD & GOÛTS EN BOUTONS)
@@ -964,7 +1125,7 @@
             <div class="brand-cluster">
                 <div class="brand-logo" id="brand-logo" title="Version…">Æ</div>
                 <div>
-                    <div class="brand-title">CERVEAU</div>
+                    <div class="brand-title">Cerveau</div>
                 </div>
                 <!-- Pastille Live : un point de couleur, le modèle s'affiche au survol -->
                 <span id="live-header-badge" class="status-pill warn live-dot" title="Live : veille">● Live</span>
@@ -1011,7 +1172,7 @@
                 <div class="scope-box">
                     <canvas id="live-scope" width="192" height="82"></canvas>
                     <div class="scope-legend">
-                        <span style="color:var(--cyan);">■ Micro</span>
+                        <span style="color:var(--amber);">■ Micro</span>
                         <span style="color:var(--emerald);">■ Gemini</span>
                     </div>
                 </div>
@@ -1044,33 +1205,15 @@
             </details>
         </section>
         <nav class="center-tabs-bar">
-            <button type="button" id="ctab-livres" class="center-tab-btn active" onclick="switchCenterTab('livres')">
-                📚 Livres
-            </button>
-            <button type="button" id="ctab-design" class="center-tab-btn" onclick="switchCenterTab('design')">
-                🎨 Moodboard
-            </button>
-            <button type="button" id="ctab-photojour" class="center-tab-btn" onclick="switchCenterTab('photojour')">
-                🖼️ Photo du jour
-            </button>
-            <button type="button" id="ctab-livrables" class="center-tab-btn" onclick="switchCenterTab('livrables')">
-                ⚡ Idées &amp; Livrables
-            </button>
-            <button type="button" id="ctab-gardemanger" class="center-tab-btn" onclick="switchCenterTab('gardemanger')">
-                🥫 Garde-Manger
-            </button>
-            <button type="button" id="ctab-notes" class="center-tab-btn" onclick="switchCenterTab('notes')">
-                ⭐ Musique
-            </button>
-            <button type="button" id="ctab-agenda" class="center-tab-btn" onclick="switchCenterTab('agenda')">
-                📅 Agenda &amp; Tâches
-            </button>
-            <button type="button" id="ctab-jeux" class="center-tab-btn" onclick="switchCenterTab('jeux')">
-                🎮 Jeux
-            </button>
-            <button type="button" id="ctab-ateliers" class="center-tab-btn" onclick="switchCenterTab('ateliers')">
-                🤖 Ateliers
-            </button>
+            <button type="button" id="ctab-livres" class="center-tab-btn active" onclick="switchCenterTab('livres')" title="Livres">📚 <span>Livres</span></button>
+            <button type="button" id="ctab-design" class="center-tab-btn" onclick="switchCenterTab('design')" title="Moodboard">🎨 <span>Moodboard</span></button>
+            <button type="button" id="ctab-photojour" class="center-tab-btn" onclick="switchCenterTab('photojour')" title="Photo du jour">🖼️ <span>Photo</span></button>
+            <button type="button" id="ctab-livrables" class="center-tab-btn" onclick="switchCenterTab('livrables')" title="Idées &amp; Livrables">💡 <span>Idées</span></button>
+            <button type="button" id="ctab-gardemanger" class="center-tab-btn" onclick="switchCenterTab('gardemanger')" title="Garde-Manger">🥫 <span>Placard</span></button>
+            <button type="button" id="ctab-notes" class="center-tab-btn" onclick="switchCenterTab('notes')" title="Musique">🎵 <span>Musique</span></button>
+            <button type="button" id="ctab-agenda" class="center-tab-btn" onclick="switchCenterTab('agenda')" title="Agenda &amp; Tâches">📅 <span>Agenda</span></button>
+            <button type="button" id="ctab-jeux" class="center-tab-btn" onclick="switchCenterTab('jeux')" title="Jeux">🎮 <span>Jeux</span></button>
+            <button type="button" id="ctab-ateliers" class="center-tab-btn" onclick="switchCenterTab('ateliers')" title="Ateliers">🤖 <span>Ateliers</span></button>
 
         </nav>
 
@@ -1080,7 +1223,7 @@
         <div id="cview-livres" class="center-view active">
             <section class="panel">
                 <div class="panel-head">
-                    <h2 class="panel-title">📚 Bibliothèque Drive &amp; EPUB</h2>
+                    <h2 class="panel-title">📚 Bibliothèque</h2>
                     <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
                         <button type="button" id="btn-resume-global-book" class="btn-amber" style="display: none;" onclick="resumeLastBookReading()"></button>
                         <button type="button" class="btn-emerald" onclick="syncBooksFromDrive()">
@@ -1102,7 +1245,7 @@
             <section id="book-reader-panel" class="reader-box" style="display: none;">
                 <div class="panel-head" style="margin-bottom:0;">
                     <div>
-                        <h3 id="reader-book-title" style="font-size:0.95rem; color:#ffffff;"></h3>
+                        <h3 id="reader-book-title" style="font-size:0.95rem; color:var(--text-main);"></h3>
                         <div id="reader-book-meta" style="font-family:var(--font-mono); font-size:0.71rem; color:var(--cyan);"></div>
                     </div>
                     <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -1182,7 +1325,7 @@
         <div id="cview-livrables" class="center-view">
             <section class="panel">
                 <div class="panel-head">
-                    <h2 class="panel-title">⚡ Console d'Idées &amp; Livrables</h2>
+                    <h2 class="panel-title">💡 Une idée à développer</h2>
                     <span class="mono-chip" id="route-chip">POST /proxy/gemini-text</span>
                 </div>
 
@@ -1201,7 +1344,7 @@
 
             <section class="panel">
                 <div class="panel-head">
-                    <h2 class="panel-title">📦 Livrables Produits</h2>
+                    <h2 class="panel-title">📦 Livrables</h2>
                     <div style="display:flex; gap:6px; align-items:center;">
                         <span class="mono-chip" id="deliv-count-chip">0 fiche(s)</span>
                         <button type="button" onclick="exportAllMarkdown()">📥 .md</button>
@@ -1217,7 +1360,7 @@
         <div id="cview-gardemanger" class="center-view">
             <section class="panel">
                 <div class="panel-head">
-                    <h2 class="panel-title">🥫 Garde-Manger — Stock &amp; DLC</h2>
+                    <h2 class="panel-title">🥫 Garde-manger</h2>
                     <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
                         <span class="mono-chip" id="pantry-stats-chip">…</span>
                         <button type="button" class="btn-emerald" onclick="syncPantryWithSheet(false)">
@@ -1234,8 +1377,8 @@
 
                 <div style="background:var(--bg-elevated); border:1px solid var(--border-strong); border-radius:var(--radius-sm); padding:11px; margin-bottom:12px;">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                        <strong id="pantry-form-title" style="font-size:0.82rem; color:#ffffff;">➕ Ajouter un produit au stock</strong>
-                        <button type="button" id="btn-pantry-cancel-edit" style="display:none; padding:2px 8px; font-size:0.71rem;" onclick="resetPantryForm()">
+                        <strong id="pantry-form-title" style="font-size:0.82rem; color:var(--text-main);">➕ Ajouter un produit au stock</strong>
+                        <button type="button" id="btn-pantry-cancel-edit" class="btn-xs" style="display:none;" onclick="resetPantryForm()">
                             ✕ Annuler
                         </button>
                     </div>
@@ -1280,10 +1423,10 @@
 
                     <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
                         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
-                            <button type="button" onclick="setPantryQuickDate(3)" style="padding:3px 7px; font-size:0.7rem;">+3j</button>
-                            <button type="button" onclick="setPantryQuickDate(7)" style="padding:3px 7px; font-size:0.7rem;">+7j</button>
-                            <button type="button" onclick="setPantryQuickDate(14)" style="padding:3px 7px; font-size:0.7rem;">+14j</button>
-                            <button type="button" onclick="setPantryQuickDate(30)" style="padding:3px 7px; font-size:0.7rem;">+30j</button>
+                            <button type="button" onclick="setPantryQuickDate(3)" class="btn-xs">+3j</button>
+                            <button type="button" onclick="setPantryQuickDate(7)" class="btn-xs">+7j</button>
+                            <button type="button" onclick="setPantryQuickDate(14)" class="btn-xs">+14j</button>
+                            <button type="button" onclick="setPantryQuickDate(30)" class="btn-xs">+30j</button>
                             <label class="chk-label" style="font-size:0.74rem;">
                                 <input type="checkbox" id="pm-frozen">
                                 <span>❄️ Congelé</span>
@@ -1323,7 +1466,7 @@
         <div id="cview-notes" class="center-view">
             <section class="panel">
                 <div class="panel-head">
-                    <h2 class="panel-title">⭐ Bibliothèque musicale — notes, lectures &amp; albums à écouter</h2>
+                    <h2 class="panel-title">⭐ Bibliothèque musicale</h2>
                     <div style="display:flex; gap:6px; flex-wrap:wrap;">
                         <button type="button" onclick="renderRatings(true)">🔄 Actualiser</button>
                         <button type="button" class="btn-emerald" onclick="openDataSheet()">📊 Ouvrir le classeur</button>
@@ -1475,39 +1618,46 @@
          ===================================================================== -->
     <aside class="corner-widget corner-left">
         <div class="corner-head">
-            <span class="corner-title">🎵 Audio</span>
+            <span class="corner-title">🎵 En cours</span>
             <div style="display:flex; align-items:center; gap:5px;">
-                <span class="mono-chip" id="player-status-chip">Arrêté</span>
-                <button type="button" style="padding:1px 7px; font-size:0.72rem;" onclick="toggleCornerWidget('corner-audio-body', this)">—</button>
+                <button type="button" class="btn-xs" onclick="toggleCornerWidget('corner-audio-body', this)">—</button>
             </div>
         </div>
 
         <div id="corner-audio-body">
-            <div style="display:flex; gap:4px; margin-bottom:5px; flex-wrap:wrap;">
-                <button type="button" id="btn-ai-dj" class="btn-brass" style="flex:1; justify-content:center; padding:4px 6px; font-size:0.7rem;" onclick="aiPickRadioFromTastes()" title="Un titre de ta bibliothèque, tiré au sort selon tes étoiles et tes lectures">
-                    🎲 DJ
-                </button>
-                <button type="button" id="btn-yt-album" class="btn-amber" style="flex:1; justify-content:center; padding:4px 6px; font-size:0.7rem;" onclick="playLatestAlbumYouTubeFromTastes()" title="Dernier album d'un artiste de ta bibliothèque (date vérifiée sur Deezer, iTunes et MusicBrainz)">💿 Dernier Album</button>
-                <button type="button" class="btn-cyan" style="padding:4px 7px; font-size:0.7rem;" onclick="aiDiscoverWebRadiosFromTastes(this)" title="Trouver des radios du genre musical sur Radio-Browser">🌐 + Radios</button>
-            </div>
-
-            <!-- ⚙️ Source du DJ et de l'enchaînement automatique (choix mémorisé) :
-                 « Mon fichier » = uniquement les titres du classeur ; « + Découvertes » = le classeur, et 1 titre sur DISCOVERY_EVERY
-                 est un nouveau morceau du même style (réglage dans le script). -->
-            <div class="dj-source" role="radiogroup" aria-label="Source du DJ">
-                <button type="button" role="radio" data-dj-source="fichier" onclick="setDjSource('fichier')" title="Uniquement les morceaux de ton classeur">📚 Mon fichier</button>
-                <button type="button" role="radio" data-dj-source="mix" onclick="setDjSource('mix')" title="Ton classeur, avec de temps en temps un nouveau morceau du même style">✨ + Découvertes</button>
-            </div>
-
             <!-- Emplacement du lecteur : la vidéo réelle (#yt-player-wrap) vit hors du widget et se cale sur cette zone -->
             <div id="yt-dock" class="yt-dock"></div>
-            <div id="yt-immersive-bar" class="yt-immersive-bar">
-                <button type="button" id="btn-immersive" class="btn-brass" onclick="toggleImmersiveVideo()" title="Afficher la vidéo en fond d'écran, derrière le Cerveau">🌌 Immersion</button>
+            <div class="np">
+                <div class="np-disc" aria-hidden="true"><div class="vinyl"><span id="np-label"></span></div><i class="np-arm"></i></div>
+                <div style="min-width:0;"><div id="np-title" class="np-title">Rien en cours</div><div id="np-artist" class="np-artist"></div><span class="mono-chip" id="player-status-chip">Arrêté</span></div>
+            </div>
+            <div id="np-seek-box" class="np-seek off">
+                <input type="range" id="np-seek" min="0" max="1000" value="0" aria-label="Position dans le morceau" oninput="npSeek(false)" onchange="npSeek(true)">
+                <div class="np-times"><span id="np-now">0:00</span><span id="np-dur">–:––</span></div>
+            </div>
+            <div class="np-ctl">
+                <!-- ⚙️ Suite automatique : quand la file est vide, le DJ prépare le morceau suivant (réglage mémorisé) -->
+                <button type="button" id="btn-ai-next" onclick="toggleAiNext()" title="Enchaînement automatique : le DJ prépare le morceau suivant" aria-label="Enchaînement automatique">🔁</button>
                 <button type="button" onclick="playPrevious()" title="Précédent (P)" aria-label="Morceau précédent">⏮</button>
-                <button type="button" onclick="togglePlay()" title="Pause / lecture (espace)" aria-label="Pause ou lecture">⏯</button>
+                <button type="button" id="np-play" onclick="npPlay(this)" title="Lecture / pause (espace)" aria-label="Lecture"><span class="ic fill play"></span><span class="ic fill pause"></span></button>
                 <button type="button" onclick="playNextInYtQueue(true)" title="Suivant (N)" aria-label="Morceau suivant">⏭</button>
                 <button type="button" id="btn-lyrics" onclick="toggleLyrics()" title="Paroles synchronisées (morceaux seuls, pas les albums complets)" aria-label="Paroles">🎤</button>
-                <button type="button" onclick="toggleLyricsMode()" title="Mode Paroles : vidéo en fond, paroles en grand, interface masquée" aria-label="Mode Paroles">✨</button>
+            </div>
+            <!-- Note du morceau en cours → classeur ; 📌 = album à écouter plus tard -->
+            <div id="now-rating-bar" class="now-rating-bar">
+                <span id="now-rating"></span>
+                <span id="now-info" class="now-info"></span>
+                <button type="button" class="btn-xs" onclick="addCurrentToListen()" title="Ajouter aux albums à écouter" aria-label="Ajouter aux albums à écouter">📌</button>
+                <button type="button" class="btn-xs" onclick="tagCurrentTrack()" title="Ajouter ce morceau à une liste" aria-label="Ajouter ce morceau à une liste">📃</button>
+            </div>
+            <div class="np-vol">
+                <span class="ic" id="np-vol-ic"></span>
+                <input type="range" id="audio-volume" min="0" max="1" step="0.05" value="0.65" aria-label="Volume" oninput="updateAudioVolume()">
+                <button type="button" id="btn-audio-stop" class="btn-xs" onclick="stopIntegratedAudio()" title="Tout arrêter" aria-label="Tout arrêter">⏹</button>
+            </div>
+            <div id="yt-immersive-bar" class="yt-immersive-bar">
+                <button type="button" id="btn-immersive" onclick="toggleImmersiveVideo()" title="Afficher la vidéo en fond d'écran, derrière le Cerveau">🌌 Immersion</button>
+                <button type="button" onclick="toggleLyricsMode()" title="Mode Paroles : vidéo en fond, paroles en grand, interface masquée">✨ Karaoké</button>
                 <!-- ⚙️ Voile sur la vidéo en mode immersion : 0 = vidéo pleine intensité, 0.9 = presque noire. Recommandé 0.45–0.7 -->
                 <label class="immersive-veil-ctl" title="Opacité du voile au-dessus de la vidéo (lisibilité du texte)">Voile
                     <input type="range" id="immersive-veil" min="0" max="0.9" step="0.05" value="0.55" oninput="setImmersiveVeil(this.value)">
@@ -1525,46 +1675,41 @@
                 </div>
                 <div id="lyrics-lines" class="lyrics-lines" aria-live="off"></div>
             </div>
-            <!-- Note du morceau en cours → classeur « Notes » ; 📌 = album à écouter plus tard -->
-            <div id="now-rating-bar" class="now-rating-bar">
-                <span id="now-rating"></span>
-                <span id="now-info" class="now-info"></span>
-                <button type="button" class="btn-xs" onclick="addCurrentToListen()" title="Ajouter aux albums à écouter">📌</button>
-                <button type="button" class="btn-xs" onclick="tagCurrentTrack()" title="Ajouter ce morceau à une liste" aria-label="Ajouter ce morceau à une liste">📃</button>
+            <div id="yt-status" style="font-size:13px; color:var(--amber); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
+
+            <div class="np-launch">
+                <button type="button" id="btn-ai-dj" onclick="aiPickRadioFromTastes()" title="Un titre de ta bibliothèque, tiré au sort selon tes étoiles et tes lectures">🎲 DJ</button>
+                <button type="button" id="btn-yt-album" onclick="playLatestAlbumYouTubeFromTastes()" title="Dernier album d'un artiste de ta bibliothèque (date vérifiée sur Deezer, iTunes et MusicBrainz)">💿 Dernier album</button>
             </div>
-            <div id="yt-status" style="font-size:10.5px; color:var(--amber); margin-bottom:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
-
-            <div class="player-deck">
-                <div class="player-row">
-                    <select id="audio-preset-select" onchange="onAudioPresetChange()"></select>
-                    <button type="button" class="btn-amber" style="padding:3px 7px; font-size:0.72rem;" onclick="toggleFavoriteCurrentRadio()" title="Ajouter ou retirer des radios favorites">⭐</button>
-                </div>
-
-                <div class="player-row" style="justify-content:space-between;">
-                    <div style="display:flex; gap:4px;">
-                        <button type="button" id="btn-audio-play" class="btn-emerald" style="padding:3px 8px; font-size:0.72rem;" onclick="startIntegratedAudio()">▶</button>
-                        <button type="button" id="btn-audio-stop" class="btn-danger" style="padding:3px 8px; font-size:0.72rem;" onclick="stopIntegratedAudio()">⏹</button>
-                    </div>
-                    <input type="range" id="audio-volume" min="0" max="1" step="0.05" value="0.65" style="width:70px; accent-color:var(--amber);" oninput="updateAudioVolume()">
-                    <button type="button" class="btn-amber" style="padding:3px 7px; font-size:0.7rem;" onclick="createIdeaFromCurrentMusic()" title="Idée inspirée par ce flux">💡</button>
-                </div>
+            <!-- ⚙️ Source du DJ et de l'enchaînement automatique (choix mémorisé) :
+                 « Mon fichier » = uniquement les titres du classeur ; « + Découvertes » = le classeur, et 1 titre sur DISCOVERY_EVERY
+                 est un nouveau morceau du même style (réglage dans le script). -->
+            <div class="dj-source" role="radiogroup" aria-label="Source du DJ">
+                <button type="button" role="radio" data-dj-source="fichier" onclick="setDjSource('fichier')" title="Uniquement les morceaux de ton classeur">📚 Mon fichier</button>
+                <button type="button" role="radio" data-dj-source="mix" onclick="setDjSource('mix')" title="Ton classeur, avec de temps en temps un nouveau morceau du même style">✨ Découvertes</button>
             </div>
             <div class="ytq-box">
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:4px; margin-bottom:3px;">
-                    <span style="font-family:var(--font-mono); font-size:10px; color:var(--amber);">FILE (<span id="yt-queue-count">0</span>)</span>
+                <div class="ytq-head">
+                    <span>File (<span id="yt-queue-count">0</span>)</span>
                     <!-- ⚙️ Mode de la lecture automatique : tous les goûts, ou un style gardé -->
                     <select id="music-mode" class="music-mode" onchange="onMusicModeChange(this.value)" aria-label="Mode de lecture"></select>
-                    <div style="display:flex; gap:3px;">
-                        <!-- ⚙️ Suite automatique : quand la file est vide, le DJ prépare le morceau suivant (réglage mémorisé) -->
-                        <button type="button" id="btn-ai-next" style="padding:1px 6px; font-size:10px;" onclick="toggleAiNext()" title="Enchaînement automatique : le DJ prépare le morceau suivant">🔁</button>
-                        <button type="button" style="padding:1px 6px; font-size:10px;" onclick="enqueueCurrentPrompt()" title="Ajouter à la file">➕</button>
-                        <button type="button" style="padding:1px 6px; font-size:10px;" onclick="playNextInYtQueue(true)" title="Suivant">⏭</button>
-                        <button type="button" style="padding:1px 6px; font-size:10px;" onclick="state.ytQueue=[]; saveYtQueue(); renderYtQueue();" title="Vider la file">🗑</button>
-                    </div>
+                    <button type="button" class="btn-xs" onclick="enqueueCurrentPrompt()" title="Ajouter à la file" aria-label="Ajouter à la file">➕</button>
+                    <button type="button" class="btn-xs" onclick="state.ytQueue=[]; saveYtQueue(); renderYtQueue();" title="Vider la file" aria-label="Vider la file">🗑</button>
                 </div>
                 <div id="yt-queue-list"></div>
             </div>
             <div id="ai-dj-pitch" class="ai-dj-pitch"></div>
+            <details class="np-radios"><summary>📻 Radios</summary>
+                <div class="player-row">
+                    <select id="audio-preset-select" onchange="onAudioPresetChange()" aria-label="Radio"></select>
+                </div>
+                <div class="player-row">
+                    <button type="button" id="btn-audio-play" class="btn-xs" onclick="startIntegratedAudio()">▶ Écouter</button>
+                    <button type="button" class="btn-xs" onclick="toggleFavoriteCurrentRadio()" title="Ajouter ou retirer des radios favorites" aria-label="Radio favorite">⭐</button>
+                    <button type="button" class="btn-xs" onclick="aiDiscoverWebRadiosFromTastes(this)" title="Trouver des radios du genre musical sur Radio-Browser">🌐 Chercher</button>
+                    <button type="button" class="btn-xs" onclick="createIdeaFromCurrentMusic()" title="Idée inspirée par ce flux" aria-label="Idée inspirée par ce flux">💡</button>
+                </div>
+            </details>
         </div>
     </aside>
 
@@ -1575,8 +1720,8 @@
         <div class="corner-head">
             <span class="corner-title">📡 Radar</span>
             <div style="display:flex; align-items:center; gap:5px;">
-                <button type="button" id="btn-refresh-radar" class="btn-cyan" style="padding:2px 7px; font-size:0.69rem;" onclick="refreshMorningRadar()">🔄 Actualiser</button>
-                <button type="button" style="padding:1px 7px; font-size:0.72rem;" onclick="toggleCornerWidget('corner-radar-body', this)">—</button>
+                <button type="button" id="btn-refresh-radar" class="btn-cyan btn-xs" onclick="refreshMorningRadar()">🔄 Actualiser</button>
+                <button type="button" class="btn-xs" onclick="toggleCornerWidget('corner-radar-body', this)">—</button>
             </div>
         </div>
 
@@ -1595,7 +1740,7 @@
                 <h3 class="panel-title" style="font-size:0.94rem;">❤️ Mes goûts</h3>
                 <div style="display:flex; align-items:center; gap:6px;">
                     <span class="mono-chip" id="tastes-count-chip">0 goût(s)</span>
-                    <button type="button" onclick="closeTastesModal()" style="padding:3px 8px;" aria-label="Fermer">✕</button>
+                    <button type="button" onclick="closeTastesModal()" class="btn-xs" aria-label="Fermer">✕</button>
                 </div>
             </div>
 
@@ -1643,7 +1788,7 @@
         <div class="modal-box">
             <div class="panel-head">
                 <h3 class="panel-title" style="font-size:0.94rem;">🧠 CLAUDE.md Unifié</h3>
-                <button type="button" onclick="closeClaudeModal()" style="padding:3px 8px;" aria-label="Fermer">✕</button>
+                <button type="button" onclick="closeClaudeModal()" class="btn-xs" aria-label="Fermer">✕</button>
             </div>
             <p class="hint-text">Directives globales de sérendipité et de cloisonnement injectées dans l'IA :</p>
             <textarea id="claude-md-box" class="claude-unified" oninput="saveUnifiedClaudeMd()"></textarea>
@@ -1666,10 +1811,22 @@
                 <h3 class="panel-title" style="font-size:0.94rem;">⚙️ Configuration</h3>
                 <div style="display:flex; gap:6px;">
                     <button type="button" class="btn-amber" onclick="closeConfigModal(); openClaudeModal();">🧠 Noyau claude.md</button>
-                    <button type="button" onclick="closeConfigModal()" style="padding:3px 8px;" aria-label="Fermer">✕</button>
+                    <button type="button" onclick="closeConfigModal()" class="btn-xs" aria-label="Fermer">✕</button>
                 </div>
             </div>
             <div class="hint-text" id="cfg-worker-state" style="margin-bottom:8px;"></div>
+            <section class="cfg-section">
+                <h3 class="panel-title" style="margin-bottom:12px;">🎨 Apparence</h3>
+                <div class="look-row">
+                    <!-- ⚙️ Couleurs : « musique » = d'après la pochette du morceau (sinon l'onglet), « onglet » = une ambiance par onglet, « fixe » = une seule teinte -->
+                    <label>Couleurs <select id="look-mode" onchange="setLook({ mode: this.value })"><option value="musique">Suivre la musique</option><option value="onglet">Une par onglet</option><option value="fixe">Toujours la même</option></select></label>
+                    <!-- ⚙️ Teinte 0–360 : 0 rouge, 60 jaune, 150 vert, 220 bleu, 300 violet -->
+                    <label id="look-hue-row">Teinte <input type="range" id="look-hue" min="0" max="359" oninput="setLook({ teinte: +this.value })"></label>
+                    <!-- ⚙️ Halo 0.15–1 : intensité des couleurs du fond -->
+                    <label>Halo <input type="range" id="look-halo" min="0.15" max="1" step="0.05" oninput="setLook({ halo: +this.value })"></label>
+                    <label><input type="checkbox" id="look-move" onchange="setLook({ bouge: this.checked })"> Fond en mouvement</label>
+                </div>
+            </section>
             <section class="cfg-section">
                 <div class="panel-head">
                     <h3 class="panel-title" style="font-size:0.85rem;">🔀 Cascade Gemini Live &amp; contextes injectés</h3>
@@ -1681,7 +1838,7 @@
                 <p class="hint-text">Ordre de bascule automatique des modèles Gemini Live sur ton Worker Cloudflare :</p>
                 <div id="cascade-pipeline" class="cascade-pipeline"></div>
 
-                <h3 style="font-size:0.8rem; color:#ffffff; margin-bottom:8px;">Contextes actifs pendant la session Live :</h3>
+                <h3 style="font-size:0.8rem; color:var(--text-main); margin-bottom:8px;">Contextes actifs pendant la session Live :</h3>
                 <div class="live-toggles">
                     <label class="chk-label">
                         <input type="checkbox" id="live-ctx-tastes" checked="">
@@ -1783,8 +1940,8 @@
 
             <div id="section-cfg-books" class="modal-divider">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
-                    <h4 style="font-size:0.83rem; color:#ffffff;">📚 Bibliothèque Google Drive (API Key v3 + EPUB / TXT / PDF)</h4>
-                    <button type="button" class="btn-brass" style="padding:3px 9px; font-size:0.72rem;" onclick="closeConfigModal(); openAppsScriptModal();">
+                    <h4 style="font-size:0.83rem; color:var(--text-main);">📚 Bibliothèque Google Drive (API Key v3 + EPUB / TXT / PDF)</h4>
+                    <button type="button" class="btn-brass btn-xs" onclick="closeConfigModal(); openAppsScriptModal();">
                         📋 Code Apps Script (secours)
                     </button>
                 </div>
@@ -1793,7 +1950,7 @@
                         📁 <strong>Dossier Drive :</strong>
                         <a id="drive-folder-direct-link" href="https://drive.google.com/drive/folders/1id4VNQr3iAZiVVDYum0I5fOgHulMlWrR" target="_blank" rel="noopener" style="color:var(--cyan); text-decoration:underline; font-family:var(--font-mono); font-size:0.71rem;">https://drive.google.com/drive/folders/1id4VNQr3iAZiVVDYum0I5fOgHulMlWrR ↗</a>
                     </div>
-                    <button type="button" class="btn-cyan" style="padding:2px 8px; font-size:0.71rem;" onclick="editDriveFolderUrl()">
+                    <button type="button" class="btn-cyan btn-xs" onclick="editDriveFolderUrl()">
                         ✏️ Changer lien Drive
                     </button>
                 </div>
@@ -1811,7 +1968,7 @@
                             https://drive.google.com/drive/folders/1jD6uHNp6I9EHrN7r56kxnAl0rlVxz4Yv ↗
                         </a>
                     </div>
-                    <button type="button" class="btn-emerald" style="padding:2px 8px; font-size:0.71rem;" onclick="editEditableDriveFolderUrl()">
+                    <button type="button" class="btn-emerald btn-xs" onclick="editEditableDriveFolderUrl()">
                         ✏️ Changer dossier éditable
                     </button>
                 </div>
@@ -1823,8 +1980,8 @@
                     <div style="display:flex; align-items:center; gap:6px; margin-top:6px; font-family:var(--font-mono); font-size:11px; color:var(--text-muted);">
                         🔐 Jeton Apps Script
                         <form class="pw-form" autocomplete="off" onsubmit="event.preventDefault();"><input type="password" id="cfg-apps-token" placeholder="colle le jeton (ligne const TOKEN = … de ton script)" style="flex:1; font-size:11px; padding:4px 7px;" autocomplete="off"></form>
-                        <button type="button" style="padding:2px 7px; font-size:10.5px;" onclick="const f=document.getElementById('cfg-apps-token'); f.type = f.type === 'password' ? 'text' : 'password';" title="Afficher / masquer">👁</button>
-                        <button type="button" style="padding:2px 7px; font-size:10.5px;" onclick="if(confirm('Nouveau jeton : il faudra recoller et redéployer le code Apps Script. Continuer ?')){ localStorage.removeItem(STORE.APPS_SCRIPT_TOKEN); document.getElementById('cfg-apps-token').value = getAppsScriptToken(true); }">↻ Nouveau</button>
+                        <button type="button" class="btn-xs" onclick="const f=document.getElementById('cfg-apps-token'); f.type = f.type === 'password' ? 'text' : 'password';" title="Afficher / masquer">👁</button>
+                        <button type="button" class="btn-xs" onclick="if(confirm('Nouveau jeton : il faudra recoller et redéployer le code Apps Script. Continuer ?')){ localStorage.removeItem(STORE.APPS_SCRIPT_TOKEN); document.getElementById('cfg-apps-token').value = getAppsScriptToken(true); }">↻ Nouveau</button>
                     </div>
                     <!-- 📤 / 📥 Toute la configuration (Worker, secret, Apps Script, jeton, classeur, Workplace) en un seul code à coller sur un autre appareil -->
                     <div style="display:flex; gap:6px; margin-top:6px;">
@@ -1864,10 +2021,10 @@
 
             <div id="section-cfg-pantry" class="modal-divider">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
-                    <h4 style="font-size:0.83rem; color:#ffffff;">🥫 Passerelle Garde-Manger (Google Sheet)</h4>
+                    <h4 style="font-size:0.83rem; color:var(--text-main);">🥫 Passerelle Garde-Manger (Google Sheet)</h4>
                     <div style="display:flex; gap:6px;">
-                        <button type="button" style="padding:3px 9px; font-size:0.72rem;" onclick="exportPantryJson()">⬇️ Export JSON</button>
-                        <button type="button" style="padding:3px 9px; font-size:0.72rem;" onclick="document.getElementById('pantry-import-file').click()">⬆️ Import JSON</button>
+                        <button type="button" class="btn-xs" onclick="exportPantryJson()">⬇️ Export JSON</button>
+                        <button type="button" class="btn-xs" onclick="document.getElementById('pantry-import-file').click()">⬆️ Import JSON</button>
                         <input type="file" id="pantry-import-file" accept=".json" style="display:none" onchange="importPantryJson(event)">
                     </div>
                 </div>
@@ -1881,7 +2038,7 @@
             </div>
 
             <div class="modal-divider">
-                <h4 style="font-size:0.83rem; color:#ffffff; margin-bottom:8px;">🔑 Repli optionnel : Clé API Google Directe</h4>
+                <h4 style="font-size:0.83rem; color:var(--text-main); margin-bottom:8px;">🔑 Repli optionnel : Clé API Google Directe</h4>
                 <div class="field-group">
                     <label for="cfg-gemini-key">Clé API Google Gemini (AIza...)</label>
                     <form class="pw-form" autocomplete="off" onsubmit="event.preventDefault(); saveConfigModal();"><input type="password" id="cfg-gemini-key" placeholder="Optionnel : AIzaSy..." autocomplete="off"></form>
@@ -1902,12 +2059,12 @@
         <div class="modal-box">
             <div class="panel-head">
                 <h3 class="panel-title" style="font-size:0.94rem;">📋 Code Google Apps Script (passerelle Drive)</h3>
-                <button type="button" onclick="closeAppsScriptModal()" style="padding:3px 8px;" aria-label="Fermer">✕</button>
+                <button type="button" onclick="closeAppsScriptModal()" class="btn-xs" aria-label="Fermer">✕</button>
             </div>
             <div class="code-box">
                 <div class="code-header">
                     <span>Code.gs — jeton, classeur (Musique, Goûts, Captures), livres, photos (à redéployer après chaque mise à jour)</span>
-                    <button type="button" class="btn-emerald" style="padding:2px 8px; font-size:0.71rem;" onclick="copyAppsScriptCode()">
+                    <button type="button" class="btn-emerald btn-xs" onclick="copyAppsScriptCode()">
                         📋 Copier le script
                     </button>
                 </div>
@@ -1938,7 +2095,7 @@
 
 <script>
         // ⚙️ Version du fichier : affichée au survol du logo Æ et dans la console (pour vérifier que la bonne version est chargée)
-        const APP_VERSION = "v17.0 — 27/12/2026";
+        const APP_VERSION = "v18.0 — 28/12/2026";
         // =====================================================================
         // JOURNAL — tout ce que l'app écrit dans la console, en texte lisible, copiable depuis ⚙️ Config (📋)
         // =====================================================================
@@ -1996,6 +2153,7 @@
             TASTES_SNAP: "cerveau.tastes.sheet",           // dernière version lue dans le classeur (pour n'envoyer que les changements)
             CAPTURES_WAIT: "cerveau.captures.waiting",      // notes prises sans réseau
             GAME_VOLUME: "cerveau.games.volume",
+            LOOK: "cerveau.look",                          // apparence : couleurs, halo, mouvement
             ADVENTURE: "cerveau.games.adventure",
             THRESHOLD: "cerveau.tastes.thresholdDays",
             CLAUDE_MD: "cerveau.claudeMd",
@@ -2937,6 +3095,7 @@ function jsonResponse(obj) {
         // INITIALISATION
         // =====================================================================
         document.addEventListener("DOMContentLoaded", () => {
+            document.querySelector("#np-play .play").innerHTML = iconHtml("play"); document.querySelector("#np-play .pause").innerHTML = iconHtml("pause"); document.getElementById("np-vol-ic").innerHTML = iconHtml("volume-2");
             
             document.getElementById("brand-logo").title = "CERVEAU " + APP_VERSION;
             const hs = document.getElementById("live-headset"); if (hs) hs.checked = !!localStorage.getItem(STORE.HEADSET);
@@ -2991,6 +3150,7 @@ function jsonResponse(obj) {
             renderRadarTabs();
             renderRadarFeed();
             startVisualizersLoop();
+            startLook();
             syncConfigUiBadges();
 
             // ⚙️ Démarrage échelonné (ms après l'affichage) : le plus utile d'abord, sans saturer la connexion mobile.
@@ -3095,6 +3255,7 @@ function jsonResponse(obj) {
             if (tabName === "cascade") { openConfigModal(); return; }   // la cascade vit maintenant dans la Config
             document.querySelectorAll(".center-tab-btn").forEach(b => { const on = b.id === "ctab-" + tabName; b.classList.toggle("active", on); b.setAttribute("aria-selected", on); });
             document.querySelectorAll(".center-view").forEach(v => v.classList.toggle("active", v.id === "cview-" + tabName));
+            applyLook(); const _b = document.getElementById("ctab-" + tabName); if (_b) _b.parentElement.scrollTo({ left: _b.offsetLeft - _b.parentElement.clientWidth / 2 + _b.offsetWidth / 2, behavior: "smooth" });
             if (tabName === "notes") renderRatings();
             if (tabName === "agenda") { renderAgenda(); renderTodos(); if (!document.getElementById("ev-date").value) document.getElementById("ev-date").value = new Date().toISOString().slice(0, 10); }
             if (tabName === "ateliers") { renderWorkshops(); document.getElementById("wp-open-link").href = safeUrl(getWorkplaceUrl() + "/"); }
@@ -5731,8 +5892,8 @@ JSON : [{"artist":"Nom complet","artwork":"titre exact d'une œuvre ou série, v
                         </div>
                         <div class="mood-prompt-box">${escapeHtml(m.prompt || "")}</div>
                         <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:auto;">
-                            <button type="button" class="btn-cyan" style="flex:1; justify-content:center; font-size:0.72rem;" onclick="discussMoodCardInLive(${jsArg(m.id)})">🎙️ Discuter en Live</button>
-                            <button type="button" style="font-size:0.72rem;" onclick="copyMoodPrompt(${jsArg(m.id)})">📋 Prompt</button>
+                            <button type="button" class="btn-cyan btn-xs" style="flex:1; justify-content:center;" onclick="discussMoodCardInLive(${jsArg(m.id)})">🎙️ Discuter en Live</button>
+                            <button type="button" class="btn-xs" onclick="copyMoodPrompt(${jsArg(m.id)})">📋 Prompt</button>
                             ${m.pageUrl ? `<a class="radar-link" style="align-self:center;" href="${escapeAttr(safeUrl(m.pageUrl))}" target="_blank" rel="noopener">Source ↗</a>` : ""}
                         </div>
                     </div>
@@ -7967,7 +8128,7 @@ JSON : {"title":"titre court évocateur","pitch":"2 phrases : ce qu'on voit et c
                     <div class="radar-title">${escapeHtml(it.title)}</div>
                     <div class="radar-desc">${escapeHtml(it.desc)}</div>
                     <div class="radar-footer">
-                        <button type="button" class="btn-amber" style="padding:3px 8px; font-size:0.7rem;" onclick="promoteRadarToIdea(${jsArg(it.title)})">
+                        <button type="button" class="btn-amber btn-xs" onclick="promoteRadarToIdea(${jsArg(it.title)})">
                             ⚡ Envoyer en production
                         </button>
                     </div>
@@ -8795,23 +8956,23 @@ JSON : {"type":"","titre":"formulation courte","date":"AAAA-MM-JJ ou vide","heur
             box.innerHTML = `
                 <div class="rem-banner" style="flex-direction:column; align-items:stretch; gap:6px;">
                     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-                        <span style="font-size:0.77rem; color:#fde68a;">
+                        <span style="font-size:0.77rem; color:var(--text-main);">
                             🕰️ <strong>${stale.length} goût(s)</strong> en sommeil depuis +${state.thresholdDays}j
                         </span>
                         <div style="display:flex; gap:5px; align-items:center;">
-                            ${stale.length > 2 ? `<button type="button" style="padding:2px 7px; font-size:0.69rem;" onclick="remExpanded=!remExpanded; renderReminiscenceAlerts();">${remExpanded ? "Réduire" : `+${remaining} autres`}</button>` : ""}
-                            <button type="button" class="btn-brass" style="padding:2px 7px; font-size:0.69rem;" onclick="openTastesModal()">Gérer (${state.tastes.length})</button>
+                            ${stale.length > 2 ? `<button type="button" class="btn-xs" onclick="remExpanded=!remExpanded; renderReminiscenceAlerts();">${remExpanded ? "Réduire" : `+${remaining} autres`}</button>` : ""}
+                            <button type="button" class="btn-brass btn-xs" onclick="openTastesModal()">Gérer (${state.tastes.length})</button>
                         </div>
                     </div>
                     <div style="display:flex; flex-direction:column; gap:4px;">
                         ${shown.map(t => `
                             <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; background:rgba(8,11,16,0.55); padding:4px 8px; border-radius:5px;">
-                                <span style="font-size:0.76rem; color:#fef3c7; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                                <span style="font-size:0.76rem; color:var(--text-main); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
                                     <strong>« ${escapeHtml(t.word)} »</strong> <span style="color:var(--text-muted); font-size:0.7rem;">(${getDaysElapsed(t.lastActivity)}j)</span>
                                 </span>
                                 <div style="display:flex; gap:4px; flex-shrink:0;">
-                                    <button type="button" class="btn-brass" style="padding:2px 6px; font-size:0.68rem;" data-tact="view" data-tid="${escapeAttr(t.id)}">${TASTE_ICONS[t.domain]} Revoir</button>
-                                    <button type="button" class="btn-emerald" style="padding:2px 6px; font-size:0.68rem;" data-tact="touch" data-tid="${escapeAttr(t.id)}">↻</button>
+                                    <button type="button" class="btn-brass btn-xs" data-tact="view" data-tid="${escapeAttr(t.id)}">${TASTE_ICONS[t.domain]} Revoir</button>
+                                    <button type="button" class="btn-emerald btn-xs" data-tact="touch" data-tid="${escapeAttr(t.id)}">↻</button>
                                 </div>
                             </div>
                         `).join("")}
@@ -9178,7 +9339,7 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
                                     <span class="tag-badge">${escapeHtml(d.category)}</span>
                                     ${d.fusionTag ? `<span class="tag-badge fusion">✨ ${escapeHtml(d.fusionTag)}</span>` : ""}
                                 </div>
-                                <h3 style="font-size:0.94rem; color:#ffffff;">${escapeHtml(d.title)}</h3>
+                                <h3 style="font-size:0.94rem; color:var(--text-main);">${escapeHtml(d.title)}</h3>
                                 <p style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(d.summary)}</p>
                             </div>
                             <div style="display:flex; gap:5px; flex-wrap:wrap;">
@@ -9237,6 +9398,112 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
         // =====================================================================
         // 7. VISUALISEURS CANVAS & MODALE DE CONFIGURATION
         // =====================================================================
+        // =====================================================================
+        // 0. APPARENCE v18 — halo coloré, icônes, lecteur
+        // =====================================================================
+        // ⚙️ Couleurs d'ambiance par onglet : trois teintes de 0 à 360 (0 rouge, 60 jaune, 150 vert, 220 bleu, 300 violet).
+        //    1re = boutons pleins et halo, 2e = accents et icônes, 3e = fond. Effet : tout le site change de couleur.
+        const TAB_HUES = { livres: [52, 80, 18], design: [345, 60, 285], photojour: [22, 78, 305], livrables: [38, 90, 340], gardemanger: [140, 95, 200], notes: [28, 78, 288], agenda: [235, 195, 300], jeux: [12, 65, 268], ateliers: [185, 150, 255] };
+        // ⚙️ Réglages de départ (modifiables dans ⚙️ Config → Apparence) : mode = "musique", "onglet" ou "fixe" ; halo = force du fond (0.2 à 1) ; teinte = couleur du mode fixe
+        const LOOK_DEFAULT = { mode: "musique", halo: 0.9, teinte: 28, bouge: true };
+        // ⚙️ Emoji → icône (noms Lucide, https://lucide.dev/icons). Un emoji absent d'ici reste un emoji.
+        const ICON_OF = {"🎙️": "mic", "🎙": "mic", "🔄": "refresh-cw", "▶️": "play", "▶": "play", "⚡": "zap", "✕": "x", "×": "x", "✖": "x", "➕": "plus", "＋": "plus", "📋": "clipboard", "⚙️": "settings-2", "⚙": "settings-2", "🎨": "palette", "📂": "folder-open", "🎲": "dices", "📃": "list-music", "✨": "sparkles", "⏯": "play", "⏭": "skip-forward", "⏮": "skip-back", "🎤": "mic-vocal", "🧠": "brain", "↺": "rotate-ccw", "✏️": "pencil", "✏": "pencil", "📚": "library", "🥫": "package-open", "❤️": "heart", "❤": "heart", "⭐": "star", "◀": "chevron-left", "📥": "download", "⇄": "arrow-left-right", "❄️": "snowflake", "📊": "table-2", "💿": "disc-3", "←": "arrow-left", "💡": "lightbulb", "🗑️": "trash-2", "🗑": "trash-2", "⬇️": "download", "⬆️": "upload", "📤": "upload", "✓": "check", "✅": "list-checks", "↻": "rotate-cw", "🌙": "moon", "🖼️": "image", "🖼": "image", "📅": "calendar-days", "🎮": "gamepad-2", "🤖": "bot", "⏸": "pause", "⏹️": "square", "⏹": "square", "💬": "message-circle", "📸": "camera", "☁️": "cloud", "📦": "package", "🔍": "search", "🔎": "search", "⚠️": "triangle-alert", "🚨": "siren", "🎵": "music-2", "👤": "user-round", "🕘": "history", "👯": "copy", "🔤": "case-sensitive", "⛶": "maximize", "🛠️": "wrench", "🪟": "app-window", "🌿": "leaf", "🌐": "globe", "🌌": "orbit", "📌": "pin", "🔁": "repeat", "📡": "radar", "⏰": "alarm-clock", "🔀": "shuffle", "🧹": "eraser", "👁️": "eye", "👁": "eye", "🔗": "link", "🩺": "stethoscope", "🔖": "bookmark", "↑": "arrow-up", "🕰️": "history", "📄": "file-text", "↩︎": "undo-2", "↩": "undo-2", "📍": "map-pin", "🏪": "store", "💶": "euro", "⏳": "loader-circle", "🎬": "clapperboard", "🎞️": "film", "📖": "book-open", "✳️": "asterisk", "📻": "radio", "💾": "save", "🔊": "volume-2", "⟳": "rotate-cw", "⚔️": "swords", "🏙️": "building-2", "⚜️": "shield", "🐙": "skull", "—": "minus", "−": "minus", "+": "plus", "🔇": "mic-off", "🎧": "headphones"};
+        const ICON_SVG = {"alarm-clock": "<circle cx=\"12\" cy=\"13\" r=\"8\"/> <path d=\"M12 9v4l2 2\"/> <path d=\"M5 3 2 6\"/> <path d=\"m22 6-3-3\"/> <path d=\"M6.38 18.7 4 21\"/> <path d=\"M17.64 18.67 20 21\"/>", "app-window": "<rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/> <path d=\"M14 4v4\"/> <path d=\"M18 4v4\"/> <path d=\"M2 8h20\"/>", "arrow-left": "<path d=\"m12 19-7-7 7-7\"/> <path d=\"M19 12H5\"/>", "arrow-left-right": "<path d=\"M8 3 4 7l4 4\"/> <path d=\"M4 7h16\"/> <path d=\"m16 21 4-4-4-4\"/> <path d=\"M20 17H4\"/>", "arrow-up": "<path d=\"m5 12 7-7 7 7\"/> <path d=\"M12 19V5\"/>", "asterisk": "<path d=\"M12 5v14\"/> <path d=\"m18.065 8.496-12.125 7\"/> <path d=\"m5.94 8.504 12.125 7\"/>", "book-open": "<path d=\"M12 5v16\"/> <path d=\"M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z\"/>", "bookmark": "<path d=\"M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z\"/>", "bot": "<path d=\"M12 8V4H8\"/> <rect width=\"16\" height=\"12\" x=\"4\" y=\"8\" rx=\"2\"/> <path d=\"M2 14h2\"/> <path d=\"M20 14h2\"/> <path d=\"M15 13v2\"/> <path d=\"M9 13v2\"/>", "brain": "<path d=\"M12 18V5\"/> <path d=\"M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4\"/> <path d=\"M17.707 6.294A3 3 0 1 0 12 5a3 3 0 1 0-5.707 1.294\"/> <path d=\"M17.996 5.125a4 4 0 0 1 2.526 5.77\"/> <path d=\"M18 18a4 4 0 0 0 2-7.465\"/> <path d=\"M19.967 17.482a4 4 0 1 1-7.967.517 4 4 0 1 1-7.967-.517\"/> <path d=\"M6 18a4 4 0 0 1-2-7.465\"/> <path d=\"M6.004 5.125a4 4 0 0 0-2.526 5.77\"/>", "building-2": "<path d=\"M10 12h4\"/> <path d=\"M10 8h4\"/> <path d=\"M14 21v-3a2 2 0 0 0-4 0v3\"/> <path d=\"M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2\"/> <path d=\"M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16\"/>", "calendar-days": "<path d=\"M8 2v3\"/> <path d=\"M16 2v3\"/> <rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/> <path d=\"M3 9h18\"/> <path d=\"M8 13h.01\"/> <path d=\"M12 13h.01\"/> <path d=\"M16 13h.01\"/> <path d=\"M8 17h.01\"/> <path d=\"M12 17h.01\"/> <path d=\"M16 17h.01\"/>", "camera": "<path d=\"M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z\"/> <circle cx=\"12\" cy=\"13\" r=\"3\"/>", "case-sensitive": "<path d=\"m2 16 4.039-9.69a.5.5 0 0 1 .923 0L11 16\"/> <path d=\"M22 9v7\"/> <path d=\"M3.304 13h6.392\"/> <circle cx=\"18.5\" cy=\"12.5\" r=\"3.5\"/>", "check": "<path d=\"M20 6 9 17l-5-5\"/>", "chevron-left": "<path d=\"m15 18-6-6 6-6\"/>", "clapperboard": "<path d=\"m12.296 3.464 3.02 3.956\"/> <path d=\"M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z\"/> <path d=\"M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/> <path d=\"m6.18 5.276 3.1 3.899\"/>", "clipboard": "<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"/> <path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/>", "cloud": "<path d=\"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9\"/>", "copy": "<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/> <path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/>", "dices": "<rect width=\"12\" height=\"12\" x=\"2\" y=\"10\" rx=\"2\" ry=\"2\"/> <path d=\"m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6\"/> <path d=\"M6 18h.01\"/> <path d=\"M10 14h.01\"/> <path d=\"M15 6h.01\"/> <path d=\"M18 9h.01\"/>", "disc-3": "<circle cx=\"12\" cy=\"12\" r=\"10\"/> <path d=\"M6 12c0-1.7.7-3.2 1.8-4.2\"/> <circle cx=\"12\" cy=\"12\" r=\"2\"/> <path d=\"M18 12c0 1.7-.7 3.2-1.8 4.2\"/>", "download": "<path d=\"M12 15V3\"/> <path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/> <path d=\"m7 10 5 5 5-5\"/>", "eraser": "<path d=\"M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21\"/> <path d=\"m5.082 11.09 8.828 8.828\"/>", "euro": "<path d=\"M4 10h12\"/> <path d=\"M4 14h9\"/> <path d=\"M19 6a7.7 7.7 0 0 0-5.2-2A7.9 7.9 0 0 0 6 12c0 4.4 3.5 8 7.8 8 2 0 3.8-.8 5.2-2\"/>", "eye": "<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\"/> <circle cx=\"12\" cy=\"12\" r=\"3\"/>", "file-text": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/> <path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/> <path d=\"M10 9H8\"/> <path d=\"M16 13H8\"/> <path d=\"M16 17H8\"/>", "film": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/> <path d=\"M7 3v18\"/> <path d=\"M3 7.5h4\"/> <path d=\"M3 12h18\"/> <path d=\"M3 16.5h4\"/> <path d=\"M17 3v18\"/> <path d=\"M17 7.5h4\"/> <path d=\"M17 16.5h4\"/>", "folder-open": "<path d=\"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2\"/>", "gamepad-2": "<line x1=\"6\" x2=\"10\" y1=\"11\" y2=\"11\"/> <line x1=\"8\" x2=\"8\" y1=\"9\" y2=\"13\"/> <line x1=\"15\" x2=\"15.01\" y1=\"12\" y2=\"12\"/> <line x1=\"18\" x2=\"18.01\" y1=\"10\" y2=\"10\"/> <path d=\"M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5\"/>", "globe": "<circle cx=\"12\" cy=\"12\" r=\"10\"/> <path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"/> <path d=\"M2 12h20\"/>", "headphones": "<path d=\"M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3\"/>", "heart": "<path d=\"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\"/>", "history": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/> <path d=\"M3 3v5h5\"/> <path d=\"M12 7v5l4 2\"/>", "image": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" ry=\"2\"/> <circle cx=\"9\" cy=\"9\" r=\"2\"/> <path d=\"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21\"/>", "leaf": "<path d=\"M11 20a10 10 0 0 0 10-10 25.9 25.9 0 0 0-1.04-7.281 1 1 0 0 0-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0 0 11 20\"/> <path d=\"M2 21a5 5 0 0 1 2.911-4.544C7.613 15.212 8.351 15.24 11 13\"/>", "library": "<path d=\"m16 6 4 14\"/> <path d=\"M12 6v14\"/> <path d=\"M8 8v12\"/> <path d=\"M4 4v16\"/>", "lightbulb": "<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\"/> <path d=\"M9 18h6\"/> <path d=\"M10 22h4\"/>", "link": "<path d=\"m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13\"/> <path d=\"m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11\"/> <path d=\"m9 15 6-6\"/>", "list-checks": "<path d=\"M13 5h8\"/> <path d=\"M13 12h8\"/> <path d=\"M13 19h8\"/> <path d=\"m3 17 2 2 4-4\"/> <path d=\"m3 7 2 2 4-4\"/>", "list-music": "<path d=\"M16 5H3\"/> <path d=\"M11 12H3\"/> <path d=\"M11 19H3\"/> <path d=\"M21 16V5\"/> <circle cx=\"18\" cy=\"16\" r=\"3\"/>", "loader-circle": "<path d=\"M21 12a9 9 0 1 1-6.219-8.56\"/>", "map-pin": "<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/> <circle cx=\"12\" cy=\"10\" r=\"3\"/>", "maximize": "<path d=\"M8 3H5a2 2 0 0 0-2 2v3\"/> <path d=\"M21 8V5a2 2 0 0 0-2-2h-3\"/> <path d=\"M3 16v3a2 2 0 0 0 2 2h3\"/> <path d=\"M16 21h3a2 2 0 0 0 2-2v-3\"/>", "message-circle": "<path d=\"M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719\"/>", "mic": "<path d=\"M12 19v3\"/> <path d=\"M19 10v2a7 7 0 0 1-14 0v-2\"/> <rect x=\"9\" y=\"2\" width=\"6\" height=\"13\" rx=\"3\"/>", "mic-off": "<path d=\"M12 19v3\"/> <path d=\"M15 9.34V5a3 3 0 0 0-5.68-1.33\"/> <path d=\"M16.95 16.95A7 7 0 0 1 5 12v-2\"/> <path d=\"M18.89 13.23A7 7 0 0 0 19 12v-2\"/> <path d=\"m2 2 20 20\"/> <path d=\"M9 9v3a3 3 0 0 0 5.12 2.12\"/>", "mic-vocal": "<path d=\"m11 7.601-5.994 8.19a1 1 0 0 0 .1 1.298l.817.818a1 1 0 0 0 1.314.087L15.09 12\"/> <path d=\"M16.5 21.174C15.5 20.5 14.372 20 13 20c-2.058 0-3.928 2.356-6 2s-2.775-3.369-1.5-4.5\"/> <circle cx=\"16\" cy=\"7\" r=\"5\"/>", "minus": "<path d=\"M5 12h14\"/>", "moon": "<path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\"/>", "music-2": "<path d=\"m19 6-5.2-3.9a.5.5 0 0 0-.8.4V18\"/> <circle cx=\"9\" cy=\"18\" r=\"4\"/>", "orbit": "<path d=\"M20.341 6.484A10 10 0 0 1 10.266 21.85\"/> <path d=\"M3.659 17.516A10 10 0 0 1 13.74 2.152\"/> <circle cx=\"12\" cy=\"12\" r=\"3\"/> <circle cx=\"19\" cy=\"5\" r=\"2\"/> <circle cx=\"5\" cy=\"19\" r=\"2\"/>", "package": "<path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\"/> <path d=\"M12 22V12\"/> <polyline points=\"3.29 7 12 12 20.71 7\"/> <path d=\"m7.5 4.27 9 5.15\"/>", "package-open": "<path d=\"M12 22v-9\"/> <path d=\"M15.17 2.21a1.67 1.67 0 0 1 1.63 0L21 4.57a1.93 1.93 0 0 1 0 3.36L8.82 14.79a1.66 1.66 0 0 1-1.64 0L3 12.43a1.93 1.93 0 0 1 0-3.36z\"/> <path d=\"M20 13v3.87a2.06 2.06 0 0 1-1.11 1.83l-6 3.08a1.93 1.93 0 0 1-1.78 0l-6-3.08A2.06 2.06 0 0 1 4 16.87V13\"/> <path d=\"M21 12.43a1.93 1.93 0 0 0 0-3.36L8.83 2.2a1.64 1.64 0 0 0-1.63 0L3 4.57a1.93 1.93 0 0 0 0 3.36l12.18 6.86a1.64 1.64 0 0 0 1.63 0z\"/>", "palette": "<path d=\"M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z\"/> <circle cx=\"13.5\" cy=\"6.5\" r=\".5\" fill=\"currentColor\"/> <circle cx=\"17.5\" cy=\"10.5\" r=\".5\" fill=\"currentColor\"/> <circle cx=\"6.5\" cy=\"12.5\" r=\".5\" fill=\"currentColor\"/> <circle cx=\"8.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>", "pause": "<rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/> <rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/>", "pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/> <path d=\"m15 5 4 4\"/>", "pin": "<path d=\"M12 17v5\"/> <path d=\"M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z\"/>", "play": "<path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/>", "plus": "<path d=\"M5 12h14\"/> <path d=\"M12 5v14\"/>", "radar": "<path d=\"M19.07 4.93A10 10 0 0 0 6.99 3.34\"/> <path d=\"M4 6h.01\"/> <path d=\"M2.29 9.62a10 10 0 1 0 19.02-1.27\"/> <path d=\"M16.24 7.76a6 6 0 1 0-8.01 8.91\"/> <path d=\"M12 18h.01\"/> <path d=\"M17.99 11.66a6 6 0 0 1-2.22 5.01\"/> <circle cx=\"12\" cy=\"12\" r=\"2\"/> <path d=\"m13.41 10.59 5.66-5.66\"/>", "radio": "<path d=\"M16.247 7.761a6 6 0 0 1 0 8.478\"/> <path d=\"M19.075 4.933a10 10 0 0 1 0 14.134\"/> <path d=\"M4.925 19.067a10 10 0 0 1 0-14.134\"/> <path d=\"M7.753 16.239a6 6 0 0 1 0-8.478\"/> <circle cx=\"12\" cy=\"12\" r=\"2\"/>", "refresh-cw": "<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"/> <path d=\"M21 3v5h-5\"/> <path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"/> <path d=\"M8 16H3v5\"/>", "repeat": "<path d=\"m17 2 4 4-4 4\"/> <path d=\"M3 11v-1a4 4 0 0 1 4-4h14\"/> <path d=\"m7 22-4-4 4-4\"/> <path d=\"M21 13v1a4 4 0 0 1-4 4H3\"/>", "rotate-ccw": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/> <path d=\"M3 3v5h5\"/>", "rotate-cw": "<path d=\"M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8\"/> <path d=\"M21 3v5h-5\"/>", "save": "<path d=\"M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z\"/> <path d=\"M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7\"/> <path d=\"M7 3v4a1 1 0 0 0 1 1h7\"/>", "search": "<path d=\"m21 21-4.34-4.34\"/> <circle cx=\"11\" cy=\"11\" r=\"8\"/>", "settings-2": "<path d=\"M14 17H5\"/> <path d=\"M19 7h-9\"/> <circle cx=\"17\" cy=\"17\" r=\"3\"/> <circle cx=\"7\" cy=\"7\" r=\"3\"/>", "shield": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/>", "shuffle": "<path d=\"m18 14 4 4-4 4\"/> <path d=\"m18 2 4 4-4 4\"/> <path d=\"M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22\"/> <path d=\"M2 6h1.972a4 4 0 0 1 3.6 2.2\"/> <path d=\"M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45\"/>", "siren": "<path d=\"M7 18v-6a5 5 0 1 1 10 0v6\"/> <path d=\"M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z\"/> <path d=\"M21 12h1\"/> <path d=\"M18.5 4.5 18 5\"/> <path d=\"M2 12h1\"/> <path d=\"M12 2v1\"/> <path d=\"m4.929 4.929.707.707\"/> <path d=\"M12 12v6\"/>", "skip-back": "<path d=\"M17.971 4.285A2 2 0 0 1 21 6v12a2 2 0 0 1-3.029 1.715l-9.997-5.998a2 2 0 0 1-.003-3.432z\"/> <path d=\"M3 20V4\"/>", "skip-forward": "<path d=\"M21 4v16\"/> <path d=\"M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z\"/>", "skull": "<path d=\"m12.5 17-.5-1-.5 1z\"/> <path d=\"M15 22a1 1 0 0 0 1-1v-1a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20v1a1 1 0 0 0 1 1z\"/> <circle cx=\"15\" cy=\"12\" r=\"1\"/> <circle cx=\"9\" cy=\"12\" r=\"1\"/>", "snowflake": "<path d=\"m10 20-1.25-2.5L6 18\"/> <path d=\"M10 4 8.75 6.5 6 6\"/> <path d=\"m14 20 1.25-2.5L18 18\"/> <path d=\"m14 4 1.25 2.5L18 6\"/> <path d=\"m17 21-3-6h-4\"/> <path d=\"m17 3-3 6 1.5 3\"/> <path d=\"M2 12h6.5L10 9\"/> <path d=\"m20 10-1.5 2 1.5 2\"/> <path d=\"M22 12h-6.5L14 15\"/> <path d=\"m4 10 1.5 2L4 14\"/> <path d=\"m7 21 3-6-1.5-3\"/> <path d=\"m7 3 3 6h4\"/>", "sparkles": "<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\"/> <path d=\"M20 2v4\"/> <path d=\"M22 4h-4\"/> <circle cx=\"4\" cy=\"20\" r=\"2\"/>", "square": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/>", "star": "<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z\"/>", "stethoscope": "<path d=\"M11 2v2\"/> <path d=\"M5 2v2\"/> <path d=\"M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1\"/> <path d=\"M8 15a6 6 0 0 0 12 0v-3\"/> <circle cx=\"20\" cy=\"10\" r=\"2\"/>", "store": "<path d=\"M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5\"/> <path d=\"M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244\"/> <path d=\"M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05\"/>", "swords": "<path d=\"m13 19 6-6\"/> <path d=\"M14.5 17.5 3.586 6.586A2 2 0 0 1 3 5.172V3h2.172a2 2 0 0 1 1.414.586L17.5 14.5\"/> <path d=\"m14.828 6.172 2.586-2.586A2 2 0 0 1 18.828 3H21v2.172a2 2 0 0 1-.586 1.414l-2.586 2.586\"/> <path d=\"m16 16 4 4\"/> <path d=\"m19 21 2-2\"/> <path d=\"m5 14 4 4\"/> <path d=\"m5 21-2-2\"/> <path d=\"M7.5 16.5 4 20\"/>", "table-2": "<path d=\"M3 9h18\"/> <path d=\"M9 3v18\"/> <rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/>", "trash-2": "<path d=\"M10 11v6\"/> <path d=\"M14 11v6\"/> <path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\"/> <path d=\"M3 6h18\"/> <path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\"/>", "triangle-alert": "<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/> <path d=\"M12 9v4\"/> <path d=\"M12 17h.01\"/>", "undo-2": "<path d=\"M9 14 4 9l5-5\"/> <path d=\"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11\"/>", "upload": "<path d=\"M12 3v12\"/> <path d=\"m17 8-5-5-5 5\"/> <path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/>", "user-round": "<circle cx=\"12\" cy=\"8\" r=\"5\"/> <path d=\"M20 21a8 8 0 0 0-16 0\"/>", "volume-2": "<path d=\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\"/> <path d=\"M16 9a5 5 0 0 1 0 6\"/> <path d=\"M19.364 18.364a9 9 0 0 0 0-12.728\"/>", "wrench": "<path d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z\"/>", "x": "<path d=\"M18 6 6 18\"/> <path d=\"m6 6 12 12\"/>", "zap": "<path d=\"M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z\"/>"};
+        // Icônes pleines, et icône qui tourne (attente)
+        const ICON_FILL = new Set(["play", "pause", "square", "skip-back", "skip-forward", "heart", "star"]), ICON_SPIN = new Set(["loader-circle"]);
+        const ICON_ZONES = "button, summary, .panel-title, .corner-title, .status-pill, .mono-chip, .tag-badge, .cat-pill, .game-icon, .capture-row > span:first-child, .threshold-top > span, .modal-box h3, .chk-label, .chk-label > span, .field-group label";
+        const ICON_RE = new RegExp("^(\\s*)(" + Object.keys(ICON_OF).sort((a, b) => b.length - a.length).map(e => e.replace(/[+*?.()[\]|\\^$]/g, "\\$&")).join("|") + ")(?=$|\\s|[^+\\u2212\\u2014-])\\ufe0f?");
+        const LONE_ONLY = /^[—+−x]$/;   // ces signes ne deviennent une icône que s'ils sont seuls dans le bouton
+
+        function iconHtml(name) { return `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON_SVG[name] || ""}</svg>`; }
+        // Remplace l'emoji en tête d'un élément par son icône. L'emoji reste dans textContent : le reste du code n'y voit que du feu.
+        function iconize(el) {
+            let n = el.firstChild; while (n && ((n.nodeType === 3 && !n.data.trim()) || n.nodeName === "INPUT" || n.nodeType === 8)) n = n.nextSibling;
+            if (!n) return;
+            if (n.nodeType === 3) {
+                const m = ICON_RE.exec(n.data); if (!m) return;
+                const rest = n.data.slice(m[0].length); if (LONE_ONLY.test(m[2]) && (rest.trim() || n.nextSibling)) return;
+                const name = ICON_OF[m[2]], ic = document.createElement("span");
+                ic.className = "ic" + (ICON_FILL.has(name) ? " fill" : "") + (ICON_SPIN.has(name) ? " spin" : ""); ic.innerHTML = iconHtml(name);
+                const b = document.createElement("b"); b.setAttribute("aria-hidden", "true"); b.textContent = m[0].trimStart(); ic.append(b);
+                n.data = rest; el.insertBefore(ic, n);
+            } else if (!n.classList?.contains("ic")) return;
+            if (el.tagName === "BUTTON") el.classList.toggle("ic-only", ![...el.childNodes].slice([...el.childNodes].findIndex(x => x.classList?.contains("ic")) + 1).some(x => (x.nodeType === 3 ? x.data : x.nodeType === 1 && !x.hidden ? x.textContent : "").trim()));
+        }
+        function startIcons() {
+            document.querySelectorAll(ICON_ZONES).forEach(iconize);
+            let todo = new Set(), queued = false;
+            new MutationObserver(list => {
+                for (const m of list) {
+                    const el = m.target.nodeType === 1 ? m.target : m.target.parentElement; if (!el) continue;
+                    const z = el.closest(ICON_ZONES); if (z) todo.add(z);
+                    m.addedNodes.forEach(a => { if (a.nodeType === 1) { if (a.matches(ICON_ZONES)) todo.add(a); a.querySelectorAll?.(ICON_ZONES).forEach(x => todo.add(x)); } });
+                }
+                if (todo.size && !queued) { queued = true; queueMicrotask(() => { queued = false; const l = todo; todo = new Set(); l.forEach(x => { if (x.tagName === "BUTTON" && !x.querySelector(".ic")) x.classList.remove("ic-only"); iconize(x); }); }); }
+            }).observe(document.body, { childList: true, characterData: true, subtree: true });
+        }
+
+        // ---------- Couleurs ----------
+        const getLook = () => ({ ...LOOK_DEFAULT, ...readMap(STORE.LOOK) });
+        function setLook(patch) { try { localStorage.setItem(STORE.LOOK, JSON.stringify({ ...getLook(), ...patch })); } catch (_) {} applyLook(); }
+        function applyLook() {
+            const l = getLook(), tab = document.querySelector(".center-tab-btn.active")?.id.slice(5) || "livres", s = document.documentElement.style;
+            const t = l.mode === "fixe" ? { h: [l.teinte, l.teinte + 45, l.teinte - 100], c: 1 } : (l.mode === "musique" && state.trackHues) || { h: TAB_HUES[tab] || TAB_HUES.notes, c: 1 };
+            t.h.forEach((h, i) => s.setProperty(`--h${i + 1}`, String(Math.round((h + 360) % 360)))); s.setProperty("--c", String(t.c)); s.setProperty("--halo", String(l.halo));
+            state.hues = t; document.body.classList.toggle("no-motion", !l.bouge); drawVisualizers(!state.liveRunning);
+            const q = (id) => document.getElementById(id); if (q("look-mode")) { q("look-mode").value = l.mode; q("look-halo").value = l.halo; q("look-hue").value = l.teinte; q("look-move").checked = l.bouge; q("look-hue-row").hidden = l.mode !== "fixe"; }
+        }
+        // Teintes dominantes d'une pochette ; une pochette en noir et blanc donne une ambiance froide et grise
+        async function huesFromImage(url) {
+            const img = new Image(); img.crossOrigin = "anonymous"; img.referrerPolicy = "no-referrer";
+            await new Promise((ok, ko) => { img.onload = ok; img.onerror = ko; setTimeout(ko, 6000); img.src = url; });
+            const c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(img, 0, 0, 32, 32);
+            const d = x.getImageData(0, 0, 32, 32).data, bins = Array(24).fill(0); let sum = 0;
+            for (let i = 0; i < d.length; i += 4) {
+                const [r, g, b] = [d[i], d[i + 1], d[i + 2]], hi = Math.max(r, g, b), lo = Math.min(r, g, b), k = (hi - lo) / 255; sum += k; if (k < 0.08) continue;
+                const h = hi === r ? ((g - b) / (hi - lo) + 6) % 6 : hi === g ? (b - r) / (hi - lo) + 2 : (r - g) / (hi - lo) + 4; bins[Math.floor(h * 4) % 24] += k;
+            }
+            const ok = (deg) => (deg + (deg < 60 ? 28 : deg < 200 ? 20 : 25)) % 360, gap = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));   // teinte HSL → OKLCH, à peu près
+            const top = bins.map((n, i) => [n, i * 15 + 7]).filter(b => b[0]).sort((a, b) => b[0] - a[0]).map(b => ok(b[1])), h1 = top[0] ?? 260, h2 = top.find(h => gap(h, h1) > 35) ?? h1 + 42, h3 = top.find(h => gap(h, h1) > 35 && gap(h, h2) > 35) ?? h1 - 95;
+            return { h: [h1, h2, h3], c: Math.max(0.22, Math.min(1, (sum / 1024) * 5)) };
+        }
+        // Sans pochette lisible : une couleur stable par artiste
+        function huesFromName(name) { let n = 7; for (const ch of tasteKey(name)) n = (n * 31 + ch.codePointAt(0)) >>> 0; const h = n % 360; return { h: [h, h + 48, h - 95], c: 0.9 }; }
+
+        // ---------- Lecteur : titre, vinyle, progression ----------
+        let _npKey = "";
+        async function npTrackChanged(now, song) {
+            const label = document.getElementById("np-label"), key = _npKey; label.style.backgroundImage = "";
+            state.trackHues = huesFromName(song.artist || now.label || "?"); applyLook();
+            const row = now.libraryRow, album = row && row["Album"] !== "Single / Hors album" ? row["Album"] || "" : "", artist = song.artist || "", ck = tasteKey(artist) + "|" + tasteKey(album), known = readMap(STORE.COVERS);
+            let url = known[ck];
+            if (url === undefined && artist) { try { url = await findCover(artist, album); const m = readMap(STORE.COVERS); m[ck] = url; writeMap(STORE.COVERS, m, 1500); } catch (_) {} }
+            if (key !== _npKey) return;
+            label.style.backgroundImage = `url("${String(url || `https://i.ytimg.com/vi/${now.videoId}/mqdefault.jpg`).replace(/["\\]/g, "")}")`;
+            if (url) try { const h = await huesFromImage(url); if (key === _npKey) { state.trackHues = h; applyLook(); } } catch (_) {}   // image non lisible : la couleur de l'artiste reste
+        }
+        function npTick() {
+            const box = document.getElementById("corner-audio-body"), now = state.ytNow, $ = (i) => document.getElementById(i); if (!box || document.hidden) return;
+            const playing = now ? isActuallyPlaying() : !!(state.radioAudio && state.audioPlaying), song = now ? currentSong() || {} : {}, radio = !now && state.radioAudio;
+            const title = now ? song.track || now.label || "" : radio ? $("audio-preset-select").selectedOptions[0]?.text || "Radio" : "Rien en cours", artist = now ? song.artist || "" : radio ? "Radio en direct" : "Appuie sur lecture : le DJ choisit";
+            if ($("np-title").textContent !== title) $("np-title").textContent = title; if ($("np-artist").textContent !== artist) $("np-artist").textContent = artist;
+            box.classList.toggle("playing", playing); $("np-play").setAttribute("aria-label", playing ? "Pause" : "Lecture");
+            const key = now ? `${now.videoId}|${song.artist || ""}` : ""; if (key !== _npKey) { _npKey = key; if (now) npTrackChanged(now, song); else { state.trackHues = null; $("np-label").style.backgroundImage = ""; applyLook(); } }
+            const dur = now ? +ytPlayer?.getDuration?.() || 0 : 0, t = now ? ytTime() : 0, seek = $("np-seek"); $("np-seek-box").classList.toggle("off", !dur);
+            if (!state._npDrag) { seek.value = dur ? Math.round(t / dur * 1000) : 0; $("np-now").textContent = fmtDuration(t) || "0:00"; } $("np-dur").textContent = dur ? fmtDuration(dur) : "–:––";
+            document.querySelectorAll('input[type="range"]').forEach(paintRange);
+        }
+        function paintRange(r) { const a = +r.min || 0, b = +r.max || 100, v = `${((r.value - a) / (b - a) * 100).toFixed(1)}%`; if (r._v !== v) { r._v = v; r.style.setProperty("--v", v); } }
+        function npSeek(done) {
+            const dur = +ytPlayer?.getDuration?.() || 0, t = dur * document.getElementById("np-seek").value / 1000; state._npDrag = !done; document.getElementById("np-now").textContent = fmtDuration(t) || "0:00";
+            if (done && dur) try { ytPlayer.seekTo(t, true); } catch (_) {}
+        }
+        function npPlay(btn) { if (state.ytNow || state.radioAudio) togglePlay(); else aiPickRadioFromTastes(); setTimeout(npTick, 250); }
+        function startLook() {
+            startIcons(); applyLook(); npTick(); setInterval(npTick, 500);
+            document.addEventListener("input", e => { if (e.target.type === "range") paintRange(e.target); });
+        }
+
         // Oscilloscope Live + égaliseur musique : dessinés seulement quand du son circule (30 images/s max),
         // canvas redimensionnés uniquement quand leur taille change (ResizeObserver).
         let _vizRunning = false, _vizLast = 0;
@@ -9267,14 +9534,14 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
             const scope = document.getElementById("live-scope");
             if (scope) {
                 const w = scope.width, h = scope.height, ctx = scope.getContext("2d");
-                ctx.fillStyle = "#080a0d"; ctx.fillRect(0, 0, w, h);
-                ctx.strokeStyle = "#26303c"; ctx.lineWidth = 1;
+                ctx.clearRect(0, 0, w, h);
+                ctx.strokeStyle = "rgba(255,255,255,.18)"; ctx.lineWidth = 1;
                 ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
                 const an = !idle && (state.playAnalyser && isGeminiSpeaking() ? state.playAnalyser : state.micAnalyser);
                 if (an) {
                     const data = new Uint8Array(an.frequencyBinCount);
                     an.getByteTimeDomainData(data);
-                    ctx.lineWidth = 2; ctx.strokeStyle = an === state.playAnalyser ? "#4fbf82" : "#38a89d";
+                    ctx.lineWidth = 2; ctx.strokeStyle = an === state.playAnalyser ? "#7fe0a8" : (state.hues ? `oklch(.86 ${0.12 * state.hues.c} ${state.hues.h[1]})` : "#ffd166");
                     ctx.beginPath();
                     const slice = w / data.length;
                     for (let i = 0; i < data.length; i++) { const y = (data[i] / 128) * h / 2; i ? ctx.lineTo(i * slice, y) : ctx.moveTo(0, y); }
@@ -9284,7 +9551,7 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
             const eq = document.getElementById("music-eq");
             if (eq) {
                 const w = eq.width, h = eq.height, ctx = eq.getContext("2d");
-                ctx.fillStyle = "#080a0d"; ctx.fillRect(0, 0, w, h);
+                ctx.clearRect(0, 0, w, h);
                 if (!idle && state.audioPlaying) {
                     // Barres décoratives (le son YouTube / radio n'est pas lisible par la page : pas de vraie analyse spectrale)
                     const t = performance.now() * 0.004, barW = w / 28, g = state.duckGain;
@@ -10785,7 +11052,7 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
                     <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; background:var(--bg-elevated); border:1px solid ${st === 'expired' ? 'rgba(244,63,94,0.55)' : st === 'soon' ? 'rgba(245,158,11,0.55)' : 'var(--border-strong)'}; border-radius:var(--radius-sm); padding:8px 10px;">
                         <div style="min-width:180px; flex:1;">
                             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                                <strong style="color:#ffffff; font-size:0.84rem;">${escapeHtml(it.name)}</strong>
+                                <strong style="color:var(--text-main); font-size:0.84rem;">${escapeHtml(it.name)}</strong>
                                 ${it.brand ? `<span style="font-size:0.74rem; color:var(--amber);">(${escapeHtml(it.brand)})</span>` : ""}
                                 ${it.frozen ? `<span class="tag-badge">❄️ Congelé</span>` : ""}
                                 ${it.openedDate ? `<span class="tag-badge fusion">📂 Entamé</span>` : ""}
@@ -10798,13 +11065,13 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
                         </div>
 
                         <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
-                            <button type="button" style="padding:3px 7px;" onclick="adjustPantryQty(${jsArg(it.id)}, -1)" title="Diminuer quantité">−</button>
-                            <span class="mono-chip" style="color:#ffffff; font-weight:700;">×${it.qty}</span>
-                            <button type="button" style="padding:3px 7px;" onclick="adjustPantryQty(${jsArg(it.id)}, 1)" title="Augmenter quantité">+</button>
-                            <button type="button" style="padding:3px 7px; font-size:0.71rem;" onclick="togglePantryFlag(${jsArg(it.id)}, 'opened')" title="Marquer entamé">📂</button>
-                            <button type="button" style="padding:3px 7px; font-size:0.71rem;" onclick="togglePantryFlag(${jsArg(it.id)}, 'frozen')" title="Congeler / Décongeler">❄️</button>
-                            <button type="button" class="btn-cyan" style="padding:3px 8px; font-size:0.71rem;" onclick="editPantryItem(${jsArg(it.id)})">✏️ Modifier</button>
-                            <button type="button" class="btn-danger" style="padding:3px 7px; font-size:0.71rem;" onclick="deletePantryItem(${jsArg(it.id)})">🗑️</button>
+                            <button type="button" class="btn-xs" onclick="adjustPantryQty(${jsArg(it.id)}, -1)" title="Diminuer quantité">−</button>
+                            <span class="mono-chip" style="color:var(--text-main); font-weight:700;">×${it.qty}</span>
+                            <button type="button" class="btn-xs" onclick="adjustPantryQty(${jsArg(it.id)}, 1)" title="Augmenter quantité">+</button>
+                            <button type="button" class="btn-xs" onclick="togglePantryFlag(${jsArg(it.id)}, 'opened')" title="Marquer entamé">📂</button>
+                            <button type="button" class="btn-xs" onclick="togglePantryFlag(${jsArg(it.id)}, 'frozen')" title="Congeler / Décongeler">❄️</button>
+                            <button type="button" class="btn-cyan btn-xs" onclick="editPantryItem(${jsArg(it.id)})">✏️ Modifier</button>
+                            <button type="button" class="btn-danger btn-xs" onclick="deletePantryItem(${jsArg(it.id)})">🗑️</button>
                         </div>
                     </div>
                 `;
