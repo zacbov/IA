@@ -1138,6 +1138,15 @@
         .img-card figcaption { display: grid; gap: 4px; padding: 7px 4px 0; font-size: 13.5px; color: var(--text-muted); } .img-card figcaption > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .img-tools { display: flex; gap: 4px; } .img-wait { display: grid; place-content: center; text-align: center; padding: 18px; border: 1px dashed var(--border-strong); border-radius: 18px; font-size: 14px; color: var(--text-muted); }
         #img-zoom { max-width: 96vw; max-height: 96dvh; padding: 0; border: 0; background: none; color: var(--text-main); } #img-zoom::backdrop { background: rgba(5, 4, 10, .88); } #img-zoom img { display: block; max-width: 94vw; max-height: 82dvh; margin: 0 auto; border-radius: 14px; } #img-zoom p { font: 400 12px/1.5 var(--font-mono); max-width: 80ch; margin: 10px auto 0; max-height: 10dvh; overflow: auto; }
         @media (max-width: 720px) { .story-scene p { font-size: 17.5px; } .style-cards { grid-template-columns: 1fr 1fr; } .game-find input { flex: 1 1 100%; } .img-gallery { grid-template-columns: 1fr 1fr; gap: 10px; } .img-tools { flex-wrap: wrap; } }
+
+        /* v20 — citation du jour, atelier 3D, exemples de styles */
+        .quote-day { margin: 0; padding: 6px 22px; text-align: center; } .quote-day[hidden] { display: none; } .quote-day.busy { opacity: .5; } .quote-day blockquote { margin: 0 auto; max-width: 62ch; font: italic 400 clamp(18px, 2vw, 22px)/1.4 var(--font-serif); text-wrap: balance; }
+        .quote-day figcaption { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 12px; margin-top: 8px; font: 400 12px var(--font-mono); color: var(--text-muted); } .quote-day a { color: inherit; } .quote-tools { display: inline-flex; gap: 4px; }
+        .workshop-wide { margin-top: 16px; } #other-workshops[hidden] { display: none; }
+        .splat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin: 12px 0; } .splat-card, .style-card.pic { position: relative; display: block; padding: 0; border-radius: 16px; overflow: hidden; aspect-ratio: 1; background: #0b0a12; } .splat-card img, .style-card.pic img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .5s var(--ease); } .splat-card:hover img, .style-card.pic:hover img { transform: scale(1.05); }
+        .splat-card strong, .style-card.pic strong { position: absolute; inset: auto 0 0 0; padding: 26px 11px 9px; text-align: left; font: 500 14.5px/1.2 var(--font-serif); color: #fff; background: linear-gradient(transparent, rgba(5, 4, 10, .88)); } .splat-none { display: grid; place-content: center; height: 100%; font: 400 30px var(--font-serif); opacity: .5; }
+        .style-card.pic[aria-pressed="true"] { outline: 3px solid var(--amber); outline-offset: 2px; } .style-card.busy { opacity: .55; } #btn-samples { margin-bottom: 10px; }
+        #splat-zoom, #img-zoom { margin: auto; } #splat-zoom { width: min(960px, 96vw); max-width: 96vw; padding: 14px 18px; border: 1px solid var(--border-strong); border-radius: 24px; background: #000; color: var(--text-main); } #splat-zoom::backdrop { background: rgba(5, 4, 10, .85); } #splat-zoom .panel-head { margin-bottom: 8px; } #splat-zoom h3 { margin: 0; font: 500 24px var(--font-serif); } #splat-zoom canvas { display: block; width: 100%; height: min(70dvh, 700px); border-radius: 14px; touch-action: none; cursor: grab; } #splat-zoom p { margin: 8px 0 0; font: 400 12px var(--font-mono); color: var(--text-muted); }
 </style>
 </head>
 <body>
@@ -1219,6 +1228,12 @@
         <div id="reminiscence-alerts" hidden></div>
 
         <!-- NAVIGATION PAR ONGLETS (LIVRES, MOODBOARD, LIVRABLES, GARDE-MANGER, CASCADE GEMINI) -->
+        <!-- 📜 CITATION DU JOUR (auteurs et part des films : QUOTE_AUTHORS et QUOTE_FILM_SHARE dans le script) -->
+        <figure id="quote-day" class="quote-day" hidden>
+            <blockquote></blockquote>
+            <figcaption><span></span><span class="quote-tools"><button type="button" class="btn-xs" onclick="loadQuote(true)" title="Une autre" aria-label="Une autre citation">🔄</button><button type="button" class="btn-xs" onclick="hideQuote()" title="Masquer pour aujourd'hui" aria-label="Masquer pour aujourd'hui">✕</button></span></figcaption>
+        </figure>
+
         <!-- ===== CAPTURE ÉCLAIR : toujours visible, rangée tout de suite, annulable ===== -->
         <section class="capture-box" aria-label="Capture éclair">
             <form onsubmit="event.preventDefault(); captureFromForm();">
@@ -1669,7 +1684,7 @@
                 <p id="img-help" class="hint-text"></p>
                 <form id="img-form" onsubmit="event.preventDefault(); generateImages();">
                     <div id="img-photo" hidden><label class="file-btn">📷 Choisir une photo <input type="file" accept="image/*" onchange="onImagePhoto(this)"></label><img id="img-photo-view" alt="Photo choisie" hidden></div>
-                    <div id="img-styles"><div id="img-cats" class="chips small"></div><div id="img-style-cards" class="style-cards"></div><div id="img-holes" class="form-row"></div></div>
+                    <div id="img-styles"><div id="img-cats" class="chips small"></div><button type="button" id="btn-samples" onclick="makeSamples()" title="Le même sujet dessiné dans chaque style, une fois pour toutes" hidden>🖼️ Créer les images d'exemple</button><div id="img-style-cards" class="style-cards"></div><div id="img-holes" class="form-row"></div></div>
                     <textarea name="sujet" rows="2" aria-label="Sujet de l'image"></textarea>
                     <div class="form-row">
                         <select name="format" aria-label="Format"><option value="auto">Format du style</option><option value="portrait">Portrait</option><option value="paysage">Paysage</option><option value="carre">Carré</option></select>
@@ -1690,6 +1705,9 @@
                     <!-- ⚙️ Classeur de prompts : seule la feuille « Images » est lue. L'adresse reste dans ce navigateur, elle n'est pas dans la page publique. -->
                     <label class="hint-text" for="img-sheet">Classeur de prompts (adresse Google Sheets)</label>
                     <div class="form-row"><input type="text" id="img-sheet" placeholder="https://docs.google.com/spreadsheets/d/…" style="flex:3;"><button type="button" onclick="savePromptSheet()">📥 Lire</button></div>
+                    <!-- ⚙️ Exemples : le même sujet est dessiné dans chaque style -->
+                    <label class="hint-text" for="img-sample">Sujet des images d'exemple (le même pour tous les styles)</label>
+                    <div class="form-row"><input type="text" id="img-sample" style="flex:3;" onchange="if (this.value.trim()) localStorage.setItem(STORE.SAMPLE_SUBJECT, this.value.trim()); else localStorage.removeItem(STORE.SAMPLE_SUBJECT);"><button type="button" onclick="makeSamples(true)">🔄 Refaire tous les exemples</button></div>
                     <!-- ⚙️ Générateur : son nom, ou l'adresse complète avec son jeton (le jeton est gardé sur cet appareil seulement) -->
                     <label class="hint-text" for="img-gen">Générateur Perchance (nom, ou adresse complète)</label>
                     <div class="form-row"><input type="text" id="img-gen" style="flex:3;"><button type="button" onclick="savePerchance()">✓ Enregistrer</button></div>
@@ -1734,6 +1752,12 @@
                     <div id="anecdotes-status"></div>
                 </section>
             </div>
+            <section class="panel workshop-wide">
+                <div class="panel-head"><h2 class="panel-title">🧊 Work3D</h2><div style="display:flex; gap:6px; align-items:center;"><a class="radar-link" href="https://github.com/zacbov/work3D-video" target="_blank" rel="noopener">GitHub ↗</a><a class="radar-link" href="https://github.com/zacbov/work3D-video/upload/main/images/inbox" target="_blank" rel="noopener" title="Dépose des photos : elles sont transformées toutes les heures">＋ Déposer des photos ↗</a></div></div>
+                <div id="work3d-status"></div>
+            </section>
+            <section id="other-workshops" class="panel workshop-wide" hidden><div class="panel-head"><h2 class="panel-title">🛠️ Autres ateliers</h2></div><div class="ws-others"></div></section>
+            <dialog id="splat-zoom" onclose="closeSplat()"><div class="panel-head"><h3></h3><button type="button" onclick="this.closest('dialog').close()" aria-label="Fermer">✕</button></div><canvas></canvas><p role="status"></p></dialog>
         </div>
 
 
@@ -2208,7 +2232,7 @@
 
 <script>
         // ⚙️ Version du fichier : affichée au survol du logo Æ et dans la console (pour vérifier que la bonne version est chargée)
-        const APP_VERSION = "v19.0 — 29/12/2026";
+        const APP_VERSION = "v20.0 — 29/12/2026";
         // =====================================================================
         // JOURNAL — tout ce que l'app écrit dans la console, en texte lisible, copiable depuis ⚙️ Config (📋)
         // =====================================================================
@@ -2313,6 +2337,9 @@
             PROMPT_SHEET: "cerveau.images.sheet",         // adresse du classeur de prompts
             PROMPTS_CACHE: "cerveau.images.prompts",
             PERCHANCE_GEN: "cerveau.images.generator",
+            SAMPLE_SUBJECT: "cerveau.images.sampleSubject",
+            QUOTE: "cerveau.quote",                       // citation du jour
+            QUOTES_SEEN: "cerveau.quotes.seen",
             PERCHANCE_TOKEN: "perchanceToken",            // même clé que ton chat : une seule fenêtre Perchance pour les deux
             DJ_RECENT: "cerveau.audio.djRecent",          // derniers titres tirés (pas de répétition d'un jour à l'autre)
             DJ_FOUND: "cerveau.audio.djDiscoveries",      // découvertes déjà proposées
@@ -3333,6 +3360,7 @@ function jsonResponse(obj) {
                 [3500, () => flushCaptures().then(loadCaptures)],
                 [1500, () => { if (getGdriveApiKey() || getAppsScriptUrl()) syncBooksFromDrive(); }],
                 [6500, () => { if (getAppsScriptUrl()) loadMemos(); }],
+                [1800, () => loadQuote()],   // citation du jour (après la lecture des goûts)
                 [2500, () => ensureLibrary()],                                                                   // bibliothèque musicale (classeur)
                 [3000, () => { if (getPantrySyncUrl()) syncPantryWithSheet(true); }],
                 [5000, () => refreshMorningRadar(true, false)]                                                   // cache 6 h
@@ -4530,6 +4558,8 @@ JSON : [{"artist":"Nom complet","artwork":"titre exact d'une œuvre ou série, v
                   choix: { type: "STRING", description: "Ce que l'utilisateur décide" }, risque: { type: "STRING", enum: ["prudent", "audacieux", "fou"] }, recit: { type: "STRING", description: "Trois phrases sur l'étape que tu viens de raconter" }, titre: { type: "STRING" } }, required: ["action"] } },
             { name: "memo", description: "Mémo de l'utilisateur : ses questions récurrentes et leurs réponses EXACTES. chercher (question) AVANT de répondre quand il demande une procédure, un code, une recette, une référence, un réglage, ou dit « c'est quoi déjà », « dans mon mémo » ; donne alors la réponse telle quelle. ajouter (question, reponse) quand il dit « mets ça dans le mémo ». liste = toutes les questions.",
               parameters: { type: "OBJECT", properties: { action: { type: "STRING", enum: ["chercher", "ajouter", "liste"] }, question: { type: "STRING" }, reponse: { type: "STRING", description: "Texte exact à garder" }, mots: { type: "STRING" }, categorie: { type: "STRING" } }, required: ["action"] } },
+            { name: "citation", description: "Citation du jour affichée à l'écran : phrase d'auteur (Lovecraft, Werber, Barjavel) ou réplique d'un film de ses goûts, lue sur Wikiquote. autre = true pour en changer.",
+              parameters: { type: "OBJECT", properties: { autre: { type: "BOOLEAN" } } } },
             { name: "image", description: "Génère une image dans l'onglet Images avec son générateur Perchance et sa bibliothèque de styles. creer (sujet, styles, format, nombre ; surprise = true pour tirer au sort ; musique = true pour illustrer le morceau en cours) ; plusieurs styles = comparaison ; styles = liste des styles.",
               parameters: { type: "OBJECT", properties: { action: { type: "STRING", enum: ["creer", "styles"] }, sujet: { type: "STRING", description: "Description de l'image, en français" }, styles: { type: "STRING", description: "Un ou plusieurs styles de sa bibliothèque, séparés par des virgules" }, format: { type: "STRING", enum: ["portrait", "paysage", "carre"] }, nombre: { type: "NUMBER" }, surprise: { type: "BOOLEAN" }, musique: { type: "BOOLEAN" } }, required: ["action"] } },
             { name: "music_ratings", description: "Bibliothèque musicale de l'utilisateur (classeur Google Sheets, plus de 2 000 titres notés : artiste, album, chanson, style, étoiles, statut Favori / À garder / Écouté / À écouter, nombre de lectures, année). noter = donner des étoiles ; mood = enregistrer le mood qu'il dicte (morceau en cours si artist est vide) ; lister = chercher et trier ; a_ecouter = ajouter un album à écouter ; liste_a_ecouter = albums en attente ; resume = statistiques par style.",
@@ -4572,6 +4602,7 @@ JSON : [{"artist":"Nom complet","artwork":"titre exact d'une œuvre ou série, v
             if (name === "conteur") return storyTool(a);
             if (name === "memo") return memoTool(a);
             if (name === "image") return imageTool(a);
+            if (name === "citation") return quoteTool(a);
             if (name === "music_ratings") {
                 if (!getAppsScriptUrl()) return { erreur: "Apps Script non configuré" };
                 if (act === "mood") {
@@ -4647,7 +4678,8 @@ JSON : [{"artist":"Nom complet","artwork":"titre exact d'une œuvre ou série, v
                     return "Demande transmise à l'atelier. Dis-le à l'utilisateur ; sa réponse arrivera dans un moment.";
                 }
                 const s = await getWorkplaceStatus();
-                return { projets: s.projects.map(p => ({ nom: p.slug, planification: p.plan ? (p.plan.enabled === false ? "en pause" : `toutes les ${p.plan.every_hours} h`) : "manuel", autonome: p.autoMerge })),
+                const w3 = await getWork3dStatus().catch(() => null);
+                return { ...(w3 ? { work3D: { plantes_en_3D: w3.models.map(m => m.name), photos_traitees: w3.done, en_attente: w3.waiting } } : {}), projets: s.projects.map(p => ({ nom: p.slug, ...(p.goal ? { avancement: `${p.made} storyboards commencés ou finis sur ${p.goal}` } : {}), planification: p.plan ? (p.plan.enabled === false ? "en pause" : `toutes les ${p.plan.every_hours} h`) : "manuel", autonome: p.autoMerge })),
                          pr_en_attente: s.prs.map(p => `#${p.number} ${p.title}`), executions: s.runs.slice(0, 6).map(r => `${r.name} : ${r.state} (${ago(r.when)})`) };
             }
             if (name === "anecdotes") {
@@ -9862,11 +9894,12 @@ JSON : {"prompt":"…","negatif":"ce qu'il faut éviter, en anglais, quelques mo
         async function sendJob(p, count, seed, negative) {
             const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
             await imgWorker("perchance-job", { method: "POST", body: JSON.stringify({ token: perchanceToken(), id, prompt: p.prompt, count, seed, resolution: p.resolution, guidanceScale: IMAGE_GUIDANCE, negativePrompt: [negative, p.negatif].filter(Boolean).join(", ").slice(0, 490), replace: false }) });
+            const jobs = [];
             for (let i = 0; i < count; i++) {
-                const job = { key: id + String.fromCharCode(97 + i), at: Date.now(), prompt: p.prompt, style: p.style, sujet: p.sujet, resolution: p.resolution, seed: seed + i, state: "attente" };
-                img.jobs.unshift(job); waitImage(job);
+                const job = { sample: p.sample || "", key: id + String.fromCharCode(97 + i), at: Date.now(), prompt: p.prompt, style: p.style, sujet: p.sujet, resolution: p.resolution, seed: seed + i, state: "attente" };
+                img.jobs.unshift(job); job.finished = waitImage(job); jobs.push(job);
             }
-            renderGallery();
+            renderGallery(); return jobs;
         }
         async function waitImage(job) {
             const end = Date.now() + IMAGE_WAIT_S * 1000; let err = "";
@@ -9874,7 +9907,7 @@ JSON : {"prompt":"…","negatif":"ce qu'il faut éviter, en anglais, quelques mo
                 const t0 = Date.now();
                 try {
                     const d = await imgWorker(`relay-get?id=${job.key}&token=${perchanceToken()}&wait=20`, { ms: 30000 }); err = "";
-                    if (d.url && /^(data:image\/(jpeg|png|webp);base64,|https:\/\/)/i.test(d.url)) { img.jobs = img.jobs.filter(j => j !== job); await keepImage({ id: job.key, at: Date.now(), url: d.url, prompt: job.prompt, style: job.style, sujet: job.sujet, resolution: job.resolution, seed: job.seed }); return; }
+                    if (d.url && /^(data:image\/(jpeg|png|webp);base64,|https:\/\/)/i.test(d.url)) { img.jobs = img.jobs.filter(j => j !== job); if (job.sample) { await saveSample(job.sample, d.url); renderGallery(); return; } await keepImage({ id: job.key, at: Date.now(), url: d.url, prompt: job.prompt, style: job.style, sujet: job.sujet, resolution: job.resolution, seed: job.seed }); return; }
                 } catch (e) { err = e.message; }
                 if (Date.now() - t0 < 1500) await wait(2500);
             }
@@ -9883,8 +9916,8 @@ JSON : {"prompt":"…","negatif":"ce qu'il faut éviter, en anglais, quelques mo
 
         // ---------- Galerie (dans ce navigateur) ----------
         let _imgDb = null;
-        const imageDb = () => _imgDb || (_imgDb = new Promise((ok, ko) => { const q = indexedDB.open("cerveau-images", 1); q.onupgradeneeded = () => q.result.createObjectStore("images", { keyPath: "id" }); q.onsuccess = () => ok(q.result); q.onerror = () => { _imgDb = null; ko(q.error); }; }));
-        const imageStore = async (mode, fn) => { const db = await imageDb(); return new Promise((ok, ko) => { const tx = db.transaction("images", mode), q = fn(tx.objectStore("images")); tx.oncomplete = () => ok(q && q.result); tx.onerror = () => ko(tx.error); }); };
+        const imageDb = () => _imgDb || (_imgDb = new Promise((ok, ko) => { const q = indexedDB.open("cerveau-images", 2); q.onupgradeneeded = () => { for (const n of ["images", "samples"]) if (!q.result.objectStoreNames.contains(n)) q.result.createObjectStore(n, { keyPath: "id" }); }; q.onsuccess = () => ok(q.result); q.onerror = () => { _imgDb = null; ko(q.error); }; }));
+        const imageStore = async (mode, fn, name = "images") => { const db = await imageDb(); return new Promise((ok, ko) => { const tx = db.transaction(name, mode), q = fn(tx.objectStore(name)); tx.oncomplete = () => ok(q && q.result); tx.onerror = () => ko(tx.error); }); };
         async function loadGallery() { if (!img.list) { try { img.list = (await imageStore("readonly", s => s.getAll())).sort((a, b) => b.at - a.at); } catch (_) { img.list = []; } } renderGallery(); }
         async function keepImage(x) {
             await loadGallery(); img.list.unshift(x); const old = img.list.splice(IMAGE_KEEP); renderGallery();
@@ -9894,7 +9927,7 @@ JSON : {"prompt":"…","negatif":"ce qu'il faut éviter, en anglais, quelques mo
             const box = document.getElementById("img-gallery"); if (!box) return;
             const ratio = (r) => String(r || "1x1").replace("x", " / ");
             box.innerHTML = img.jobs.map(j => `<figure class="img-card wait" data-id="${j.key}"><div class="img-wait" style="aspect-ratio:${ratio(j.resolution)}">${j.state === "échec" ? `⚠️ ${escapeHtml(j.error)}` : "⏳ Génération…"}</div><figcaption><span>${escapeHtml(j.style || "Libre")}</span>${j.state === "échec" ? `<button type="button" class="btn-xs" data-img="drop">× Retirer</button>` : ""}</figcaption></figure>`).join("")
-                + (img.list || []).map(x => `<figure class="img-card" data-id="${escapeAttr(x.id)}"><button type="button" class="img-open" data-img="open" aria-label="Agrandir"><img src="${escapeAttr(x.url)}" alt="${escapeAttr(x.sujet || x.style || "Image générée")}" loading="lazy" style="aspect-ratio:${ratio(x.resolution)}"></button><figcaption><span title="${escapeAttr(x.prompt)}">${escapeHtml(x.style || "Libre")}${x.sujet ? " · " + escapeHtml(x.sujet.slice(0, 60)) : ""}</span><span class="img-tools"><button type="button" class="btn-xs" data-img="again" title="Une autre version, même prompt" aria-label="Une autre version">↻</button><button type="button" class="btn-xs" data-img="reuse" title="Reprendre ce prompt" aria-label="Reprendre ce prompt">✏️</button><button type="button" class="btn-xs" data-img="save" title="Télécharger" aria-label="Télécharger">⬇️</button><button type="button" class="btn-xs btn-danger" data-img="del" title="Supprimer" aria-label="Supprimer">×</button></span></figcaption></figure>`).join("")
+                + (img.list || []).map(x => `<figure class="img-card" data-id="${escapeAttr(x.id)}"><button type="button" class="img-open" data-img="open" aria-label="Agrandir"><img src="${escapeAttr(x.url)}" alt="${escapeAttr(x.sujet || x.style || "Image générée")}" loading="lazy" style="aspect-ratio:${ratio(x.resolution)}"></button><figcaption><span title="${escapeAttr(x.prompt)}">${escapeHtml(x.style || "Libre")}${x.sujet ? " · " + escapeHtml(x.sujet.slice(0, 60)) : ""}</span><span class="img-tools"><button type="button" class="btn-xs" data-img="again" title="Une autre version, même prompt" aria-label="Une autre version">↻</button><button type="button" class="btn-xs" data-img="reuse" title="Reprendre ce prompt" aria-label="Reprendre ce prompt">✏️</button>${x.style ? `<button type="button" class="btn-xs" data-img="sample" title="En faire l'image d'exemple de ce style" aria-label="En faire l'image d'exemple">⭐</button>` : ""}<button type="button" class="btn-xs" data-img="save" title="Télécharger" aria-label="Télécharger">⬇️</button><button type="button" class="btn-xs btn-danger" data-img="del" title="Supprimer" aria-label="Supprimer">×</button></span></figcaption></figure>`).join("")
                 || `<div class="hint-text">Tes images apparaîtront ici. Elles restent dans ce navigateur : télécharge celles que tu veux garder.</div>`;
         }
         async function onGalleryClick(e) {
@@ -9903,9 +9936,42 @@ JSON : {"prompt":"…","negatif":"ce qu'il faut éviter, en anglais, quelques mo
             if (!x) return;
             if (act === "open") { const d = document.getElementById("img-zoom"); d.querySelector("img").src = x.url; d.querySelector("p").textContent = `${x.prompt}  (graine ${x.seed})`; d.showModal(); }
             else if (act === "save") { const a = document.createElement("a"); a.href = x.url; a.download = `${(x.style || "image").replace(/[^\p{L}\p{N} _-]/gu, "")} ${x.seed}.${(x.url.match(/^data:image\/(\w+)/) || [])[1] === "png" ? "png" : "webp"}`; a.target = "_blank"; a.click(); }
+            else if (act === "sample") { await saveSample(x.style, x.url); showToast(`⭐ Exemple de « ${x.style} »`); }
             else if (act === "del") { img.list = img.list.filter(i => i !== x); renderGallery(); imageStore("readwrite", s => s.delete(id)).catch(() => {}); }
             else if (act === "reuse") { imgForm().elements.prompt.value = x.prompt; imgForm().elements.sujet.value = x.sujet || ""; imgForm().elements.seed.value = x.seed; document.getElementById("img-advanced").open = true; imgForm().scrollIntoView({ block: "start", behavior: "smooth" }); }
             else if (act === "again") { if (!img.alive && !openGenerator(false, true)) return; try { await sendJob({ ...x, negatif: "" }, 1, Math.floor(Math.random() * 1e9), imgForm().elements.negatif.value); } catch (err) { showToast(err.message); } }
+        }
+
+        // ---------- Image d'exemple de chaque style : le même sujet partout, pour comparer d'un coup d'œil ----------
+        // ⚙️ Sujet commun des exemples (modifiable aussi dans Images → Réglages) et graine commune
+        const DEFAULT_SAMPLE_SUBJECT = "un renard assis près d'un vieux phare, au crépuscule", SAMPLE_SEED = 4242;
+        const sampleSubject = () => localStorage.getItem(STORE.SAMPLE_SUBJECT) || DEFAULT_SAMPLE_SUBJECT;
+        async function loadSamples() {
+            if (!img.samples) { img.samples = {}; try { for (const x of await imageStore("readonly", s => s.getAll(), "samples")) img.samples[x.id] = x.url; } catch (_) {} }
+            renderStyles();
+        }
+        async function saveSample(name, url) { img.samples = img.samples || {}; img.samples[name] = url; renderStyles(); try { await imageStore("readwrite", s => s.put({ id: name, url, at: Date.now() }), "samples"); } catch (_) { showToast("Exemple non gardé : stockage du navigateur plein"); } }
+        async function makeSamples(all = false) {
+            if (img.sampling) { img.sampling = false; renderSampleBar(); return; }   // second clic : arrêt après l'image en cours
+            if (!getWorkerSecret()) { showToast("Secret Worker nécessaire (⚙️ Config)"); return; }
+            const todo = imageStyles().filter(s => all || !(img.samples || {})[s.name]); if (!todo.length) return;
+            if (!img.alive && !openGenerator(false, false)) return;
+            img.sampling = true; let done = 0, fail = 0;
+            for (const st of todo) {   // une par une : le générateur les traite dans l'ordre
+                if (!img.sampling) break;
+                img.sampleNow = st.name; img.sampleText = `${done + fail + 1}/${todo.length}`; renderStyles();
+                try {
+                    const p = await composePrompt({ style: st, sujet: sampleSubject() });
+                    const [job] = await sendJob({ ...p, style: st.name, sujet: sampleSubject(), resolution: "512x512", sample: st.name }, 1, SAMPLE_SEED, IMAGE_NEGATIVE); await job.finished;
+                    if (img.samples[st.name] && job.state !== "échec") done++; else { fail++; img.jobs = img.jobs.filter(j => j !== job); }
+                } catch (err) { fail++; imgStatus(`⚠️ ${st.name} : ${err.message}`); }
+                if (fail >= 2 && !done) { showToast("Le générateur ne répond pas : vérifie sa fenêtre (test « je ne suis pas un robot » ?)"); break; }
+            }
+            img.sampling = false; img.sampleNow = ""; renderStyles(); renderGallery(); showToast(`🖼️ ${done} exemple${done > 1 ? "s" : ""} créé${done > 1 ? "s" : ""}${fail ? `, ${fail} échec(s)` : ""}`);
+        }
+        function renderSampleBar() {
+            const b = document.getElementById("btn-samples"); if (!b) return; const n = imageStyles().filter(s => !(img.samples || {})[s.name]).length;
+            b.hidden = !n && !img.sampling; b.textContent = img.sampling ? `⏹ Arrêter (${img.sampleText || ""})` : `🖼️ Créer les images d'exemple (${n})`;
         }
 
         // ---------- Affichage ----------
@@ -9916,15 +9982,20 @@ JSON : {"prompt":"…","negatif":"ce qu'il faut éviter, en anglais, quelques mo
             const f = imgForm(); f.elements.sujet.placeholder = img.mode === "surprise" || img.mode === "musique" || img.mode === "photo" ? "Précision facultative" : "Ton sujet, en français : un renard endormi dans une gare abandonnée…";
             f.elements.nombre.disabled = img.mode === "comparer"; if (!f.elements.negatif.value) f.elements.negatif.value = IMAGE_NEGATIVE;
             document.getElementById("img-gen").value = perchanceGen(); document.getElementById("img-sheet").value = localStorage.getItem(STORE.PROMPT_SHEET) || "";
-            loadPrompts(); loadGallery(); checkGenerator();
+            document.getElementById("img-sample").value = sampleSubject();
+            loadPrompts(); loadSamples(); loadGallery(); checkGenerator();
         }
         function setImageMode(m) { img.mode = m; if (m !== "comparer") img.picked = img.picked.slice(0, 1); imgForm().elements.prompt.value = ""; renderImages(); }
         function renderStyles() {
             const all = imageStyles(), cats = [...new Set(all.map(s => s.cat))], box = document.getElementById("img-style-cards"); if (!box) return;
             if (!cats.includes(img.cat)) img.cat = "";
             document.getElementById("img-cats").innerHTML = cats.length > 1 ? ["", ...cats].map(c => `<button type="button" aria-pressed="${c === img.cat}" onclick="img.cat = ${jsArg(c)}; renderStyles()">${escapeHtml(c || "Tous")}</button>`).join("") : "";
-            box.innerHTML = all.filter(s => !img.cat || s.cat === img.cat).map(s => `<button type="button" class="style-card" aria-pressed="${img.picked.includes(s.name)}" onclick="pickStyle(${jsArg(s.name)})" title="${escapeAttr(s.prompt.slice(0, 400))}"><strong>${escapeHtml(s.name)}</strong><span>${escapeHtml([s.cat, s.ambiance].filter(Boolean).join(" · "))}</span></button>`).join("")
+            box.innerHTML = all.filter(s => !img.cat || s.cat === img.cat).map(s => {
+                const pic = (img.samples || {})[s.name];   // image d'exemple à la place du texte ; le nom reste lisible dessus
+                return `<button type="button" class="style-card ${pic ? "pic" : ""} ${img.sampleNow === s.name ? "busy" : ""}" aria-pressed="${img.picked.includes(s.name)}" onclick="pickStyle(${jsArg(s.name)})" title="${escapeAttr([s.cat, s.ambiance].filter(Boolean).join(" · ") + "\n" + s.prompt.slice(0, 400))}">${pic ? `<img src="${escapeAttr(pic)}" alt="" loading="lazy">` : ""}<strong>${escapeHtml(s.name)}</strong>${pic ? "" : `<span>${img.sampleNow === s.name ? "⏳ exemple en cours…" : escapeHtml([s.cat, s.ambiance].filter(Boolean).join(" · "))}</span>`}</button>`;
+            }).join("")
                 || `<div class="hint-text">Bibliothèque vide : ouvre « Réglages » plus bas, colle l'adresse de ton classeur de prompts, puis « Lire ». Seule la feuille « Images » est lue.</div>`;
+            renderSampleBar();
             const st = img.mode !== "libre" && img.mode !== "surprise" && img.picked.length === 1 ? all.find(s => s.name === img.picked[0]) : null, holes = document.getElementById("img-holes"), sig = st ? st.name : "";
             if (holes.dataset.sig !== sig) { holes.dataset.sig = sig; holes.innerHTML = (st ? st.holes : []).filter(h => !/^sujet principal$/i.test(h)).map(h => { const [n, ex] = h.split(/\s*:\s*/); return `<input type="text" data-hole="${escapeAttr(h)}" placeholder="${escapeAttr(n.charAt(0) + n.slice(1).toLowerCase() + (ex ? ` (${ex})` : ""))}" aria-label="${escapeAttr(n)}">`; }).join(""); }
             const mus = (img.prompts || []).filter(p => p.music), m = document.getElementById("img-music"); m.hidden = !mus.length;
@@ -9955,6 +10026,91 @@ JSON : {"prompt":"…","negatif":"ce qu'il faut éviter, en anglais, quelques mo
             const f = imgForm(); f.elements.sujet.value = a.sujet || ""; f.elements.nombre.value = String(Math.max(1, Math.min(4, Math.round(+a.nombre || 1)))); if (IMAGE_FORMATS[a.format]) f.elements.format.value = a.format;
             if (!img.alive) return { erreur: "La fenêtre du générateur Perchance est fermée. Tout est rempli à l'écran : demande-lui d'appuyer sur « Générer », ça l'ouvrira (toi, tu ne peux pas)." };
             generateImages(); return "Image en préparation, elle s'affichera dans l'onglet Images dans moins d'une minute. Dis-le en une phrase, n'en décris pas le résultat.";
+        }
+
+        // =====================================================================
+        // 📜 CITATION DU JOUR — une phrase d'auteur ou une réplique d'un film de tes goûts, lue sur Wikiquote
+        // =====================================================================
+        //   Jamais écrite par l'IA : si Wikiquote n'a rien de sourcé, rien n'est affiché. Page anglaise en secours : la traduction est alors signalée.
+        // ⚙️ Auteurs. Ajoute ou retire des noms (tels qu'ils sont écrits sur Wikipédia).
+        const QUOTE_AUTHORS = ["Howard Phillips Lovecraft", "Bernard Werber", "René Barjavel"];
+        // ⚙️ Part des répliques de films (0 = que des livres, 1 = que des films)
+        const QUOTE_FILM_SHARE = 0.5;
+        // ⚙️ Longueur acceptée, en caractères
+        const QUOTE_MIN = 30, QUOTE_MAX = 300;
+        const QUOTE_SKIP_RE = /propos|citations? sur|about|disputed|misattributed|attribu|apocryph|liens|links|voir aussi|see also|cast|distribution|tagline|accroche|références|references|notes/i;
+        const _quotePages = new Map();
+        async function wikiquote(lang, params) {
+            const r = await fetchT(`https://${lang}.wikiquote.org/w/api.php?format=json&origin=*&${new URLSearchParams(params)}`, {}, 9000);
+            if (!r.ok) throw new Error("Wikiquote : HTTP " + r.status); return r.json();
+        }
+        // Page dont le titre est bien celui de l'auteur ou du film (« Alien » ne doit pas donner « Aliens, le retour »)
+        async function quotePage(lang, name, film) {
+            const d = await wikiquote(lang, { action: "query", list: "search", srlimit: "8", srsearch: name + (film ? " film" : "") });
+            const bare = (t) => tasteKey(String(t).replace(/\s*\((?:film|movie|le film)?[^)]*\)\s*$/i, "")), k = tasteKey(name), last = k.split(" ").pop();
+            const hit = ((d.query && d.query.search) || []).find(x => bare(x.title) === k || (!film && bare(x.title).split(" ").pop() === last && likeness(x.title, name) >= 0.45));
+            return hit ? hit.title : "";
+        }
+        function readQuotes(html, name, film) {
+            const doc = new DOMParser().parseFromString(html, "text/html"), out = []; let title = "", skip = false;
+            doc.querySelectorAll("style, script, sup.reference, .mw-editsection, .toc, table, .navbox, .infobox").forEach(e => e.remove());
+            const clean = (t) => String(t || "").replace(/\s+/g, " ").trim(), add = (text, ref, el) => {
+                const t = clean(text).replace(/^[«"“\s]+|[»"”\s]+$/g, "");
+                if (skip || t.length < QUOTE_MIN || t.length > QUOTE_MAX || /https?:|ISBN/.test(t)) return;
+                const work = clean(el && (el.querySelector("i, cite, em") || {}).textContent), page = (ref.match(/\bp(?:age|\.)?\s?\d+/i) || [])[0] || "";
+                out.push({ texte: t, source: clean([film ? "" : work || title || ref.slice(0, 90), film && title ? title : "", page].filter(Boolean).join(", ")) });
+            };
+            const marked = doc.querySelector(".citation"); let wait = null;
+            const flush = (refEl) => { if (wait) add(wait, clean(refEl && refEl.textContent), refEl); wait = null; };
+            for (const el of doc.querySelectorAll("h2, h3, h4, .citation, .ref, li")) {
+                if (/^H/.test(el.tagName)) { flush(null); const t = clean(el.textContent); if (el.tagName === "H2") skip = false; skip = skip || QUOTE_SKIP_RE.test(t); title = /^(citations?|quotes?|répliques?|dialogues?|romans?|essais?)$/i.test(t) ? "" : t; }
+                else if (marked) { if (el.matches(".citation")) { flush(null); wait = el.textContent; } else if (el.matches(".ref")) flush(el); }   // page française : citation, puis sa référence
+                else if (el.tagName === "LI" && !el.parentElement.closest("li")) { const c = el.cloneNode(true); c.querySelectorAll("ul, ol, dl").forEach(x => x.remove()); const sub = el.querySelector("ul li, dl dd"); add(c.textContent, clean(sub && sub.textContent), sub); }   // page anglaise : puce, puis source en dessous
+            }
+            flush(null); return out;
+        }
+        async function quotesOf(name, film) {
+            if (_quotePages.has(name)) return _quotePages.get(name);
+            let res = { list: [] };
+            for (const lang of ["fr", "en"]) {
+                const page = await quotePage(lang, name, film); if (!page) continue;
+                const d = await wikiquote(lang, { action: "parse", page, prop: "text", redirects: "1", disabletoc: "1" }), list = d.parse ? readQuotes(d.parse.text["*"] || d.parse.text, name, film) : [];
+                if (list.length) { res = { list, lang, url: `https://${lang}.wikiquote.org/wiki/${encodeURIComponent(page.replace(/ /g, "_"))}` }; break; }
+            }
+            _quotePages.set(name, res); return res;
+        }
+        async function pickQuote() {
+            const films = shuffled(state.tastes.filter(t => t.domain === "cinema").map(t => t.word)), authors = shuffled(QUOTE_AUTHORS), seen = new Set(loadList(STORE.QUOTES_SEEN)); let net = "";
+            for (let i = 0; i < 9 && (films.length || authors.length); i++) {
+                const film = films.length > 0 && (!authors.length || Math.random() < QUOTE_FILM_SHARE), name = (film ? films : authors).shift();
+                let r; try { r = await quotesOf(name, film); } catch (err) { net = err.message; continue; }
+                const l = r.list.filter(q => !seen.has(tasteKey(q.texte).slice(0, 60))); if (!l.length) continue;
+                const q = { ...pickOne(l), nom: name.replace("Howard Phillips", "H. P."), film, url: r.url };
+                if (r.lang === "en") {
+                    const t = await askGeminiJson(`Traduis fidèlement cette phrase en français, sans rien ajouter : """${q.texte}"""\nJSON : {"fr":"…"}`, { temperature: 0.1 }).catch(() => null); if (!t || !t.fr) continue;
+                    q.original = q.texte; q.texte = String(t.fr);
+                }
+                pushList(STORE.QUOTES_SEEN, tasteKey(q.original || q.texte).slice(0, 60), 400); return q;
+            }
+            throw new Error(net || "aucune citation sourcée trouvée");
+        }
+        async function loadQuote(force = false) {
+            const box = document.getElementById("quote-day"), c = readMap(STORE.QUOTE), day = todayFr();
+            if (c.jour === day && !force) { if (!c.masquee) renderQuote(c); return; }
+            if (state._quoteBusy) return; state._quoteBusy = true; box.classList.add("busy");
+            try { const q = { ...await pickQuote(), jour: day }; try { localStorage.setItem(STORE.QUOTE, JSON.stringify(q)); } catch (_) {} renderQuote(q); }
+            catch (err) { console.info("📜 Citation du jour :", err.message); if (force) showToast(`Pas d'autre citation : ${err.message}`); }
+            finally { state._quoteBusy = false; box.classList.remove("busy"); }
+        }
+        function renderQuote(q) {
+            const box = document.getElementById("quote-day"); box.hidden = false;
+            box.querySelector("blockquote").textContent = `« ${q.texte} »`; box.querySelector("blockquote").title = q.original ? `Texte d'origine : ${q.original}` : "";
+            box.querySelector("figcaption span").innerHTML = `${q.film ? "🎬" : "📖"} <strong>${escapeHtml(q.nom)}</strong>${q.source ? ", " + escapeHtml(q.source) : ""}${q.original ? " · traduit de l'anglais par l'IA" : ""} · <a href="${escapeAttr(safeUrl(q.url))}" target="_blank" rel="noopener" title="Texte sous licence CC BY-SA">Wikiquote ↗</a>`;
+        }
+        function hideQuote() { const c = readMap(STORE.QUOTE); c.masquee = true; try { localStorage.setItem(STORE.QUOTE, JSON.stringify(c)); } catch (_) {} document.getElementById("quote-day").hidden = true; }
+        async function quoteTool(a) {
+            if (a.autre || readMap(STORE.QUOTE).jour !== todayFr()) await loadQuote(true); const q = readMap(STORE.QUOTE); if (!q.texte || q.jour !== todayFr()) return { erreur: "Wikiquote n'a rien donné. N'invente aucune citation." };
+            renderQuote(q); return { citation: q.texte, de: q.nom, source: q.source, traduite: !!q.original, consigne: "Lis-la mot pour mot, puis dis de qui elle est. N'en cite aucune autre de mémoire." };
         }
 
         let remExpanded = false;
@@ -10635,7 +10791,7 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
 
         // Configuration transportable : un code texte (à garder privé : il contient tes secrets)
         const CONFIG_KEYS = ["WORKER_URL", "LIVE_WS_URL", "WORKER_SECRET", "WS_AUTH_MODE", "LIVE_VOICE", "WORKER_ROUTE", "GDRIVE_KEY", "APPS_SCRIPT_URL",
-            "APPS_SCRIPT_TOKEN", "GEMINI_KEY", "DRIVE_FOLDER", "EDITABLE_FOLDER", "LIVE_CASCADE", "PANTRY_SYNC_URL", "WORKPLACE_URL", "WORKPLACE_CODE", "CLAUDE_MD", "HEADSET", "TEXT_MODELS", "MUSIC_MODE", "DJ_SOURCE", "PHOTO_KIND", "PHOTO_STYLE", "PROMPT_SHEET", "PERCHANCE_GEN", "PERCHANCE_TOKEN"];
+            "APPS_SCRIPT_TOKEN", "GEMINI_KEY", "DRIVE_FOLDER", "EDITABLE_FOLDER", "LIVE_CASCADE", "PANTRY_SYNC_URL", "WORKPLACE_URL", "WORKPLACE_CODE", "CLAUDE_MD", "HEADSET", "TEXT_MODELS", "MUSIC_MODE", "DJ_SOURCE", "PHOTO_KIND", "PHOTO_STYLE", "PROMPT_SHEET", "PERCHANCE_GEN", "PERCHANCE_TOKEN", "SAMPLE_SUBJECT"];
         function exportConfig() {
             const o = {};
             CONFIG_KEYS.forEach(k => { const v = localStorage.getItem(STORE[k]); if (v !== null) o[k] = v; });
@@ -11463,6 +11619,8 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
                 if (bad.length) throw new Error("introuvables : " + bad.join(", ")); return `${GAMES.length} jeux accessibles`;
             });
             await step("Mémo", async () => { const r = await appsScriptGet("memo_list"); if (!r.ok) throw new Error(/inconnue/i.test(r.error || "") ? OLD_SCRIPT_MSG : r.error); return `${r.rows.length} fiche(s)`; });
+            await step("Citations (Wikiquote)", async () => { const r = await quotesOf(QUOTE_AUTHORS[QUOTE_AUTHORS.length - 1], false); if (!r.list.length) throw new Error("page lue mais aucune citation reconnue"); return `${r.list.length} citations de ${QUOTE_AUTHORS[QUOTE_AUTHORS.length - 1]} (${r.lang})`; });
+            await step("Atelier Work3D", async () => { const w = await getWork3dStatus(); return `${w.models.length} modèles 3D, ${w.waiting.length} photo(s) en attente`; });
             await step("Projets GitHub", async () => { await loadProjects(true); const n = (state.projects || []).length; if (!n) throw new Error("projects.json illisible"); return `${n} projets, ${allGames().filter(g => g.cats.includes("Jeux")).length} jeux`; });
             await step("Générateur d'images (Perchance)", async () => { const d = await imgWorker("perchance-status?token=" + perchanceToken()); return d.alive ? "fenêtre ouverte, prête" : "Worker prêt ; la fenêtre du générateur s'ouvrira à la première image"; });
             await step("Bibliothèque de prompts", async () => { const id = localStorage.getItem(STORE.PROMPT_SHEET); if (!id) return "pas encore reliée (onglet Images → Réglages)"; const r = await appsScriptGet("prompts_list", { sheet: id }); if (!r.ok) throw new Error(/^Action inconnue/i.test(r.error || "") ? OLD_SCRIPT_MSG : r.error); return `${parsePromptRows(r.head, r.rows).filter(p => !p.music).length} styles d'image`; });
@@ -11597,18 +11755,19 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
         }
 
         async function getWorkplaceStatus() {
-            const [dirs, runs, prs, commits] = await Promise.all([
-                ghJson(`repos/${GH_WORKPLACE}/contents/projets`).catch(() => []),
+            const [tree, runs, prs, commits] = await Promise.all([
+                ghTree(GH_WORKPLACE),
                 ghJson(`repos/${GH_WORKPLACE}/actions/runs?per_page=8`).catch(() => ({ workflow_runs: [] })),
                 ghJson(`repos/${GH_WORKPLACE}/pulls?state=open&per_page=10`).catch(() => []),
                 ghJson(`repos/${GH_WORKPLACE}/commits?per_page=5`).catch(() => [])
             ]);
-            const projects = await Promise.all((dirs || []).filter(d => d.type === "dir").map(async d => {
+            const projects = await Promise.all(tree.filter(f => f.type === "tree" && /^projets\/[^/]+$/.test(f.path)).map(async f => {
+                const d = { name: f.path.slice(8), html_url: `https://github.com/${GH_WORKPLACE}/tree/main/${f.path}` }, made = tree.filter(x => x.type === "blob" && x.path.startsWith(`sorties/${d.name}/`) && !/\/\.[^/]*$/.test(x.path)).length, goal = WORKPLACE_GOALS[d.name] ? await WORKPLACE_GOALS[d.name]().catch(() => 0) : 0;
                 const [plan, cfg] = await Promise.all([
                     ghJson(`${GH_WORKPLACE}/main/projets/${d.name}/plan.json`, true).catch(() => null),
                     ghJson(`${GH_WORKPLACE}/main/projets/${d.name}/projet.json`, true).catch(() => null)
                 ]);
-                return { slug: d.name, url: d.html_url, plan, autoMerge: !!cfg?.auto_merge };
+                return { slug: d.name, url: d.html_url, made, goal, plan, autoMerge: !!cfg?.auto_merge };
             }));
             return {
                 projects,
@@ -11689,6 +11848,7 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
         }
         async function renderWorkshops(force = false) {
             if (force) ghCache.clear();
+            renderWork3d(); renderOtherWorkshops();
             const wp = document.getElementById("workplace-status"), an = document.getElementById("anecdotes-status");
             wp.innerHTML = an.innerHTML = `<div class="hint-text">⏳ Lecture de GitHub…</div>`;
             getWorkplaceStatus().then(s => {
@@ -11696,7 +11856,7 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
                     <div class="ws-block"><div class="ws-label">Projets (${s.projects.length})</div>
                     ${s.projects.map(p => `<div class="ws-line"><a class="radar-link" href="${escapeAttr(safeUrl(p.url))}" target="_blank" rel="noopener">${escapeHtml(p.slug)}</a>
                         ${p.plan ? `<span class="tag-badge ${p.plan.enabled === false ? "" : "fusion"}">${p.plan.enabled === false ? "⏸ en pause" : `⏱ toutes les ${p.plan.every_hours} h`}</span>` : `<span class="tag-badge">manuel</span>`}
-                        ${p.autoMerge ? `<span class="tag-badge amber">auto</span>` : ""}</div>`).join("") || `<div class="hint-text">Aucun projet pour l'instant.</div>`}</div>
+                        ${p.autoMerge ? `<span class="tag-badge amber">auto</span>` : ""}</div>${p.goal ? progressBar(p.made, p.goal, "storyboards commencés ou finis") : p.made ? `<div class="ws-line hint-text">${p.made} fichier${p.made > 1 ? "s" : ""} produit${p.made > 1 ? "s" : ""}</div>` : ""}`).join("") || `<div class="hint-text">Aucun projet pour l'instant.</div>`}</div>
                     ${s.prs.length ? `<div class="ws-block"><div class="ws-label">PR en attente (${s.prs.length})</div>${s.prs.map(p => `<div class="ws-line"><a class="radar-link" href="${escapeAttr(safeUrl(p.url))}" target="_blank" rel="noopener">#${p.number} ${escapeHtml(p.title)}</a> <span class="ws-when">${ago(p.when)}</span></div>`).join("")}</div>` : ""}
                     <div class="ws-block"><div class="ws-label">Dernières exécutions</div>${s.runs.map(r => `<div class="ws-line">${r.icon} <a class="radar-link" href="${escapeAttr(safeUrl(r.url))}" target="_blank" rel="noopener">${escapeHtml(r.name)}</a> <span class="ws-when">${ago(r.when)}</span></div>`).join("") || `<div class="hint-text">Aucune.</div>`}</div>`;
             }).catch(err => { wp.innerHTML = `<div class="hint-text">⚠️ ${escapeHtml(err.message)}</div>`; });
@@ -11725,6 +11885,74 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
                     <div style="display:flex; gap:6px; margin-top:8px;"><button type="button" class="btn-cyan" onclick="sendInstructionToLive(${jsArg(`Raconte-moi à voix haute l'histoire de la plante « ${p?.name || slug} » telle qu'elle est écrite dans l'atelier Anecdotes (outil anecdotes, action histoire), de façon vivante, sans lire de liste.`)}, 'Histoire envoyée à Gemini Live')">🎙️ Me la raconter</button></div>`;
             } catch (err) { box.innerHTML = `<div class="hint-text">⚠️ ${escapeHtml(err.message)}</div>`; }
         }
+        // =====================================================================
+        // 🧊 WORK3D — photos de plantes transformées en modèles 3D (dépôt zacbov/work3D-video, lecture seule)
+        // =====================================================================
+        const GH_WORK3D = "zacbov/work3D-video";
+        // ⚙️ Modèles affichés d'un coup dans la galerie
+        const SPLATS_PER_PAGE = 12;
+        // ⚙️ Lecteur 3D, chargé seulement quand tu ouvres un modèle (gsplat, licence MIT)
+        const GSPLAT_URL = "https://cdn.jsdelivr.net/npm/gsplat@1.2.9/dist/index.es.js";
+        // ⚙️ Barre d'avancement d'un projet Workplace : combien de fichiers de sortie sont attendus (ici : un par storyboard fini d'Anecdotes)
+        const WORKPLACE_GOALS = { "anecdotes-video-prompts": async () => ((await getAnecdotesStatus()).fait) };
+        const PHOTO_RE = /\.(jpe?g|png|webp)$/i, fileStem = (p) => p.split("/").pop().replace(/\.[^.]+$/, "");
+        const ghRaw = (repo, path) => `https://raw.githubusercontent.com/${repo}/main/${path.split("/").map(encodeURIComponent).join("/")}`;
+        const ghTree = async (repo) => ((await ghJson(`repos/${repo}/git/trees/main?recursive=1`)) || { tree: [] }).tree;   // toute l'arborescence en une seule lecture
+        const progressBar = (n, total, label) => { const pct = total ? Math.min(100, Math.round(n / total * 100)) : 0; return `<div class="ws-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${escapeAttr(label)}"><div style="width:${pct}%"></div></div><div class="ws-line"><span><strong>${n}</strong> ${escapeHtml(label)} sur ${total} (${pct} %)</span></div>`; };
+        async function getWork3dStatus() {
+            const [tree, runs, prs] = await Promise.all([ghTree(GH_WORK3D), ghJson(`repos/${GH_WORK3D}/actions/runs?per_page=5`).catch(() => null), ghJson(`repos/${GH_WORK3D}/pulls?state=open&per_page=5`).catch(() => [])]);
+            const files = tree.filter(f => f.type === "blob"), photos = (dir) => files.filter(f => f.path.startsWith(dir) && PHOTO_RE.test(f.path));
+            const done = photos("images/done/"), inbox = photos("images/inbox/"), key = (p) => fileStem(p).normalize("NFC").toLowerCase();
+            const models = files.filter(f => /^assets\/.*\.ply$/i.test(f.path)).map(f => ({ name: fileStem(f.path).replace(/[_-]+/g, " ").trim(), path: f.path, mo: Math.round((f.size || 0) / 1e6), photo: (done.find(d => key(d.path) === key(f.path)) || {}).path || "" }))
+                .sort((a, b) => !a.photo - !b.photo || a.name.localeCompare(b.name, "fr"));
+            const others = files.filter(f => /^assets\/.*\.(glb|gltf|obj|mp4|webm)$/i.test(f.path)).map(f => f.path);
+            return { models, others, done: done.length, waiting: inbox.map(f => fileStem(f.path)), runs: ((runs && runs.workflow_runs) || []).map(runLine), prs: (prs || []).map(p => ({ number: p.number, title: p.title, url: p.html_url })) };
+        }
+        // Vignette légère (service gratuit wsrv.nl) ; la photo d'origine en secours
+        const thumb = (url) => `https://wsrv.nl/?w=360&h=360&fit=cover&output=webp&url=${encodeURIComponent(url)}`;
+        async function renderWork3d() {
+            const box = document.getElementById("work3d-status"); if (!box) return; box.innerHTML = `<div class="hint-text">⏳ Lecture de GitHub…</div>`;
+            try {
+                const s = state.work3d = await getWork3dStatus(), n = state._splatCount || SPLATS_PER_PAGE;
+                box.innerHTML = `${progressBar(s.done, s.done + s.waiting.length, "photos transformées en 3D")}
+                    ${s.waiting.length ? `<div class="ws-line hint-text">En attente : ${s.waiting.slice(0, 12).map(escapeHtml).join(", ")}${s.waiting.length > 12 ? "…" : ""}</div>` : `<div class="hint-text">File vide : dépose des photos dans images/inbox.</div>`}
+                    <div class="splat-grid">${s.models.slice(0, n).map((m, i) => `<button type="button" class="splat-card" onclick="openSplat(${i})" title="Voir en 3D (${m.mo} Mo)">${m.photo ? `<img src="${escapeAttr(thumb(ghRaw(GH_WORK3D, m.photo)))}" data-full="${escapeAttr(ghRaw(GH_WORK3D, m.photo))}" alt="" loading="lazy" onerror="if (this.dataset.full) { this.src = this.dataset.full; this.dataset.full = ''; }">` : `<span class="splat-none">3D</span>`}<strong>${escapeHtml(m.name)}</strong></button>`).join("")}</div>
+                    ${s.models.length > n ? `<button type="button" onclick="state._splatCount = ${n + SPLATS_PER_PAGE}; renderWork3d()">＋ Voir plus (${s.models.length - n})</button>` : ""}
+                    ${s.others.length ? `<div class="ws-block"><div class="ws-label">Autres fichiers</div>${s.others.map(p => `<div class="ws-line"><a class="radar-link" href="${escapeAttr(ghRaw(GH_WORK3D, p))}" target="_blank" rel="noopener">${escapeHtml(p.split("/").pop())}</a></div>`).join("")}</div>` : ""}
+                    ${s.prs.length ? `<div class="ws-block"><div class="ws-label">PR en attente</div>${s.prs.map(p => `<div class="ws-line"><a class="radar-link" href="${escapeAttr(safeUrl(p.url))}" target="_blank" rel="noopener">#${p.number} ${escapeHtml(p.title)}</a></div>`).join("")}</div>` : ""}
+                    <div class="ws-block"><div class="ws-label">Dernières exécutions</div>${s.runs.slice(0, 3).map(r => `<div class="ws-line">${r.icon} <a class="radar-link" href="${escapeAttr(safeUrl(r.url))}" target="_blank" rel="noopener">${escapeHtml(r.name)}</a> <span class="ws-when">${ago(r.when)}</span></div>`).join("") || `<div class="hint-text">Aucune.</div>`}</div>`;
+            } catch (err) { box.innerHTML = `<div class="hint-text">⚠️ ${escapeHtml(err.message)}</div>`; }
+        }
+        let _splat = null;
+        async function openSplat(i) {
+            const m = state.work3d && state.work3d.models[i], dlg = document.getElementById("splat-zoom"); if (!m) return; closeSplat();
+            const st = dlg.querySelector("p"), old = dlg.querySelector("canvas"), canvas = old.cloneNode(); old.replaceWith(canvas);   // un canvas neuf à chaque modèle
+            dlg.querySelector("h3").textContent = m.name; st.textContent = "⏳ Chargement…"; dlg.showModal(); const run = _splat = { on: true };
+            try {
+                const G = await import(GSPLAT_URL); if (!run.on) return;
+                const renderer = new G.WebGLRenderer(canvas), scene = new G.Scene(), cam = new G.Camera(); run.renderer = renderer;
+                await G.PLYLoader.LoadAsync(ghRaw(GH_WORK3D, m.path), scene, p => { if (run.on) st.textContent = `⏳ ${Math.round(p * 100)} % de ${m.mo} Mo`; });
+                if (!run.on) { renderer.dispose(); return; }
+                // ⚙️ Point de vue de départ : angle horizontal, angle vertical, distance
+                run.controls = new G.OrbitControls(cam, canvas, 0, 0.2, 2, false); st.textContent = "Glisse pour tourner, molette ou deux doigts pour zoomer.";
+                const size = () => { const r = canvas.getBoundingClientRect(), w = Math.round(r.width), h = Math.round(r.height); if (w && (canvas.width !== w || canvas.height !== h)) renderer.setSize(w, h); };
+                const frame = () => { if (!run.on) return; size(); run.controls.update(); renderer.render(scene, cam); requestAnimationFrame(frame); }; frame();
+            } catch (err) { if (run.on) st.textContent = `⚠️ Affichage 3D impossible : ${err.message}`; }
+        }
+        function closeSplat() { if (!_splat) return; _splat.on = false; try { _splat.controls && _splat.controls.dispose(); _splat.renderer && _splat.renderer.dispose(); } catch (_) {} _splat = null; }
+
+        // Prochains ateliers : tout dépôt public de ton compte dont le nom commence par « work » apparaît tout seul
+        const WORKSHOP_NAME_RE = /^work/i;
+        async function renderOtherWorkshops() {
+            const box = document.getElementById("other-workshops"); if (!box) return;
+            try {
+                const known = [GH_WORKPLACE, GH_WORK3D, GH_ANECDOTES].map(x => x.toLowerCase()), l = ((await ghJson("users/zacbov/repos?per_page=100&sort=pushed")) || []).filter(r => WORKSHOP_NAME_RE.test(r.name) && !known.includes(r.full_name.toLowerCase()));
+                box.hidden = !l.length; if (!l.length) return;
+                const cards = await Promise.all(l.slice(0, 4).map(async r => { const runs = await ghJson(`repos/${r.full_name}/actions/runs?per_page=3`).catch(() => null); return `<div class="ws-block"><div class="ws-line"><a class="radar-link" href="${escapeAttr(safeUrl(r.html_url))}" target="_blank" rel="noopener"><strong>${escapeHtml(r.name)}</strong></a> <span class="ws-when">modifié ${ago(r.pushed_at)}</span></div>${r.description ? `<div class="hint-text">${escapeHtml(r.description)}</div>` : ""}${((runs && runs.workflow_runs) || []).map(runLine).map(x => `<div class="ws-line">${x.icon} ${escapeHtml(x.name)} <span class="ws-when">${ago(x.when)}</span></div>`).join("")}</div>`; }));
+                box.querySelector("div.ws-others").innerHTML = cards.join("");
+            } catch (_) { box.hidden = true; }
+        }
+
         function toggleWorkplaceFrame() {
             const f = document.getElementById("workplace-frame");
             if (f.hidden && !f.src) f.src = getWorkplaceUrl() + "/";
