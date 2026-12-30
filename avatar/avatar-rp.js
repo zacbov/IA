@@ -55,7 +55,8 @@ export function detect(text, mood = '') {
 }
 
 /* ---------- l'avatar ---------- */
-let A = null, starting = null, actx = null, LIFE = null, LOOK = {}, POSE = null, PARTNER = null, JIGGLE = null, ANAT = null, LEGS = 'auto';
+let A = null, starting = null, actx = null, LIFE = null, LOOK = {}, POSE = null, PARTNER = null, PARTNER2 = null, JIGGLE = null, ANAT = null, LEGS = 'auto';
+let CAST = { mode: 'man', desc: '' }, PMODEL = 'homme';   // partenaires (profil) et modèle choisi pour les hommes
 
 /* ---------- [Humanoit] modèle .glb personnel, gardé dans ce navigateur (IndexedDB) : jamais publié sur le site ----------
    PARAMÈTRES MODIFIABLES : fichiers essayés dans l'ordre quand aucun modèle n'est enregistré dans le navigateur. */
@@ -112,7 +113,7 @@ async function start(stage, o = {}) {
     try { POSE = installPose ? installPose(A, { auto: o.poseAuto !== false, motion: o.motion ?? 0.5, view: o.view || 'buste' }) : null; } catch (e) { POSE = null; console.warn('[Avatar] poses non installées :', e); }
     try { LIFE = installLife ? installLife(A, EMOTIONS, { enabled: o.life !== false }) : null; } catch (e) { LIFE = null; console.warn('[Avatar] vie au repos non installée :', e); }   // désactivable : AvatarRP.life = false
     try { PARTNER = installPartner && POSE ? installPartner(A, POSE, o.partner || {}) : null; } catch (e) { PARTNER = null; console.warn('[Avatar] partenaire non installé :', e); }
-    if (PARTNER && o.partnerModel !== 'mannequin') loadPartnerModel();   // homme réaliste en arrière-plan : le mannequin s'affiche en attendant
+    if (PARTNER) applyCast();   // homme réaliste en arrière-plan : le mannequin s'affiche en attendant
     // détails intimes + vêtements gardés : pour le modèle Humanoit (squelette Unreal) ; o.anatomy = true pour les autres modèles
     try { ANAT = installAnatomy && (A.rig.ue || o.anatomy) ? installAnatomy(A, typeof o.anatomy === 'object' ? o.anatomy : {}) : null; if (ANAT) { ANAT.legs = LEGS; ANAT.setPersona(personaIntimate(LOOK)); } } catch (e) { ANAT = null; console.warn('[Avatar] détails intimes non installés :', e); }
     try { JIGGLE = installJiggle ? installJiggle(A, o.jiggle || {}) : null; } catch (e) { JIGGLE = null; console.warn('[Avatar] rebond non installé :', e); }   // modèle sans corps détectable : pas de rebond
@@ -122,6 +123,33 @@ async function start(stage, o = {}) {
   try { return await starting; } finally { starting = null; }
 }
 
+/* ---------- partenaires selon le profil : 1 homme, 1 ou 2 femmes à pénis, 2 hommes, 1 homme + 1 femme à pénis ----------
+   Homme : modèle réaliste (ou mannequin) ; femme à pénis : copie du corps de la femme. Le 2e partenaire se place devant son visage
+   (ou derrière elle), d'après la position du 1er. */
+const CAST_KINDS = { man: ['homme'], futa: ['femme'], futa2: ['femme', 'femme'], men2: ['homme', 'homme'], manfuta: ['homme', 'femme'] };
+async function kindFor(P, kind, first) {
+  if (!P) return;
+  if (kind === 'femme') { if (P.model !== 'femme') { try { await P.useHerClone(CAST.desc); } catch (e) { console.warn('[Avatar] femme à pénis :', e); } } return; }
+  if (PMODEL === 'mannequin') { if (P.model !== 'mannequin') P.useMannequin(); return; }
+  if (P.model !== 'homme') { if (first) await loadPartnerModel(); else await loadModelInto(P); }
+}
+async function loadModelInto(P) {
+  const rec = await modelGet('partner'), urls = [rec && rec.blob ? URL.createObjectURL(rec.blob) : null, ...MODEL_FILES.partner].filter(Boolean);
+  for (const u of urls) { try { await P.loadModel(u); return u; } catch (e) {} }
+  return null;
+}
+let castChain = Promise.resolve();
+function applyCast() { return (castChain = castChain.then(applyCastNow, applyCastNow)); }   // une mise à jour à la fois
+async function applyCastNow() {
+  if (!PARTNER || !A) return;
+  const kinds = CAST_KINDS[CAST.mode] || CAST_KINDS.man;
+  PARTNER.force = kinds[0] === 'femme';                       // la fiche dit « deux femmes » : le partenaire reste visible
+  await kindFor(PARTNER, kinds[0], true);
+  if (kinds[1]) {
+    if (!PARTNER2 && installPartner) { try { PARTNER2 = installPartner(A, POSE, { role: 'second', bed: false, first: PARTNER }); } catch (e) { PARTNER2 = null; } }
+    if (PARTNER2) { PARTNER2.force = true; await kindFor(PARTNER2, kinds[1], false); PARTNER2.setSecondFor(PARTNER.scene); }
+  } else if (PARTNER2) { PARTNER2.dispose(); PARTNER2 = null; }
+}
 /* homme réaliste : d'abord celui enregistré dans le navigateur, puis avatar/homme.glb ; sinon le mannequin reste */
 let partnerLoading = null;
 function loadPartnerModel() {
@@ -210,24 +238,31 @@ export const AvatarRP = {
     if (PARTNER) PARTNER.who = sheet.who || '';
     const manual = o.manual || '';
     if (manual) {
-      if (PARTNER && PARTNER.SCENES[manual]) { if (duo(manual)) boost(); return PARTNER.setScene(manual); }
-      if (PARTNER) PARTNER.clear(); return POSE.set(manual);
+      if (PARTNER && PARTNER.SCENES[manual]) { if (duo(manual)) boost(); const r = PARTNER.setScene(manual); if (PARTNER2) PARTNER2.setSecondFor(r); return r; }
+      if (PARTNER) PARTNER.clear(); if (PARTNER2) PARTNER2.setSecondFor(null); return POSE.set(manual);
     }
     if (!POSE.auto) return POSE.pose;
     const id = o.positionId && PARTNER && PARTNER.SCENES[o.positionId] ? o.positionId : null;
     const calm = !sheet.stage || sheet.stage === 'calm' || sheet.stage === 'flirt';
-    if (id && !calm) { if (duo(id)) boost(); return PARTNER.setScene(id); }
-    if (PARTNER) PARTNER.clear();
+    if (id && !calm) { if (duo(id)) boost(); const r = PARTNER.setScene(id); if (PARTNER2) PARTNER2.setSecondFor(r); return r; }
+    if (PARTNER) PARTNER.clear(); if (PARTNER2) PARTNER2.setSecondFor(null);
     return POSE.fromScene(sheet, A ? A.emotion : 'neutre');
   },
   clothes(on) { if (A) A.nu(!on); },
-  async setPartnerFile(file) { await modelPut('partner', file, file.name || 'homme.glb'); return PARTNER ? loadPartnerModel() : null; },
+  async setPartnerFile(file) {                                                         // nouvel homme : recharge les partenaires masculins
+    await modelPut('partner', file, file.name || 'homme.glb'); PMODEL = 'homme';
+    for (const P of [PARTNER, PARTNER2]) if (P && P.model === 'homme') P.useMannequin();
+    if (PARTNER) await applyCast();
+    return !!(PARTNER && (PARTNER.model === 'homme' || PARTNER.model === 'femme'));
+  },
   async clearPartnerFile() { await modelDel('partner'); },
-  partnerModel(kind) {                                                                 // 'homme' (réaliste) | 'mannequin'
-    if (!PARTNER) return '';
-    if (kind === 'mannequin') PARTNER.useMannequin(); else if (kind === 'homme' && PARTNER.model !== 'homme') loadPartnerModel();
-    return PARTNER.model;
-  },                                                   // vêtements du modèle (collants…) : false = nue
+  partnerModel(kind) {                                                                 // hommes : 'homme' (réaliste) | 'mannequin'
+    PMODEL = kind === 'mannequin' ? 'mannequin' : 'homme';
+    if (PARTNER) applyCast();
+    return PARTNER ? PARTNER.model : '';
+  },
+  setCast(mode, desc = '') { CAST = { mode: CAST_KINDS[mode] ? mode : 'man', desc: String(desc || '') }; return applyCast(); },   // profil : partenaires avec pénis
+  get partner2() { return PARTNER2; },                                                   // vêtements du modèle (collants…) : false = nue
   async setModelFile(file) { await modelPut('_', file, file.name || 'modele.glb'); return true; },   // à recharger ensuite (dispose + start)
   async clearModelFile() { await modelDel('_'); return true; },
   async modelInfo() { const r = await modelGet('_'); return r ? { name: r.name, size: r.blob.size, date: new Date(r.ts) } : null; },
@@ -235,6 +270,7 @@ export const AvatarRP = {
   dispose() {
     try { if (JIGGLE) JIGGLE.dispose(); } catch (e) {} JIGGLE = null;
     try { if (ANAT) ANAT.dispose(); } catch (e) {} ANAT = null;
+    try { if (PARTNER2) PARTNER2.dispose(); } catch (e) {} PARTNER2 = null;
     try { if (PARTNER) PARTNER.dispose(); } catch (e) {} PARTNER = null;
     try { if (POSE) POSE.dispose(); } catch (e) {} POSE = null;
     if (LIFE) { LIFE.dispose(); LIFE = null; } if (A) { A.dispose(); A = null; }
