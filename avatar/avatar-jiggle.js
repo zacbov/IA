@@ -15,6 +15,9 @@ export const JIGGLE_OPTS = {
   breast: { freq: 2.2, damp: 0.16, gain: 0.9, sag: 0.022, max: 0.04 },   // freq Hz (plus bas = plus mou), damp 0–1 (plus bas = rebondit plus longtemps), gain, sag = chute avec la gravité (m), max = déplacement maximal (m)
   butt:   { freq: 3.0, damp: 0.22, gain: 0.8, sag: 0.008, max: 0.028 },
   radius: { breast: null, butt: 0.13 },   // rayon des zones (m) ; null = estimé d'après le modèle
+  hit: 0.6,            // secousse ajoutée à chaque coup (m/s) : la chair encaisse l'impact. 0 = coupé
+  hitButt: 1.3,        // les fesses encaissent plus que la poitrine (multiplicateur)
+  squash: 0.014,       // écrasement des fesses contre lui au plus profond du coup (m). 0 = coupé
 };
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -101,12 +104,18 @@ export function installJiggle(api, opts = {}) {
   const S = Z.map(() => ({ x: null, v: V(), a0: null }));
   const M = new T.Matrix4(), q = new T.Quaternion(), qRest = idx.map((i) => { const m = sk.boneInverses[i].clone().invert(), qq = new T.Quaternion(); m.decompose(V(), qq, V()); return qq; });
   const DOWN = V(0, -1, 0);
-  let enabled = true; const DBG = { sag: [], dyn: [], dt: 0 };
+  let enabled = true, lastHits = -1; const DBG = { sag: [], dyn: [], dt: 0 };
   function tick(t, dt) {
     if (!enabled) return;
     try {
       root.updateMatrixWorld(true);
       const k = clamp(O.intensity, 0, 3), reset = !(dt > 0 && dt < 0.3);
+      // choc du coup de reins (avatar-pose.js compte les coups) : on pousse directement les ressorts
+      const rh = api.rhythm; let kick = null;
+      if (O.hit && rh && rh.hits !== lastHits) {
+        if (lastHits >= 0) { kick = (rh.dir ? rh.dir.clone() : V(0, 0, 1)).multiplyScalar(O.hit * k * Math.min(1, rh.m * 1.6)); kick.y -= O.hit * k * 0.45 * Math.min(1, rh.m * 1.6); }
+        lastHits = rh.hits;
+      }
       const steps = clamp(Math.ceil(dt / 0.006), 1, 50), h = dt / steps;   // pas de 6 ms au plus : stable même si l'image est lente
       for (let z = 0; z < 4; z++) {
         const Zn = Z[z], b = bones[z], st = S[z], Pp = Zn.P;
@@ -116,6 +125,7 @@ export function installJiggle(api, opts = {}) {
         const sagW = DOWN.clone().multiplyScalar(Pp.sag).sub(DOWN.clone().multiplyScalar(Pp.sag).applyQuaternion(R));   // gravité : écart à la pose debout du modèle
         const rest = a.clone().add(sagW.multiplyScalar(k));
         if (reset || !st.x) { st.x = rest.clone(); st.v.set(0, 0, 0); st.a0 = a.clone(); }
+        if (kick) st.v.addScaledVector(kick, z >= 2 ? O.hitButt : 1);     // z 0,1 = seins ; 2,3 = fesses
         const va = a.clone().sub(st.a0).divideScalar(Math.max(dt, 1e-3)); st.a0.copy(a);
         const w0 = 2 * Math.PI * Pp.freq, kk = w0 * w0, cc = 2 * Pp.damp * w0;
         for (let s = 0; s < steps; s++) {
@@ -123,7 +133,10 @@ export function installJiggle(api, opts = {}) {
           st.v.addScaledVector(acc, h); st.x.addScaledVector(st.v, h);
         }
         const dyn = st.x.clone().sub(rest).multiplyScalar(Pp.gain * k); DBG.sag[z] = +sagW.length().toFixed(4); DBG.dyn[z] = +dyn.length().toFixed(4); DBG.dt = +dt.toFixed(3);
-        const tot = sagW.clone().add(dyn); const L = tot.length(), mx = Pp.max * Math.max(1, k);
+        const tot = sagW.clone().add(dyn);
+        // les fesses s'écrasent contre lui quand il est au plus profond (contact entre les corps)
+        if (z >= 2 && O.squash && rh && rh.dir && rh.kind === 'thrust') tot.addScaledVector(rh.dir, -O.squash * k * (rh.depth || 0) * Math.min(1, (rh.m || 0) * 2));
+        const L = tot.length(), mx = Pp.max * Math.max(1, k);
         if (L > mx) tot.multiplyScalar(mx / L);
         if (L > mx * 1.6) st.x.copy(rest).add(dyn.clone().multiplyScalar(mx / L / (Pp.gain * k || 1)));   // empêche l'emballement
         U.jgOff.value[z].copy(tot.applyQuaternion(R.clone().invert()));   // monde -> repos (le skinning le remet ensuite dans la pose)

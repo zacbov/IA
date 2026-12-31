@@ -200,7 +200,9 @@
   #gHead button.danger { background: #6a2020; border-color: #a33; }
   #avatarPanel { position: fixed; right: 10px; top: 58px; width: min(380px, 46vw); height: min(600px, 74vh); z-index: 6500; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: radial-gradient(ellipse at 50% 30%, var(--bg-glow) 0%, var(--bg-deep) 75%); box-shadow: 0 10px 40px rgba(0,0,0,.55); display: flex; flex-direction: column; }
   #avatarPanel.hidden { display: none; }
-  #avatarStage { position: relative; flex: 1; min-height: 0; }
+  #avatarStage { position: relative; flex: 1; min-height: 0; touch-action: none; cursor: grab; }   /* caméra : on fait glisser pour tourner autour */
+  #avatarStage.dragging { cursor: grabbing; }
+  #avatarCamHint { position: absolute; left: 8px; bottom: 8px; font-size: 10px; opacity: .55; pointer-events: none; background: rgba(0,0,0,.35); padding: 2px 6px; border-radius: 6px; }
   #avatarStage canvas { display: block; width: 100%; height: 100%; }
   #avatarBar { display: flex; gap: 6px; align-items: center; padding: 6px 8px; background: rgba(var(--bg-rgb), .85); border-top: 1px solid var(--line); flex-wrap: wrap; }
   #avatarBar button, #avatarBar select { background: var(--bg-btn); border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 5px 8px; font-size: 11px; cursor: pointer; width: auto; margin: 0; }
@@ -677,7 +679,7 @@
 
 <div id="avatarPanel" class="hidden">
   <button id="avatarClose" type="button" title="Fermer l'avatar">✕</button>
-  <div id="avatarStage"><div id="avatarStatus"></div></div>
+  <div id="avatarStage"><div id="avatarStatus"></div><div id="avatarCamHint">glisser : tourner · molette / pincer : zoom · 2 doigts ou clic droit : monter</div></div>
   <div id="avatarBar">
     <button type="button" data-view="corps">Corps</button>
     <button type="button" data-view="buste" class="on">Buste</button>
@@ -704,6 +706,9 @@
     <select id="avatarLegsSel" title="Vêtements qu'elle garde (jambes)"><option value="auto">Tenue : auto</option><option value="none">Nue</option><option value="collants">Collants</option><option value="ouverts">Collants ouverts</option><option value="bas">Bas</option><option value="resille">Bas résille</option><option value="jarretelles">Porte-jarretelles + bas</option><option value="hautes">Chaussettes hautes</option><option value="chaussettes">Chaussettes</option></select>
     <label title="Mouvement selon l'étape de la scène (va-et-vient, chevauchée, tremblements…)">Mouv. <input type="range" id="avatarMotion" min="0" max="100" step="5" value="70"></label>
     <label title="Rebond de la poitrine et des fesses">Rebond <input type="range" id="avatarJiggle" min="0" max="200" step="10" value="100"></label>
+    <button type="button" id="avatarCum" title="Giclée (part aussi toute seule quand la scène passe à « orgasme »)" style="padding:2px 8px;">💦</button>
+    <button type="button" id="avatarWipe" title="Nettoyer : enlève le fluide" style="padding:2px 8px;">🧻</button>
+    <button type="button" id="avatarCamReset" title="Caméra : revenir au cadrage automatique (ou double-clic sur l'image)" style="padding:2px 8px;">🎥</button>
   </div>
 </div>
 <div id="personaEditor" class="hidden">
@@ -815,6 +820,7 @@
   <textarea id="input" rows="1" placeholder="Écris ton message..."></textarea>
   <select id="shotSel" title="Cadrage des images (appliqué à tous les moteurs)" style="background:var(--bg-btn); border:1px solid var(--line); color:var(--text); border-radius:10px; width:58px; font-size:16px; flex-shrink:0; padding:0 2px;">
     <option value="">📷 Auto</option>
+    <option value="none">🚫 Aucun cadrage</option>
     <option value="closeup">🔍 Gros plan</option>
     <option value="portrait">🙂 Portrait</option>
     <option value="medium">👤 Plan taille</option>
@@ -3311,7 +3317,7 @@ document.getElementById('gClear').onclick = async () => {
 // Format des images (Perchance, Pollination, Space) : paysage, portrait, carré ou auto selon le cadrage
 function imageSize() {
   let f = localStorage.getItem('imgFormat') || 'landscape';
-  if (f === 'auto') f = (!localStorage.getItem('shotPreset') && autoOrient) ? autoOrient   // pas de cadrage choisi : orientation qui convient à la position
+  if (f === 'auto') f = ((!localStorage.getItem('shotPreset') || noShotMode()) && autoOrient) ? autoOrient   // pas de cadrage choisi : orientation qui convient à la position
     : ['closeup', 'portrait', 'medium', 'cowboy', 'full', 'behind'].includes(localStorage.getItem('shotPreset') || '') ? 'portrait' : 'landscape';
   return f === 'portrait' ? { w: 512, h: 768 } : f === 'square' ? { w: 512, h: 512 } : { w: 768, h: 512 };
 }
@@ -3565,6 +3571,9 @@ const SHOT_PHRASES = {
 // (formulation de tes prompts réussis : « Viewed from behind the man … with his back to the camera »). PARAMÈTRE MODIFIABLE.
 const SHOT_BEHIND_MAN = 'viewed from behind the man, his back to the camera, both of them visible in action';
 const FACE_SHOTS = ['closeup', 'portrait'];           // cadrages centrés sur le visage
+// « Aucun cadrage » : le prompt ne contient AUCUNE indication de caméra (ni préréglage, ni cadrage auto de la position,
+// ni « close-up » glissé par le résumé de scène). Le modèle choisit lui-même le point de vue.
+const noShotMode = () => (localStorage.getItem('shotPreset') || '') === 'none';
 function sceneHasMan(t) { return /\b(he|him|his|man|men)\b/i.test(String(t || '')); }
 // ===== CADRAGE ADAPTÉ À LA POSITION (PARAMÈTRES MODIFIABLES) =====
 // « Vue subjective » et « Gros plan » génériques ne vont pas avec toutes les positions (69, cunni, cuillère, debout…) :
@@ -3599,6 +3608,7 @@ const POS_CAMERA = {
 };
 function shotPhrase(actionText) {
   const k = localStorage.getItem('shotPreset') || '';
+  if (k === 'none') return '';
   if (k === 'behind' && sceneHasPartner(actionText)) return SHOT_BEHIND_MAN;
   if (k === 'pov' || k === 'closeup') {
     const sh = sceneOn() ? getSceneSheet() : {}, pos = positionFor(String(actionText || '') + ', ' + (sh.position || ''));
@@ -3645,7 +3655,7 @@ function stripFraming(a) {
   sel.value = localStorage.getItem('shotPreset') || '';
   sel.addEventListener('change', () => {
     localStorage.setItem('shotPreset', sel.value);
-    showMediaToast(sel.value ? '📷 Cadrage : ' + sel.options[sel.selectedIndex].text : '📷 Cadrage automatique');
+    showMediaToast(sel.value === 'none' ? '🚫 Aucune indication de cadrage dans le prompt' : sel.value ? '📷 Cadrage : ' + sel.options[sel.selectedIndex].text : '📷 Cadrage automatique');
   });
 })();
 
@@ -4097,7 +4107,7 @@ function mostlyFrench(t) { return (String(t || '').match(/\b(je|tu|mon|ma|mes|to
 // + action/position extraite du dernier message + les tags de style fixes.
 function buildImagePrompt(botText, maxLen) {
   const shot = shotPhrase();
-  const action = shot ? stripFraming(extractAction(botText)) : extractAction(botText);
+  const action = (shot || noShotMode()) ? stripFraming(extractAction(botText)) : extractAction(botText);
   const parts = [
     'masterpiece, best quality, highly detailed explicit erotic scene',
     shot,
@@ -4230,7 +4240,7 @@ const sceneLocationPhrases = (sh, actionText) => (sh && sh.location && phraseOve
 function promptParts(botText) {
   const shot = shotPhrase();
   let action = extractAction(botText);
-  if (shot) action = stripFraming(action);
+  if (shot || noShotMode()) action = stripFraming(action);
   // La fiche de scène complète ce que la réponse ne répète pas (tenue, position, lieu)
   const sh = sceneOn() ? getSceneSheet() : {};
   return {
@@ -4444,7 +4454,8 @@ function positionFor(text) {
   // « à genoux » / « debout » seulement s'il n'y a pas de pénétration décrite (sinon : position inconnue, pas de géométrie fausse)
   return generic && !/penetrat|thrust|inside her|in her (pussy|ass|anus|mouth)|from behind|fuck|impaled|penis (in|into|between)/i.test(t) ? generic : null;
 }
-function autoShotFor(text) { if (!posOpts().autoShot) return null; const p = positionFor(text); return p ? { shot: p.shot, orient: p.orient } : null; }
+// « Aucun cadrage » : on garde l'orientation de l'image (paysage / portrait) mais pas la phrase de cadrage.
+function autoShotFor(text) { if (!posOpts().autoShot) return null; const p = positionFor(text); return p ? { shot: noShotMode() ? '' : p.shot, orient: p.orient } : null; }
 // Description géométrique de la position du message (ou de la fiche) ; les expressions du résumé qui la répètent sont retirées
 // Forme « Nom: géométrie » (tes prompts réussis : « Reverse cowgirl: she straddling him facing away, … »).
 // Gros plan sur le visage : seulement le nom de la position (la géométrie du corps entier ferait reculer la caméra).
@@ -4501,7 +4512,7 @@ function buildCompactPerchancePrompt(botText) {
   const preset = shotPhrase(action), auto = preset ? null : autoShotFor(action + ', ' + (sh.position || ''));
   autoOrient = auto ? auto.orient : '';
   const shot = preset || (auto ? auto.shot : '');
-  if (shot) action = stripFraming(action);
+  if (shot || noShotMode()) action = stripFraming(action);
   const zone = isCloseupShot() ? closeupZone(action) : null;                 // gros plan : seulement ce qui est dans le cadre
   const actionL = zoneFilter(withPositionDetail(dedupePhrases([...prioritizePhrases(dedupePhrases(toPhrases(action))), ...scenePositionPhrases(sh, action)]), action, sh), zone, 'action').map(castify);
   { const sp = sceneHasPartner(action) ? secondPartnerPhrase((positionFor(action + ', ' + (sh.position || '')) || {}).id) : ''; if (sp) actionL.splice(1, 0, sp); }   // 2e partenaire juste après l'acte principal
@@ -4583,7 +4594,7 @@ function buildPerchancePrompt(botText, maxLen, compact, mode) {
   if (useCompact) { const p = buildCompactPerchancePrompt(botText); compactPrompts.add(p); return p; }
   const rawAction = extractAction(botText), shot = shotPhrase(rawAction);
   // action d'abord, décor ensuite ; aucune expression n'est coupée en son milieu
-  const actionText = shot ? stripFraming(rawAction) : rawAction;
+  const actionText = (shot || noShotMode()) ? stripFraming(rawAction) : rawAction;
   const sh = sceneOn() ? getSceneSheet() : {};
   const zone = isCloseupShot() ? closeupZone(actionText) : null;            // gros plan : seulement ce qui est dans le cadre
   const actionAll = zoneFilter(withPositionDetail(dedupePhrases([...prioritizePhrases(dedupePhrases(toPhrases(actionText))), ...scenePositionPhrases(sh, actionText), ...sceneLocationPhrases(sh, actionText)]), actionText, sh), zone, 'action');
@@ -5952,6 +5963,9 @@ function avatarBodySetup() {
   const mo = +(localStorage.getItem('avatarMotion') ?? 70), jg = +(localStorage.getItem('avatarJiggle') ?? 100);
   avEl('avatarMotion').value = mo; AV.pose.motion = mo / 100;
   avEl('avatarJiggle').value = jg; avEl('avatarJiggle').parentElement.style.display = AV.jiggle ? '' : 'none'; if (AV.jiggle) AV.jiggle.intensity = jg / 100;
+  avEl('avatarCum').style.display = avEl('avatarWipe').style.display = AV.fluid ? '' : 'none';
+  avEl('avatarCamReset').style.display = AV.pose && AV.pose.camReset ? '' : 'none';
+  if (CAM_SAVE && AV.pose && AV.pose.camReset) { try { const c = JSON.parse(localStorage.getItem('avatarCam') || 'null'); if (c && c.free) AV.pose.camState = c; } catch (e) {} }   // angle gardé de la dernière fois
   avatarScene();
 }
 function avatarScene() {                               // fiche de scène -> pose, partenaire, rythme (appelé à chaque mise à jour de la fiche)
@@ -5978,6 +5992,55 @@ avEl('avatarManFile').addEventListener('change', async (e) => {
 });
 avEl('avatarMotion').addEventListener('input', (e) => { localStorage.setItem('avatarMotion', e.target.value); const AV = avatarLive(); if (AV && AV.pose) AV.pose.motion = e.target.value / 100; });
 avEl('avatarJiggle').addEventListener('input', (e) => { localStorage.setItem('avatarJiggle', e.target.value); const AV = avatarLive(); if (AV && AV.jiggle) AV.jiggle.intensity = e.target.value / 100; });
+avEl('avatarCum').addEventListener('click', () => { const AV = avatarLive(); if (AV && AV.cum) AV.cum(); });              // 💦 giclée à la demande
+avEl('avatarWipe').addEventListener('click', () => { const AV = avatarLive(); if (AV && AV.fluid) AV.fluid.clear(); });   // 🧻 on efface tout
+/* ===== CAMÉRA À LA MAIN (PARAMÈTRES MODIFIABLES) =====
+   Le cadrage automatique continue de suivre les corps ; on tourne autour, on zoome et on monte la visée.
+   CAM_SAVE = false pour repartir du cadrage automatique à chaque ouverture. Les limites sont dans avatar-pose.js (CAM_LIMITS). */
+const CAM_SAVE = true;          // garder l'angle choisi d'une fois sur l'autre
+const CAM_WHEEL = 0.0016;       // zoom par cran de molette (plus grand = plus brusque)
+const CAM_PAN = 0.0016;         // montée / descente de la visée, en mètres par pixel
+(function camControl() {
+  const st = avEl('avatarStage'); if (!st) return;
+  const P = () => { const AV = avatarLive(); return AV && AV.pose && AV.pose.camOrbit ? AV.pose : null; };
+  const save = () => { const p = P(); if (p && CAM_SAVE) try { localStorage.setItem('avatarCam', JSON.stringify(p.camState)); } catch (e) {} };
+  const hint = avEl('avatarCamHint');
+  if (hint && localStorage.getItem('avatarCamHint') === 'vu') hint.style.display = 'none';
+  const hideHint = () => { if (hint) { hint.style.display = 'none'; localStorage.setItem('avatarCamHint', 'vu'); } };   // le rappel ne s'affiche qu'une fois
+  const pts = new Map(); let last = null, pinch = 0, moved = 0, mode = 'orbit';
+  st.addEventListener('pointerdown', (e) => {
+    const p = P(); if (!p) return;
+    hideHint(); st.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    last = { x: e.clientX, y: e.clientY }; moved = 0; st.classList.add('dragging');
+    mode = (e.button === 2 || e.ctrlKey || pts.size > 1) ? 'pan' : 'orbit';
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); }
+  });
+  st.addEventListener('pointermove', (e) => {
+    const p = P(); if (!p || !pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2) {                                   // deux doigts : zoom (écartement) et montée (glissement)
+      const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinch) p.camZoomBy(pinch / Math.max(1, d));
+      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      if (last) p.camPanBy((mid.y - last.y) * CAM_PAN);
+      pinch = d; last = mid; moved += 5; return;
+    }
+    if (!last) return;
+    const dx = e.clientX - last.x, dy = e.clientY - last.y; last = { x: e.clientX, y: e.clientY };
+    moved += Math.abs(dx) + Math.abs(dy);
+    if (mode === 'pan') p.camPanBy(dy * CAM_PAN); else p.camOrbit(dx, dy);
+  });
+  const end = (e) => { pts.delete(e.pointerId); if (!pts.size) { last = null; pinch = 0; st.classList.remove('dragging'); save(); } };
+  st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
+  st.addEventListener('contextmenu', (e) => e.preventDefault());
+  st.addEventListener('wheel', (e) => { const p = P(); if (!p) return; e.preventDefault(); hideHint(); p.camZoomBy(1 + e.deltaY * CAM_WHEEL); save(); }, { passive: false });
+  st.addEventListener('dblclick', () => { const p = P(); if (p) { p.camReset(); save(); showMediaToast('🎥 Cadrage automatique'); } });
+})();
+avEl('avatarCamReset').addEventListener('click', () => {
+  const AV = avatarLive(); if (!AV || !AV.pose || !AV.pose.camReset) return;
+  AV.pose.camReset(); try { localStorage.removeItem('avatarCam'); } catch (e) {}
+  showMediaToast('🎥 Cadrage automatique');
+});
 avEl('avatarClose').addEventListener('click', closeAvatar);
 avEl('avatarBar').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-view]'); if (!b || !avatarLive()) return;

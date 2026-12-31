@@ -87,13 +87,68 @@ const RANK = Object.fromEntries(POSE_GROUPS.map((g, i) => [g, i]));
    suit maintenant le rythme (gémissements à chaque coup de reins), les yeux se ferment puis regardent, roulent vers le haut à
    l'orgasme, les sourcils bougent, elle se mord la lèvre ou sourit de temps en temps.
    mouth = ouverture de base ; moan = ouverture ajoutée à chaque coup ; closeEyes = part du temps les yeux fermés. */
-export const FACE_LIFE = {
-  calm:      { mouth: 0, moan: 0, closeEyes: 0, smile: 0.25, keep: 1 },
-  flirt:     { mouth: 0.04, moan: 0.05, closeEyes: 0.1, smile: 0.35, keep: 0.8 },
-  erotic:    { mouth: 0.1, moan: 0.38, closeEyes: 0.35, smile: 0.12, keep: 0.3 },
-  climax:    { mouth: 0.22, moan: 0.55, closeEyes: 0.5, smile: 0, keep: 0.2, roll: true },
-  aftermath: { mouth: 0.08, moan: 0.08, closeEyes: 0.45, smile: 0.4, keep: 0.5 },
+/* ===== VISAGE VIVANT (PARAMÈTRES MODIFIABLES) =====
+   Deux couches :
+   1) EXPRESSIONS : des mimiques nommées, chacune = un jeu de morphs ARKit (le modèle en a 52, langue comprise).
+      Elles se relaient au hasard, avec des tirages différents selon l'étape.
+   2) BOUCHE RYTHMÉE : la bouche s'ouvre à chaque coup, d'un coup sec, et se referme plus lentement
+      (enveloppe attaque/retour) — c'est ce qui fait la « bouche ouverte de plaisir » plutôt qu'un visage figé.
+   Les poids vont de 0 à 1. Pour calmer une mimique, baisse ses valeurs ; pour la couper, mets {} . */
+export const FACE_EXPR = {
+  look:    {},                                                                                   // visage au repos : seule la bouche rythmée joue
+  moan:    { browInnerUp: 0.55, eyeSquintLeft: 0.3, eyeSquintRight: 0.3, mouthUpperUpLeft: 0.25, mouthUpperUpRight: 0.25 },   // gémissement : sourcils relevés au milieu
+  gasp:    { jawOpen: 0.35, mouthFunnel: 0.3, eyeWideLeft: 0.45, eyeWideRight: 0.45, browInnerUp: 0.5 },                      // souffle coupé
+  closed:  { eyeBlinkLeft: 0.9, eyeBlinkRight: 0.9, browInnerUp: 0.35, mouthStretchLeft: 0.12, mouthStretchRight: 0.12 },     // yeux fermés, abandon
+  smile:   { mouthSmileLeft: 0.5, mouthSmileRight: 0.5, cheekSquintLeft: 0.3, cheekSquintRight: 0.3, eyeSquintLeft: 0.25, eyeSquintRight: 0.25 },
+  bite:    { mouthRollLower: 0.7, mouthPressLeft: 0.3, mouthPressRight: 0.3, mouthSmileLeft: 0.2, mouthSmileRight: 0.2, browDownLeft: 0.2, browDownRight: 0.2 },   // lèvre mordue
+  strain:  { eyeSquintLeft: 0.6, eyeSquintRight: 0.6, noseSneerLeft: 0.35, noseSneerRight: 0.35, mouthStretchLeft: 0.4, mouthStretchRight: 0.4, browDownLeft: 0.3, browDownRight: 0.3 },   // elle serre les dents
+  roll:    { eyeLookUpLeft: 0.85, eyeLookUpRight: 0.85, eyeBlinkLeft: 0.35, eyeBlinkRight: 0.35, browInnerUp: 0.6, browOuterUpLeft: 0.45, browOuterUpRight: 0.45 },   // yeux qui se révulsent
+  ahegao:  { jawOpen: 0.75, tongueOut: 0.8, eyeLookUpLeft: 0.9, eyeLookUpRight: 0.9, browInnerUp: 0.8, browOuterUpLeft: 0.5, browOuterUpRight: 0.5,
+             eyeBlinkLeft: 0.25, eyeBlinkRight: 0.25, cheekSquintLeft: 0.3, cheekSquintRight: 0.3, mouthUpperUpLeft: 0.3, mouthUpperUpRight: 0.3 },                  // bouche grande ouverte, langue sortie
+  tongue:  { jawOpen: 0.45, tongueOut: 0.75, eyeSquintLeft: 0.3, eyeSquintRight: 0.3, browInnerUp: 0.3 },                      // elle lèche
+  suck:    { mouthPucker: 0.55, mouthFunnel: 0.45, cheekSquintLeft: 0.35, cheekSquintRight: 0.35, jawForward: 0.2, eyeSquintLeft: 0.3, eyeSquintRight: 0.3 },        // joues creusées
+  kiss:    { mouthPucker: 0.7, mouthFunnel: 0.3, eyeBlinkLeft: 0.7, eyeBlinkRight: 0.7 },
 };
+// Par étape : fréquence des mimiques et leurs chances de sortir (le reste du temps = « look »).
+// mouth = bouche entrouverte en permanence ; moan = ouverture ajoutée à chaque coup ; keep = part de l'expression d'émotion gardée sur la bouche.
+export const FACE_LIFE = {
+  calm:      { mouth: 0,    moan: 0,    keep: 1,    every: [2.5, 5],   pick: { smile: 0.3, closed: 0.12, kiss: 0.05 } },
+  flirt:     { mouth: 0.05, moan: 0.06, keep: 0.8,  every: [2, 4],     pick: { smile: 0.35, bite: 0.15, closed: 0.12, kiss: 0.06 } },
+  erotic:    { mouth: 0.14, moan: 0.5,  keep: 0.3,  every: [1.2, 3],   pick: { moan: 0.3, closed: 0.2, bite: 0.12, strain: 0.1, smile: 0.08, gasp: 0.08, roll: 0.05 } },
+  climax:    { mouth: 0.3,  moan: 0.72, keep: 0.15, every: [0.8, 1.8], pick: { ahegao: 0.3, roll: 0.22, strain: 0.18, gasp: 0.15, closed: 0.1 } },
+  aftermath: { mouth: 0.12, moan: 0.1,  keep: 0.5,  every: [2, 4.5],  pick: { closed: 0.4, smile: 0.3, moan: 0.1 } },
+};
+// Mimiques imposées par l'acte, quelle que soit l'étape (elle a la bouche occupée).
+export const FACE_BY_KIND = { oral: { suck: 0.55, closed: 0.15, roll: 0.12, strain: 0.1 }, lick: { tongue: 0.5, moan: 0.2, closed: 0.15, roll: 0.1 } };
+/* ===== MOUVEMENT (PARAMÈTRES MODIFIABLES) =====
+   Le coup de reins n'est plus une sinusoïde : retrait lent, coup très vif, choc à l'arrivée.
+   C'est ce qui donne un va-et-vient qui « frappe » au lieu d'un balancement mou. */
+export const MOTION = {
+  thrustIn: 0.2,     // part du cycle que dure le coup (0.1 = très sec, 0.5 = doux)
+  thrustPush: 0.05,  // de combien son corps est poussé à chaque coup (m)
+  thrustLag: 0.09,   // retard du corps de la femme sur le coup (part de cycle)
+  rideLift: 22,      // amplitude de la chevauchée (degrés de flexion des cuisses)
+  hitDecay: 6.5,     // vitesse d'extinction du choc (par seconde ; plus haut = secousse plus courte)
+  jolt: 1,           // force du sursaut à l'impact (buste, tête, poitrine)
+  breathe: 1,        // respiration au repos et après (0 = coupée)
+};
+/* ===== CAMÉRA LIBRE (PARAMÈTRES MODIFIABLES) =====
+   Le cadrage reste automatique (il suit les corps), mais on peut tourner autour, zoomer et monter ou
+   descendre le point visé. Les limites évitent de passer sous le sol ou de se retrouver dans un corps. */
+export const CAM_LIMITS = {
+  elMin: -32, elMax: 78,         // hauteur de la caméra, en degrés (négatif = contre-plongée)
+  zoomMin: 0.35, zoomMax: 2.6,   // 0.35 = très près, 2.6 = très loin
+  panMin: -0.55, panMax: 0.55,   // déplacement du point visé, en mètres (haut / bas)
+  dragAz: 0.5, dragEl: 0.35,     // degrés par pixel glissé
+};
+const TAU = Math.PI * 2;
+const frac = (x) => ((x % 1) + 1) % 1;
+// profondeur du coup : 0 = retiré, 1 = au plus profond
+export function thrustDepth(u, inPart = MOTION.thrustIn) {
+  const x = frac(u), out = 1 - inPart;
+  if (x < out) { const k = x / out; return 1 - k * k * (3 - 2 * k); }     // retrait, progressif
+  const k = (x - out) / inPart; return k * k * (3 - 2 * k);               // coup, bref
+}
 export const RHYTHM = { calm: { f: 0.3, a: 0 }, '': { f: 0.3, a: 0 }, flirt: { f: 0.35, a: 0.15 }, erotic: { f: 1.05, a: 0.8 }, climax: { f: 1.6, a: 1 }, aftermath: { f: 0.22, a: 0.3 } };
 export const poseList = () => Object.entries(POSES).map(([id, p]) => ({ id, label: p.label, group: p.group }));
 
@@ -172,9 +227,12 @@ export function installPose(api, opts = {}) {
 
   const P = { pose: null, auto: opts.auto !== false, motion: opts.motion ?? 0.5, maxGroup: opts.maxGroup || 'explicite', view: opts.view || 'buste', look: 0.85,
               lab: null, failed: 0, lastAuto: 0, nextAuto: 0,
-              rhythm: 'none', faceLife: opts.faceLife !== false, tempo: opts.tempo ?? 1, phase: 0, ampS: 0, freqS: 0.3, lastPos: V(0, 0, 0), lift: 0, liftS: 0 };   // lift : elle est soulevée (portée, contre le mur), en m   // rhythm : none | thrust (elle reçoit) | ride (elle chevauche) | oral | lick
+              rhythm: 'none', faceLife: opts.faceLife !== false, tempo: opts.tempo ?? 1, phase: 0, ampS: 0, freqS: 0.3, lastPos: V(0, 0, 0), lift: 0, liftS: 0,
+              camAz: 0, camEl: 0, camZoom: 1, camPan: 0, camFree: false };   // caméra : écarts voulus par l'utilisateur (0 = cadrage automatique seul)   // lift : elle est soulevée (portée, contre le mur), en m   // rhythm : none | thrust (elle reçoit) | ride (elle chevauche) | oral | lick
   // partagé avec le partenaire (avatar-partner.js) : phase et amplitude du mouvement, décalage du corps de la femme, direction de la poussée
-  api.rhythm = { ph: 0, m: 0, g: 0, kind: 'none', stage: '', herOffset: V(0, 0, 0), dir: null };
+  // hit : choc du dernier coup (1 -> 0) ; hits : nombre de coups donnés ; depth : profondeur (0 retiré, 1 au plus profond)
+  api.rhythm = { ph: 0, m: 0, g: 0, kind: 'none', stage: '', herOffset: V(0, 0, 0), dir: null, hit: 0, hits: 0, depth: 0 };
+  let depthPrev = 0;
   let cur = null, tgt = null, armW = 0, armSpec = null, groundRest = null, camPos = null, camLook = null, t0 = 0, groundY = null, centerX = 0, centerZ = 0;
 
   function flat(def, name) {                                            // pose -> nombres à interpoler
@@ -197,7 +255,7 @@ export function installPose(api, opts = {}) {
     return name;
   }
   function stop() {                                                     // retour exact au comportement d'origine
-    P.pose = null; api.faceAdd = null; api.faceMul = null; scene.rotation.set(0, yaw0, 0, 'YXZ'); scene.position.set(0, 0, 0); scene.updateMatrixWorld(true); P.lastPos.set(0, 0, 0);
+    P.pose = null; api.faceAdd = null; api.faceMul = null; api.faceBlinkOff = false; scene.rotation.set(0, yaw0, 0, 'YXZ'); scene.position.set(0, 0, 0); scene.updateMatrixWorld(true); P.lastPos.set(0, 0, 0);
     if (camera && camPos) { camPos = camLook = null; try { api.view(P.view); } catch (e) {} }
     api.headFrame = null;
   }
@@ -217,25 +275,42 @@ export function installPose(api, opts = {}) {
 
   // visage : phases au hasard (yeux fermés / regard / lèvre mordue / sourire) + bouche rythmée ; écrit dans api.faceAdd / api.faceMul
   const FL = { phase: 'look', until: 0, w: {} };
+  function pickExpr(L, kind) {
+    const table = FACE_BY_KIND[kind] || L.pick, r = Math.random(); let acc = 0;
+    for (const n in table) { acc += table[n]; if (r < acc) return n; }
+    return 'look';
+  }
+  // ouverture de la bouche à chaque coup : montée très rapide, retour lent (c'est ce qui donne le halètement)
+  function moanEnvelope(ph, kind) {
+    if (kind === 'oral') return 0.35 + 0.65 * (0.5 - 0.5 * Math.cos(ph * 2));   // bouche pleine : elle se referme au plus profond
+    if (kind === 'lick') return 0.5 + 0.5 * Math.sin(ph * 0.5);
+    const TAU = Math.PI * 2, u = (((ph % TAU) + TAU) % TAU) / TAU;              // 0 -> 1 sur un cycle
+    const x = (u - (kind === 'ride' ? 0 : 0.08) + 1) % 1;                       // le coup arrive juste après le début du cycle
+    return x < 0.12 ? x / 0.12 : Math.max(0, 1 - (x - 0.12) / 0.62) ** 1.6;
+  }
   function liveFace(t, dt, ph, g, kind) {
     const L = FACE_LIFE[P.stage || 'calm'] || FACE_LIFE.calm, amp = Math.max(P.ampS, P.stage === 'calm' || !P.stage ? 0 : 0.3);
-    if (t > FL.until) {                                                  // nouvelle phase toutes les 1,5 à 4 s
-      const r = Math.random();
-      FL.phase = r < L.closeEyes ? 'closed' : r < L.closeEyes + L.smile ? 'smile' : r < L.closeEyes + L.smile + 0.15 && P.stage !== 'calm' ? 'bite' : (L.roll && r > 0.85 ? 'roll' : 'look');
-      FL.until = t + 1.5 + Math.random() * 2.5;
+    if (t > FL.until) {                                                  // nouvelle mimique
+      FL.phase = pickExpr(L, kind);
+      FL.until = t + L.every[0] + Math.random() * (L.every[1] - L.every[0]);
     }
-    const pulse = kind === 'ride' ? 0.5 - 0.5 * Math.cos(ph) : Math.max(0, g) / 1.25;   // gémissement au moment du coup
-    const open = L.mouth + L.moan * amp * pulse * (FL.phase === 'bite' ? 0.2 : 1);
-    const want = { Jaw_Down: open * 0.9, MouthOpen: open * 0.8, BrowsIn_Left: 0.25 * amp * pulse, BrowsIn_Right: 0.25 * amp * pulse };
-    if (FL.phase === 'closed') { want.Blink_Left = want.Blink_Right = 0.85; want.BrowsUp_Left = want.BrowsUp_Right = 0.25; }
-    if (FL.phase === 'smile') { want.Smile_Left = want.Smile_Right = 0.45; want.Squint_Left = want.Squint_Right = 0.2; }
-    if (FL.phase === 'bite') { want.LowerLipIn = 0.7; want.Smile_Left = want.Smile_Right = 0.2; want.Jaw_Down = 0.05; }
-    if (FL.phase === 'roll') { want.eyeLookUpLeft = want.eyeLookUpRight = 0.8; want.BrowsUp_Left = want.BrowsUp_Right = 0.5; want.Blink_Left = want.Blink_Right = 0.3; }
-    const k = 1 - Math.exp(-dt * 9);
-    for (const n of new Set([...Object.keys(want), ...Object.keys(FL.w)])) { FL.w[n] = (FL.w[n] || 0) + ((want[n] || 0) - (FL.w[n] || 0)) * k; }
+    const env = moanEnvelope(ph, kind);
+    const open = L.mouth + L.moan * amp * env * (FL.phase === 'bite' || FL.phase === 'kiss' ? 0.15 : FL.phase === 'suck' ? 0.4 : 1);
+    const want = {}, E = FACE_EXPR[FL.phase] || {};
+    for (const n in E) want[n] = E[n] * (FL.phase === 'ahegao' || FL.phase === 'roll' ? Math.max(0.5, amp) : 1);
+    // bouche rythmée par-dessus la mimique (jamais en dessous : on garde la plus ouverte des deux)
+    want.jawOpen = Math.max(want.jawOpen || 0, open * 0.95);
+    want.mouthLowerDownLeft = Math.max(want.mouthLowerDownLeft || 0, open * 0.45);
+    want.mouthLowerDownRight = Math.max(want.mouthLowerDownRight || 0, open * 0.45);
+    want.browInnerUp = Math.max(want.browInnerUp || 0, 0.45 * amp * env);
+    if (P.stage === 'climax') want.jawOpen = Math.min(1, (want.jawOpen || 0) + Math.abs(0.12 * Math.sin(t * 34)));   // mâchoire qui tremble
+    if (open > 0.25 && !want.tongueOut) want.tongueOut = Math.min(0.35, (open - 0.25) * 0.8);                        // bout de langue quand elle ouvre grand
+    const k = 1 - Math.exp(-dt * (FL.phase === 'gasp' ? 16 : 11));
+    for (const n of new Set([...Object.keys(want), ...Object.keys(FL.w)])) { FL.w[n] = (FL.w[n] || 0) + ((want[n] || 0) - (FL.w[n] || 0)) * k; if (FL.w[n] < 0.004 && !want[n]) delete FL.w[n]; }
     api.faceAdd = FL.w;
     const keep = L.keep;                                                 // part de l'expression fixe gardée pour la bouche et les paupières
     api.faceMul = { Jaw_Down: keep, MouthOpen: keep, Blink_Left: keep, Blink_Right: keep, UpperLipIn: keep, LowerLipIn: keep };
+    api.faceBlinkOff = P.stage === 'climax' || FL.phase === 'roll' || FL.phase === 'ahegao';   // on ne cligne pas des yeux pendant ça
   }
   function arms(c) {
     let AT = null; try { AT = api.armTargets ? api.armTargets() : null; } catch (e) { AT = null; }   // mains posées sur le partenaire (points du monde, image précédente)
@@ -285,6 +360,15 @@ export function installPose(api, opts = {}) {
     if (ov) { if (ov.dir) toCam = ov.dir; if (ov.points) pts.push(...ov.points); }
     const fit = fitCamera(pts, toCam, camera.fov || 28, camera.aspect || 0.75, VIEW_MARGIN[kind] || 1.15);
     const np = V(...fit.pos), nl = V(...fit.look);
+    if (P.camFree) {                                                     // l'utilisateur a bougé la caméra : le cadrage auto reste, on tourne autour
+      const d = np.clone().sub(nl), dist = d.length();
+      const el0 = Math.asin(clamp(d.y / Math.max(dist, 1e-4), -1, 1)), az0 = Math.atan2(d.x, d.z);
+      const az = az0 + P.camAz * D2R;
+      const el = clamp(el0 + P.camEl * D2R, CAM_LIMITS.elMin * D2R, CAM_LIMITS.elMax * D2R);
+      const r = dist * clamp(P.camZoom, CAM_LIMITS.zoomMin, CAM_LIMITS.zoomMax);
+      nl.y += clamp(P.camPan, CAM_LIMITS.panMin, CAM_LIMITS.panMax);
+      np.set(nl.x + Math.sin(az) * Math.cos(el) * r, Math.max(0.06, nl.y + Math.sin(el) * r), nl.z + Math.cos(az) * Math.cos(el) * r);
+    }
     if (![np.x, np.y, np.z, nl.x, nl.y, nl.z].every(Number.isFinite)) return;
     if (!camPos) { camPos = camera.position.clone(); camLook = nl.clone(); }
     const k = 1 - Math.exp(-dt * 2.6); camPos.lerp(np, k); camLook.lerp(nl, k);
@@ -300,15 +384,21 @@ export function installPose(api, opts = {}) {
       const RT = RHYTHM[P.stage || ''] || RHYTHM.calm, kr = 1 - Math.exp(-dt * 1.2);
       P.ampS += (RT.a - P.ampS) * kr; P.freqS += (RT.f * P.tempo - P.freqS) * kr;
       P.phase = (P.phase + 2 * Math.PI * P.freqS * dt) % (2 * Math.PI * 1000);
-      const ph = P.phase, m = P.motion * P.ampS, kind = P.rhythm, g = Math.sin(ph) + 0.25 * Math.sin(2 * ph);   // g : aller plus vif que le retour
+      const ph = P.phase, m = P.motion * P.ampS, kind = P.rhythm;
+      const u = ph / TAU, depth = thrustDepth(u), g = depth * 2 - 1;      // g (partagé avec le partenaire) : aller très vif, retour lent
+      const hitNow = depthPrev < 0.9 && depth >= 0.9 && m > 0.03;         // le coup touche
+      depthPrev = depth;
+      if (hitNow) { api.rhythm.hits++; api.rhythm.hit = 1; } else api.rhythm.hit *= Math.exp(-dt * MOTION.hitDecay);
+      const hit = api.rhythm.hit * MOTION.jolt;
       const mv = { hp: 0, sp: 0, hdp: 0, hr: 0, tf: 0, sf: 0, tr: 0, push: 0 };
-      if (kind === 'ride') {                                             // elle monte et descend : les cuisses plient (les genoux restent au sol)
-        const b = 0.5 - 0.5 * Math.cos(ph); mv.tf = 20 * m * b; mv.hp = 7 * m * Math.sin(ph + 0.6); mv.sp = -4 * m * Math.sin(ph + 0.9); mv.hdp = 3 * m * Math.sin(ph + 1.4);
+      if (kind === 'ride') {                                             // elle monte et descend : elle retombe d'un coup, elle remonte plus lentement
+        mv.tf = MOTION.rideLift * m * depth; mv.hp = 7 * m * Math.sin(ph + 0.6); mv.sp = -4 * m * Math.sin(ph + 0.9) - 3 * m * hit; mv.hdp = 3 * m * Math.sin(ph + 1.4) - 5 * m * hit;
       } else if (kind === 'thrust') {                                    // elle reçoit les coups de reins : le corps est poussé puis revient
-        const gl = Math.sin(ph - 0.5) + 0.25 * Math.sin(2 * (ph - 0.5));
-        mv.push = 0.038 * m * gl; mv.hp = 3 * m * Math.sin(ph - 0.6); mv.sp = -2.2 * m * Math.sin(ph - 0.9); mv.hdp = 2.6 * m * Math.sin(ph - 1.3);
+        const dHer = thrustDepth(u - MOTION.thrustLag) * 2 - 1;           // son corps suit avec un peu de retard
+        mv.push = MOTION.thrustPush * m * dHer;
+        mv.hp = 3 * m * dHer; mv.sp = -2.2 * m * dHer - 2.5 * m * hit; mv.hdp = 2.6 * m * dHer - 5 * m * hit;   // le buste encaisse, la tête part en arrière
       } else if (kind === 'oral') {                                      // va-et-vient de la tête vers lui
-        mv.push = -0.03 * m * (0.5 - 0.5 * Math.cos(ph)); mv.hdp = 7 * m * Math.sin(ph); mv.sp = 2.5 * m * Math.sin(ph - 0.4);
+        mv.push = -0.03 * m * depth; mv.hdp = 7 * m * (depth * 2 - 1); mv.sp = 2.5 * m * Math.sin(ph - 0.4);
       } else if (kind === 'lick') {                                      // elle reçoit : bassin qui ondule lentement
         mv.hp = 4.5 * m * Math.sin(ph * 0.5); mv.sp = -3 * m * Math.sin(ph * 0.5 + 0.5); mv.hdp = -3 * m * Math.sin(ph * 0.5 + 0.9); mv.hr = 2 * m * Math.sin(ph * 0.25);
       } else {                                                           // seule : léger balancement du bassin
@@ -318,7 +408,11 @@ export function installPose(api, opts = {}) {
         const burst = Math.max(0, Math.sin(t * 0.55)) ** 2, n = Math.sin(t * 58.4) * 0.5 + Math.sin(t * 73.5 + 1) * 0.3 + Math.sin(t * 82.3 + 2) * 0.2;
         mv.tr = n * 2.4 * P.motion * P.ampS * (0.3 + 0.7 * burst); mv.sp += -5 * m; mv.hdp += -7 * m * burst;
       } else if (P.stage === 'aftermath') { mv.sp += 2.4 * m * Math.sin(ph); mv.hdp += 1.3 * m * Math.sin(ph - 0.4); }   // respiration profonde
-      Object.assign(api.rhythm, { ph, m, g, kind, stage: P.stage || '' });
+      if (m < 0.1 && MOTION.breathe) {                                   // au repos : respiration (le buste se soulève, la tête suit)
+        const br = Math.sin(t * 1.15);
+        mv.sp += -1.5 * MOTION.breathe * br * (1 - m * 10); mv.hdp += 0.6 * MOTION.breathe * br * (1 - m * 10);
+      }
+      Object.assign(api.rhythm, { ph, m, g, kind, stage: P.stage || '', depth });
       if (P.faceLife) liveFace(t, dt, ph, g, kind);
 
       // 1) corps remis dans le repère du modèle, puis tronc et bassin
@@ -392,6 +486,14 @@ export function installPose(api, opts = {}) {
     get rhythm() { return P.rhythm; }, set rhythm(v) { P.rhythm = ['thrust', 'ride', 'oral', 'lick'].includes(v) ? v : 'none'; },
     get faceLife() { return P.faceLife; }, set faceLife(v) { P.faceLife = !!v; if (!v) { api.faceAdd = null; api.faceMul = null; } },
     get lift() { return P.lift; }, set lift(v) { P.lift = clamp(+v || 0, 0, 0.4); },
+    /* ----- caméra libre : on tourne autour des corps, on zoome, on monte ou descend la visée ----- */
+    camOrbit(dxPx, dyPx) { P.camFree = true; P.camAz -= dxPx * CAM_LIMITS.dragAz; P.camEl = clamp(P.camEl + dyPx * CAM_LIMITS.dragEl, -120, 120); return this.camState; },
+    camZoomBy(f) { P.camFree = true; P.camZoom = clamp(P.camZoom * f, CAM_LIMITS.zoomMin, CAM_LIMITS.zoomMax); return P.camZoom; },
+    camPanBy(dy) { P.camFree = true; P.camPan = clamp(P.camPan + dy, CAM_LIMITS.panMin, CAM_LIMITS.panMax); return P.camPan; },
+    camReset() { P.camFree = false; P.camAz = P.camEl = P.camPan = 0; P.camZoom = 1; },
+    get camFree() { return P.camFree; },
+    get camState() { return { az: +P.camAz.toFixed(1), el: +P.camEl.toFixed(1), zoom: +P.camZoom.toFixed(2), pan: +P.camPan.toFixed(2), free: P.camFree }; },
+    set camState(v) { if (!v) return; P.camAz = +v.az || 0; P.camEl = +v.el || 0; P.camZoom = +v.zoom || 1; P.camPan = +v.pan || 0; P.camFree = !!v.free; },
     get tempo() { return P.tempo; }, set tempo(v) { P.tempo = clamp(+v || 1, 0.3, 2.5); },
     get stage() { return P.stage || ''; }, set stage(v) { P.stage = String(v || ''); },
     set: setPose, stop, fromScene, list: poseList,

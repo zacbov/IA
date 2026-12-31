@@ -1,0 +1,122 @@
+AVATAR 3D — modèle Humanoit, poses, partenaire, mouvement, rebond, détails intimes, vêtements gardés
+=====================================================================================================
+
+FICHIERS À COPIER SUR LE SITE (même dossier que test4.html)
+  test4.html                 (remplace)
+  avatar/avatar.js           (remplace : squelette Unreal -> noms Mixamo, visage ARKit, collants)
+  avatar/avatar-rp.js        (remplace : charge les modules ci-dessous, modèle .glb gardé dans le navigateur)
+  avatar/avatar-pose.js      (remplace : 3 poses en plus, rythme selon l'étape, liens avec le partenaire)
+  avatar/avatar-partner.js   (nouveau : partenaire + positions à deux)
+  avatar/avatar-jiggle.js    (nouveau : rebond poitrine / fesses)
+  avatar/avatar-anatomy.js   (nouveau : aréoles, tétons, vulve, pilosité, bas / collants / chaussettes)
+  avatar/avatar-life.js, avatar/avatar-look.js   (petites retouches)
+  outils/obj2glb_homme.py, outils/glb_mobile.py  (scripts de conversion, pas utilisés par la page)
+
+À NE JAMAIS METTRE SUR LE SITE PUBLIC (GitHub Pages)
+  - ton modèle Humanoit (.glb) : données Epic/MetaHuman + cheveux SAFE-Hair (« ne pas redistribuer ») ;
+  - homme.glb : licence inconnue (archive Sketchfab / Sims 4).
+  Ils se chargent depuis le téléphone ou l'ordinateur avec les boutons 📂 et restent dans le navigateur (IndexedDB).
+  Pour tester en local seulement, tu peux aussi les poser en avatar/petite.glb et avatar/homme.glb.
+
+PREMIÈRE FOIS
+  1. Ouvre l'avatar (🧍), choisis « Mon modèle .glb (Humanoit) », puis 📂 .glb -> Petite-01-animation_1.glb
+     (ou Petite-01-mobile.glb : même modèle, textures allégées, à préférer sur téléphone).
+  2. 📂♂ -> homme.glb. Sans ce fichier, c'est le mannequin qui s'affiche.
+
+LA 2e RANGÉE DE BOUTONS
+  Pose : auto (scène)   suit la fiche de scène : position du catalogue + étape (calm, flirt, erotic, climax, aftermath).
+                        Ou choix à la main : une position « À deux » (levrette, cowgirl, missionnaire, cuillère…) ou une pose « Seule ».
+  ♂ Homme / Mannequin / Caché   le partenaire des positions à deux (toujours sans visage).
+  Tenue                 ce qu'elle garde aux jambes. « auto » = tenue de la fiche de scène, sinon le persona (Bas / Collants).
+  Mouv.                 force du mouvement (va-et-vient, chevauchée, tremblements à l'orgasme, respiration après).
+  Rebond                poitrine et fesses (0 = coupé, 100 = naturel, 200 = très marqué).
+
+DÉTAILS INTIMES
+  Repris du persona : Aréoles, Tétons, Pilosité vulve ; couleur des poils = couleur des cheveux, un peu plus foncée.
+  Seulement sur le modèle Humanoit (son corps est lisse). Pour couper : AvatarRP.anatomy.enabled = false (console).
+
+RÉGLAGES DANS LE CODE (commentés « PARAMÈTRES MODIFIABLES »)
+  avatar-pose.js     RHYTHM : fréquence et amplitude par étape.
+  avatar-partner.js  PARTNER_OPTS : teinte, taille, matelas, amplitude du coup de reins ; SCENES : chaque position (pose, placement, mains, caméra).
+  avatar-jiggle.js   JIGGLE_OPTS : fréquence, amortissement, chute avec la gravité.
+  avatar-anatomy.js  ANATOMY_OPTS, AREOLAS, NIPPLES, PUBIC, LEGWEAR (couleurs, hauteurs des bas et chaussettes).
+  avatar.js          ARKIT_MAP : force des expressions sur le visage ARKit.
+
+L'HOMME
+  Converti depuis l'archive « male bodybuilder » : squelette et poids ajoutés, textures réduites.
+  Le visage de la texture ressemblait à la photo d'une vraie personne : il a été effacé (tête lisse, sans traits),
+  comme prévu pour un partenaire générique. Pour le refaire : python3 outils/obj2glb_homme.py dossier/model homme.glb
+
+PARTENAIRES SELON LE PROFIL (mise à jour du 26/12)
+  Le choix « Partenaire(s) avec pénis » du profil pilote aussi la 3D :
+    1 homme                    l'homme réaliste (ou le mannequin).
+    1 femme à pénis            une copie du corps de la femme, avec un sexe en érection (gros gland) ajouté.
+    2 femmes à pénis           deux copies ; la 2e se place devant son visage (ou derrière elle pour 69 / facesitting).
+    2 hommes                   deux hommes réalistes.
+    1 homme + 1 femme à pénis  l'homme fait la position, la femme à pénis se place devant son visage.
+  Les cheveux des copies prennent la couleur écrite dans « Apparence » (blonde, red, black, pink…).
+  La copie ne coûte presque pas de mémoire : formes et textures sont partagées avec la femme.
+  « ♂ Caché » masque les deux partenaires. Le cadrage « Corps » englobe les trois corps.
+  Ombres douces au sol sous chaque corps (PARTNER_OPTS.shadows = false pour les couper).
+
+  Réglages (avatar-partner.js, PARTNER_OPTS) : futaScale (taille de la copie), futaSkin (couleur du sexe),
+  penisScale (grosseur chez l'homme réaliste), shadows. SECOND_ROLE_3D : où se place le 2e selon la position.
+  Limite : la copie n'a pas les aréoles et poils peints de la femme principale (corps lisse du modèle).
+
+=========================================================
+MISE À JOUR DU 31/12 : caméra, animation, visage, fluide
+=========================================================
+
+CAMÉRA LIBRE (c'était le point gênant : certains angles tombaient mal)
+  Dans la fenêtre de l'avatar :
+    glisser                  tourner autour des corps
+    molette / pincer         zoomer
+    clic droit, Ctrl+glisser,
+    ou deux doigts qui montent   monter ou descendre le point visé
+    double-clic ou bouton 🎥 revenir au cadrage automatique
+  Le cadrage automatique continue de suivre les corps : tu tournes autour, il ne te lâche pas.
+  L'angle choisi est gardé d'une fois sur l'autre (CAM_SAVE = false dans test4.html pour ne pas le garder).
+  Limites dans avatar-pose.js (CAM_LIMITS) : hauteur -32° à +78°, zoom 0,35 à 2,6, visée ±55 cm.
+  Vitesse du glissement : CAM_LIMITS.dragAz / dragEl ; molette : CAM_WHEEL dans test4.html.
+
+VISAGE : BOUCHE OUVERTE DE PLAISIR
+  Deux couches, dans avatar-pose.js :
+  1) FACE_EXPR : des mimiques nommées, faites de morphs ARKit (le modèle en a 52, langue comprise) :
+     moan, gasp, closed, smile, bite, strain (elle serre les dents), roll (yeux révulsés),
+     ahegao (bouche grande ouverte + langue + yeux en haut), tongue, suck (joues creusées), kiss.
+  2) FACE_LIFE : par étape, à quelle fréquence elles sortent et laquelle est probable.
+     calm = sourires ; erotic = gémissements, yeux fermés, lèvre mordue ; climax = ahegao, yeux révulsés,
+     mâchoire qui tremble ; aftermath = yeux fermés, sourire.
+  La bouche s'ouvre À CHAQUE COUP : montée très rapide, retour lent (c'est ce qui fait le halètement).
+  Pendant la fellation c'est l'inverse : elle se referme au plus profond, joues creusées.
+  FACE_BY_KIND impose les mimiques de la bouche occupée (fellation, cunnilingus).
+  Elle ne cligne plus des yeux pendant l'orgasme.
+
+ANIMATION ET CONTACT ENTRE LES CORPS (avatar-pose.js, MOTION)
+  Le va-et-vient n'est plus une sinusoïde : retrait lent, coup très vif, puis choc.
+    thrustIn    durée du coup dans le cycle (0.1 = très sec)
+    thrustPush  de combien son corps est poussé (m)
+    thrustLag   retard de son corps sur le coup
+    rideLift    amplitude de la chevauchée ; elle retombe d'un coup, elle remonte plus lentement
+    jolt        sursaut du buste et de la tête à l'impact
+    breathe     respiration au repos
+  Le partenaire suit exactement la même courbe (plus de décalage entre les deux corps).
+  À l'impact : la poitrine et les fesses encaissent (avatar-jiggle.js : hit, hitButt),
+  et les fesses s'écrasent contre lui au plus profond (squash).
+
+FLUIDE BLANC ÉPAIS (avatar-fluid.js — nouveau fichier)
+  Bouton 💦 pour une giclée, 🧻 pour nettoyer. Ça part aussi tout seul quand la scène passe à « orgasme ».
+  Plusieurs jets qui se suivent, de plus en plus faibles ; la trajectoire est calculée pour RETOMBER
+  sur la cible (visage, bouche, poitrine, ventre, dos, fesses), choisie d'après la position.
+  Les gouttes s'écrasent sur la peau, suivent le corps qui bouge, coulent lentement, puis disparaissent.
+  Ensuite elle goutte (sexe ou bouche) pendant l'orgasme et après.
+  Réglages (FLUID_OPTS) : max (nombre de gouttes), size, thickness (épaisseur), gravity (3.4 = visqueux),
+  jets, perJet, jetGap, spread, stick (durée des coulées), run (vitesse d'écoulement), color, glow,
+  autoClimax, drip. Tout est dessiné en un seul appel (maillage instancié) : ça ne ralentit pas.
+  Limite : le corps est approché par des boules autour des os (BODY) ; sur un modèle très mince ou très
+  fort, ajuste ces rayons pour que les coulées tombent bien sur la peau.
+
+PROMPTS : MODE « AUCUN CADRAGE »
+  Nouveau choix 🚫 dans le menu de cadrage : aucune indication de caméra dans le prompt
+  (ni préréglage, ni cadrage automatique de la position, ni « close-up » glissé par le résumé de scène).
+  Le modèle d'image choisit lui-même le point de vue.

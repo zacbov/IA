@@ -381,7 +381,7 @@ export async function createAvatar(el, opts = {}) {
       for (const n in fa) tw[n] = (tw[n] || 0) + fa[n];
       const tv = rig.arkit ? toArkit(tw) : tw;                                          // [Humanoit] visage ARKit
       if (t > nextBlink) { blinkT = t; nextBlink = t + (2.5 + Math.random() * 3) / (E.blink || 1); }
-      const x = (t - blinkT) / 0.18, bw = x >= 0 && x < 1 ? Math.sin(x * Math.PI) : 0;
+      const x = (t - blinkT) / 0.18, bw = API.faceBlinkOff ? 0 : (x >= 0 && x < 1 ? Math.sin(x * Math.PI) : 0);   // [RP] pendant l'orgasme / les yeux révulsés : on ne cligne pas
       for (const n of names) {
         const m = API.manual[n], goal = m !== undefined && m > 0 ? m : (tv[n] || 0); cur[n] = (cur[n] || 0) + (goal - (cur[n] || 0)) * (1 - Math.exp(-dt * 22));
         let val = clamp(n.startsWith('Blink_') || n.startsWith('eyeBlink') ? Math.max(cur[n], bw) : cur[n], 0, 1);

@@ -208,7 +208,7 @@ export function installPartner(api, poseApi, opts = {}) {
     // poussée (#17) : il donne les coups de reins (thrust), suit à peine quand elle chevauche (ride)
     const m = rh.m || 0, ph = rh.ph || 0;
     let push = 0, lean = S.lean || 0, headP = S.head || 0;
-    if (S.rhythm === 'thrust') { push = O.thrust * m * (Math.sin(ph) + 0.25 * Math.sin(2 * ph)); lean -= push * 110; }
+    if (S.rhythm === 'thrust') { push = O.thrust * m * (rh.g !== undefined ? rh.g : Math.sin(ph)); lean -= push * 110; }   // même courbe que la femme (coup vif, retrait lent)
     else if (S.rhythm === 'ride') push = -0.012 * m * Math.sin(ph);
     else if (S.rhythm === 'lick') headP += 6 * m * Math.sin(ph * 1.3);
     const thrustDir = S.mode === 'back' ? UP.clone() : S.mode === 'spoon' ? Z.clone() : F.clone();
@@ -501,12 +501,15 @@ export function installPartner(api, poseApi, opts = {}) {
   function hook(on) {
     if (SECOND) { api.partner2 = on ? () => (st.ok && J ? J.W : null) : null; return; }
     if (on) {
+      api.partnerPoints = () => (st.ok && J && group.visible ? J.W : null);   // points du partenaire (dont W.tip : le bout du sexe) pour le fluide
+      api.partnerScene = () => (st.ok && group.visible ? st.id || '' : '');
       api.armTargets = herHandTargets;
       api.lookTarget = () => (st.ok && J && st.S && group.visible && st.S.look === 'him' ? J.W.head.clone() : null);
       api.poseCam = camFor;
       api.rhythm && (api.rhythm.dir = st.thrustDir);
     } else {
       if (api.armTargets === herHandTargets) api.armTargets = null;
+      api.partnerPoints = null; api.partnerScene = null;
       api.lookTarget = null; api.poseCam = null; if (api.rhythm) api.rhythm.dir = null;
     }
   }
