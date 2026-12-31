@@ -41,7 +41,7 @@ export const RENDER_OPTS = {
   white: 0.72,          // les grandes surfaces blanches (matelas, sol) sont assombries pour ne pas brûler
   bg: ['#4a3c50', '#17121d'],            // dégradé du fond (milieu, bords)
   floor: '#2a2430',     // couleur du sol
-  shake: 0.5,           // secousse de caméra au choc (0 = coupée, 1 = marquée)
+  shake: 0,             // secousse de caméra au choc : coupée par défaut (0.4 = discrète, 1 = marquée)
   autoDrop: true,       // si ça rame, on redescend d'un cran tout seul
 };
 
@@ -234,7 +234,7 @@ export async function installRender(api, opts = {}) {
       renderer.shadowMap.type = T.PCFSoftShadowMap;
       key.castShadow = O.shadows && want !== 'bas';
       key.shadow.mapSize.set(want === 'haut' ? O.shadowSize : 1024, want === 'haut' ? O.shadowSize : 1024);
-      key.shadow.radius = O.shadowSoft; key.shadow.bias = -0.0008; key.shadow.normalBias = 0.02;
+      key.shadow.radius = O.shadowSoft; key.shadow.bias = -0.0004; key.shadow.normalBias = 0.045;   // évite les bandes sombres sur les corps
       key.shadow.camera.near = 0.2; key.shadow.camera.far = 12;
       scene.environment = want === 'bas' ? saved.env : (envRT ? envRT.texture : saved.env);
       scene.background = want === 'bas' ? saved.bg : bgTex;

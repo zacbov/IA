@@ -571,6 +571,9 @@
           <label style="display:flex; gap:6px; align-items:center; font-size:12px; cursor:pointer;"><input type="checkbox" id="charSeedLock" style="width:auto;"> 🔒 Verrouiller le seed</label>
           <input type="number" id="charSeed" step="1" placeholder="seed" style="width:130px; font-size:12px;">
           <button type="button" id="charSeedRoll" style="font-size:11px; padding:5px 10px; width:auto;" title="Tirer un nouveau seed">🎲</button>
+          <button type="button" id="charSeedPhoto" style="font-size:11px; padding:5px 10px; width:auto;" title="Calculer un seed stable à partir d'une photo (la photo reste sur ton appareil)">📷 Seed depuis une photo</button>
+          <input type="file" id="charSeedPhotoFile" accept="image/*" style="display:none;">
+          <span id="charSeedPhotoInfo" style="font-size:10px; color:#888;"></span>
         </div>
         <label style="font-size:11px; color:#aaa;">Image de référence — uniquement une image générée par l'app (⭐ dans la visionneuse). Utilisée par Pollination avec kontext, gptimage, nanobanana, seedream</label>
         <div style="display:flex; gap:6px;">
@@ -708,7 +711,14 @@
     <label title="Rebond de la poitrine et des fesses">Rebond <input type="range" id="avatarJiggle" min="0" max="200" step="10" value="100"></label>
     <button type="button" id="avatarCum" title="Giclée (part aussi toute seule quand la scène passe à « orgasme »)" style="padding:2px 8px;">💦</button>
     <button type="button" id="avatarWipe" title="Nettoyer : enlève le fluide" style="padding:2px 8px;">🧻</button>
+    <button type="button" id="avatarPov" title="Vue à la première personne : tu prends la place de l'homme (ou de la futanari)" style="padding:2px 8px;">👁</button>
     <button type="button" id="avatarCamReset" title="Caméra : revenir au cadrage automatique (ou double-clic sur l'image)" style="padding:2px 8px;">🎥</button>
+    <select id="avatarQuality" title="Qualité du rendu 3D (lumières, ombres, post-traitement)">
+      <option value="auto">✨ Auto</option>
+      <option value="haut">✨ Haut</option>
+      <option value="moyen">✨ Moyen</option>
+      <option value="bas">✨ Bas (rapide)</option>
+    </select>
   </div>
 </div>
 <div id="personaEditor" class="hidden">
@@ -1565,6 +1575,7 @@ const LOOP_SOUNDS = [
     id: "clac",
     label: "Claquement",
     src: "https://raw.githubusercontent.com/zacbov/IA/main/vfx/flesh_against_flesh__1.mp3",
+    syncToThrust: true,          // se cale sur les coups de bassin de l'avatar 3D (sinon : rythme aléatoire comme avant)
     startMin: 0.10,
     startMax: 0.25,
     endMin: 0.65,
@@ -1681,13 +1692,16 @@ function createLoopButton(sound) {
         audio.play().catch(console.error);
       };
 
-      const timer = setInterval(() => {
-        if (audio.currentTime >= currentEnd) playNext();
+      const rec = { audio, timer: null, baseVolume, playNext, sync: !!sound.syncToThrust };
+      rec.timer = setInterval(() => {
+        if (audio.currentTime < currentEnd) return;
+        if (rec.sync && thrustRhythm()) { audio.pause(); return; }   // calé sur la 3D : on attend le prochain coup
+        playNext();
       }, 25);
-
-      audio.addEventListener("ended", playNext);
+      audio.addEventListener("ended", () => { if (!(rec.sync && thrustRhythm())) playNext(); });
       playNext();
-      activeLoops[sound.id] = { audio, timer, baseVolume };
+      activeLoops[sound.id] = rec;
+      startAudioSync();
     } else {
       audio.loop = true;
       audio.play().catch(console.error);
@@ -1857,6 +1871,43 @@ function createMoanButton() {
   return btn;
 }
 
+/* ===== SYNCHRONISATION AVEC LA 3D (PARAMÈTRES MODIFIABLES) =====
+   Le claquement ne part plus à intervalles aléatoires : il part AU MOMENT où le bassin arrive, dans l'avatar 3D.
+   Et les gémissements s'accélèrent un peu quand ça s'emballe.
+   AUDIO_SYNC.clac   : false pour revenir au rythme aléatoire.
+   AUDIO_SYNC.gain   : le claquement est plus fort quand le mouvement est ample (0 = volume constant).
+   AUDIO_SYNC.moanRate : vitesse de lecture des gémissements selon l'ardeur (0 = vitesse normale). */
+const AUDIO_SYNC = { clac: true, gain: 0.5, moanRate: 0.22 };
+function thrustRhythm() {                                            // le rythme 3D en cours, s'il y a un va-et-vient
+  if (!AUDIO_SYNC.clac) return null;
+  try {
+    const A = typeof avatarLive === 'function' ? avatarLive() : null;
+    const r = A && A.api && A.api.rhythm;
+    return r && r.m > 0.05 && (r.kind === 'thrust' || r.kind === 'ride') ? r : null;
+  } catch (e) { return null; }
+}
+let audioSyncRAF = 0, audioSyncHits = -1;
+function startAudioSync() {
+  if (audioSyncRAF) return;
+  const step = () => {
+    const synced = Object.values(activeLoops).filter((l) => l.sync);
+    const moan = activeLoops.moan || activeLoops.moan2;
+    if (!synced.length && !moan) { audioSyncRAF = 0; audioSyncHits = -1; return; }   // plus rien à suivre : on arrête la boucle
+    const r = thrustRhythm();
+    if (r) {
+      if (audioSyncHits >= 0 && r.hits !== audioSyncHits) {           // un coup vient d'arriver
+        for (const l of synced) {
+          l.audio.volume = Math.min(1, l.baseVolume * masterVolume * (1 - AUDIO_SYNC.gain + AUDIO_SYNC.gain * 2 * Math.min(1, r.m)));
+          try { l.playNext(); } catch (e) {}
+        }
+      }
+      audioSyncHits = r.hits;
+      if (moan && AUDIO_SYNC.moanRate) moan.audio.playbackRate = 1 + AUDIO_SYNC.moanRate * (Math.min(1, r.m) - 0.5);
+    } else audioSyncHits = -1;
+    audioSyncRAF = requestAnimationFrame(step);
+  };
+  audioSyncRAF = requestAnimationFrame(step);
+}
 function initAudioLooper() {
   const container = document.getElementById("loopButtons");
   if (!container) return;
@@ -3660,6 +3711,34 @@ function stripFraming(a) {
 })();
 
 // Seed verrouillé du personnage (null = aléatoire)
+/* ===== GRAINE À PARTIR D'UNE PHOTO (PARAMÈTRES MODIFIABLES) =====
+   La graine (« seed ») décide du tirage au sort du générateur. À prompt identique, une graine fixe redonne
+   un visage très proche d'une image à l'autre : c'est ce qui stabilise un persona.
+   Ici on calcule une graine À PARTIR du contenu d'une photo : la même photo redonne toujours le même nombre.
+   Ça ne copie PAS le visage de la photo — ça donne juste à ce persona une graine à lui, facile à retrouver.
+   La photo ne quitte pas l'appareil : seul le nombre est enregistré dans la fiche du persona.
+   SEED_PHOTO_BITS : taille du nombre obtenu. 1e9 convient à Perchance. */
+const SEED_PHOTO_MAX = 1e9;
+async function seedFromPhotoFile(file) {
+  const buf = await file.arrayBuffer();
+  let h = 0;                                                        // empreinte simple et stable (FNV-1a sur 32 bits)
+  const b = new Uint8Array(buf);
+  for (let i = 0; i < b.length; i++) { h ^= b[i]; h = Math.imul(h, 16777619) >>> 0; }
+  return h % SEED_PHOTO_MAX;
+}
+function applyCharSeed(sd, note) {                                  // écrit la graine dans le formulaire ET dans la fiche du persona
+  const el = document.getElementById('charSeed'), lock = document.getElementById('charSeedLock');
+  if (el) el.value = String(sd);
+  if (lock) lock.checked = true;
+  charSeed = String(sd); charSeedLock = true;
+  try {
+    const ps = loadProfiles();
+    if (profileName && ps[profileName]) { ps[profileName].imageGenerators = { ...(ps[profileName].imageGenerators || {}), charSeed: String(sd), charSeedLock: true }; saveProfiles(ps); }
+  } catch (e) {}
+  savePerchanceOpts({ seedMode: 'char' }); try { syncPerchanceUI(); } catch (e) {}   // le générateur doit bien utiliser la graine du persona
+  const info = document.getElementById('charSeedPhotoInfo'); if (info) info.textContent = note || ('Seed ' + sd + ' verrouillée pour ce persona.');
+  return sd;
+}
 function charSeedValue() {
   const n = Number(charSeed);
   return (charSeedLock && charSeed !== '' && charSeed !== null && Number.isFinite(n)) ? Math.trunc(n) : null;
@@ -5121,6 +5200,19 @@ document.getElementById('hAdvPreset').addEventListener('change', (e) => {
   e.target.value = '';
 });
 document.getElementById('charRefClear').addEventListener('click', () => { document.getElementById('charRef').value = ''; });
+document.getElementById('charSeedPhoto').addEventListener('click', () => document.getElementById('charSeedPhotoFile').click());
+document.getElementById('charSeedPhotoFile').addEventListener('change', async (e) => {
+  const f = e.target.files && e.target.files[0]; e.target.value = '';
+  const info = document.getElementById('charSeedPhotoInfo');
+  if (!f) return;
+  if (!profileName) { info.textContent = 'Choisis d\'abord un persona : la graine est enregistrée dans sa fiche.'; return; }
+  try {
+    info.textContent = 'Calcul…';
+    const sd = await seedFromPhotoFile(f);
+    applyCharSeed(sd, 'Seed ' + sd + ' (depuis « ' + f.name + ' ») verrouillée pour ce persona.');
+    showMediaToast('🔒 Seed ' + sd + ' pour ' + profileName);
+  } catch (err) { info.textContent = 'Photo illisible : ' + err.message; }
+});
 document.getElementById('charSeedRoll').addEventListener('click', () => {
   document.getElementById('charSeed').value = Math.floor(Math.random() * 1e9);
   document.getElementById('charSeedLock').checked = true;
@@ -5965,6 +6057,8 @@ function avatarBodySetup() {
   avEl('avatarJiggle').value = jg; avEl('avatarJiggle').parentElement.style.display = AV.jiggle ? '' : 'none'; if (AV.jiggle) AV.jiggle.intensity = jg / 100;
   avEl('avatarCum').style.display = avEl('avatarWipe').style.display = AV.fluid ? '' : 'none';
   avEl('avatarCamReset').style.display = AV.pose && AV.pose.camReset ? '' : 'none';
+  avEl('avatarPov').style.display = AV.pov ? '' : 'none';
+  const qEl = avEl('avatarQuality'); qEl.style.display = AV.render ? '' : 'none'; qEl.value = localStorage.getItem('avatarQuality') || 'auto';
   if (CAM_SAVE && AV.pose && AV.pose.camReset) { try { const c = JSON.parse(localStorage.getItem('avatarCam') || 'null'); if (c && c.free) AV.pose.camState = c; } catch (e) {} }   // angle gardé de la dernière fois
   avatarScene();
 }
@@ -6036,6 +6130,17 @@ const CAM_PAN = 0.0016;         // montée / descente de la visée, en mètres p
   st.addEventListener('wheel', (e) => { const p = P(); if (!p) return; e.preventDefault(); hideHint(); p.camZoomBy(1 + e.deltaY * CAM_WHEEL); save(); }, { passive: false });
   st.addEventListener('dblclick', () => { const p = P(); if (p) { p.camReset(); save(); showMediaToast('🎥 Cadrage automatique'); } });
 })();
+avEl('avatarQuality').addEventListener('change', (e) => {             // ✨ qualité du rendu 3D
+  const AV = avatarLive(); localStorage.setItem('avatarQuality', e.target.value);
+  if (AV && AV.quality) { const q = AV.quality(e.target.value); showMediaToast('✨ Rendu : ' + q); }
+});
+avEl('avatarPov').addEventListener('click', () => {                   // 👁 vue à la première personne
+  const AV = avatarLive(); if (!AV || !AV.pov) return;
+  const on = AV.pov();
+  avEl('avatarPov').style.background = on ? 'var(--accent)' : '';
+  showMediaToast(on ? '👁 Vue à la première personne' : '👁 Vue normale');
+  if (!on && AV.pose && AV.pose.camReset) AV.pose.camReset();
+});
 avEl('avatarCamReset').addEventListener('click', () => {
   const AV = avatarLive(); if (!AV || !AV.pose || !AV.pose.camReset) return;
   AV.pose.camReset(); try { localStorage.removeItem('avatarCam'); } catch (e) {}

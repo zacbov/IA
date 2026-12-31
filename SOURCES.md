@@ -69,7 +69,14 @@ flowchart TD
   POSE --> FACE[Visage : mimiques ARKit + bouche rythmée]
   POSE --> CAM[Caméra libre : tourner, zoomer, viser]
   PAR --> FLU[avatar-fluid.js : giclées, coulées sur la peau]
+  RND[avatar-render.js : IBL, 3 lumières, ombres, post-traitement] --> OUT[Image]
 ```
+
+Mise à jour du 31/12 (rendu) : nouveau fichier `avatar/avatar-render.js`, écrit pour ce projet.
+Il n'utilise que des modules livrés avec three.js (MIT, déjà listé), chargés depuis le même CDN que three :
+`environments/RoomEnvironment.js` (éclairage d'ambiance), `postprocessing/EffectComposer.js`, `RenderPass.js`,
+`UnrealBloomPass.js`, `ShaderPass.js`, `OutputPass.js` et `GTAOPass.js` (occlusion ambiante, désactivée par défaut).
+Aucune texture ni carte d'environnement n'est téléchargée : le fond, le tissu et le sol sont dessinés à la volée.
 
 Mise à jour du 31/12 : nouveau fichier `avatar/avatar-fluid.js` (écrit pour ce projet, aucune dépendance ajoutée).
 Il n'utilise que three.js (MIT, déjà listé) : un maillage instancié de sphères, pas de bibliothèque de particules.

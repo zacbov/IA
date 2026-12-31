@@ -120,3 +120,99 @@ PROMPTS : MODE « AUCUN CADRAGE »
   Nouveau choix 🚫 dans le menu de cadrage : aucune indication de caméra dans le prompt
   (ni préréglage, ni cadrage automatique de la position, ni « close-up » glissé par le résumé de scène).
   Le modèle d'image choisit lui-même le point de vue.
+
+=========================================================
+MISE À JOUR : RENDU « JEU AAA » (avatar/avatar-render.js)
+=========================================================
+Nouveau menu ✨ dans la barre de l'avatar : Auto / Haut / Moyen / Bas (rapide).
+Auto = Haut sur ordinateur, Moyen sur téléphone. Le choix est gardé.
+Si ça rame (moins de 24 images par seconde pendant 3 s en Haut), l'outil redescend tout seul en Moyen.
+
+CE QUI CHANGE PAR NIVEAU
+  Bas     exactement le rendu d'avant (pour les appareils faibles).
+  Moyen   éclairage d'ambiance + 3 lumières de studio + ombres portées + courbe cinéma + matières réglées.
+  Haut    en plus : post-traitement (floraison, vignetage, grain, étalonnage chaud) et anticrénelage 4x.
+
+LES SEPT CHOSES QUI FONT LA DIFFÉRENCE
+  1. Éclairage d'ambiance (IBL) : une petite pièce virtuelle de three.js est transformée en carte
+     d'environnement. C'est elle qui donne la peau vivante, les reflets dans les yeux et sur les cheveux.
+     Rien à télécharger.
+  2. Trois lumières de studio : principale (porte l'ombre), remplissage, et CONTRE-JOUR qui dessine le
+     contour des corps et les détache du fond. Elles suivent les corps en permanence.
+  3. Ombres portées douces, dont la zone suit le bassin : l'ombre reste nette même en gros plan.
+  4. Courbe de rendu cinéma (ACES) + exposition : plus de blancs brûlés.
+  5. Matières : peau moins plastique, yeux brillants, grandes surfaces blanches assombries,
+     matelas en tissu (relief dessiné à la volée) au lieu d'un cube blanc.
+  6. Fond en dégradé et grand sol sombre qui s'efface sur les bords (pas de ligne d'horizon).
+  7. Secousse de caméra à chaque coup (RENDER_OPTS.shake, 0 = coupée).
+
+RÉGLAGES (en haut de avatar-render.js, RENDER_OPTS)
+  exposure 0.82   exposition générale          key / fill / rim   les trois lumières
+  env 0.5         force de l'ambiance          rimColor           couleur du contre-jour
+  shadows         ombres portées               shadowSize 1536    finesse de l'ombre
+  bloom           floraison sur les reflets    vignette / grain / warmth   étalonnage
+  skin            peau (rugosité, reflets)     white 0.72         surfaces blanches assombries
+  bg / ground / bedColor / fabric   décor      shake 0.5          secousse au choc
+  ao              occlusion ambiante : laissée COUPÉE par défaut (la passe GTAO de three.js recadre
+                  l'image sur certains appareils). Pour l'essayer : AV.render.opts.ao.on = true,
+                  puis repasser en qualité Haut.
+
+À SAVOIR
+  Le niveau Haut coûte surtout en remplissage d'écran : sur un portable sans carte graphique dédiée,
+  reste en Moyen. Tout le reste de l'outil (poses, partenaires, fluide, caméra) marche pareil aux trois niveaux.
+
+=========================================================
+MISE À JOUR : VUE 1re PERSONNE, VISAGE, MORPHOLOGIE, SON
+=========================================================
+
+⚠️ IMPORTANT — FICHIER MANQUANT SUR TON SITE
+  avatar/avatar-render.js renvoyait une erreur 404 sur zacbov.github.io/IA : c'est pour ça que le menu
+  ✨ Qualité, l'éclairage et les ombres n'apparaissaient pas. Il faut le mettre en ligne avec les autres.
+
+⚠️ MODÈLE HUMANOIT INTROUVABLE
+  Le choix « Mon modèle .glb (Humanoit) » cherche, dans l'ordre :
+    1. le modèle enregistré dans CE navigateur (bouton 📂) ;
+    2. un fichier sur le site : avatar/petite.glb, avatar/humanoit.glb, avatar/mon-modele.glb,
+       avatar/femme-humanoit.glb ou avatar/modele.glb (ces quatre derniers noms sont nouveaux) ;
+    3. sinon il retombe sur avatar/femme.glb, le modèle d'origine.
+  Sur ton site, aucun de ces fichiers n'existe : seul avatar/femme.glb est en ligne. D'où la bascule
+  silencieuse. Renomme ton export en petite.glb (ou l'un des autres noms) et mets-le dans avatar/.
+
+VUE À LA PREMIÈRE PERSONNE — bouton 👁
+  Tu prends la place du partenaire dominant (homme ou femme à pénis). Sa tête est escamotée, son corps
+  et ses mains restent visibles. La vue encaisse ses coups de reins. Pendant une fellation, l'œil avance
+  pour voir son visage à elle au lieu de son propre torse.
+  Tu peux toujours glisser le doigt pour tourner la tête. Rappuie sur 👁 pour revenir à la vue normale.
+  Réglages dans avatar-pose.js (CAM_LIMITS) : povEye, povEyeOral, povFov.
+
+VISAGE — la vraie cause du visage figé
+  Ton modèle par défaut (avatar/femme.glb) n'a PAS les cibles ARKit : il a les anciens noms
+  (Jaw_Down, Blink_Left…). Les mimiques écrites en ARKit ne s'appliquaient donc à rien.
+  avatar.js traduit maintenant dans les deux sens (table FROM_ARKIT) : bouche qui s'ouvre à chaque coup,
+  clignements, sourcils, grimaces de plaisir marchent sur les deux familles de modèles.
+  Les yeux se révulsent aussi en tournant les OS des yeux, ce qui marche même sans morph dédié.
+
+MORPHOLOGIE PAR PERSONA (nouveau fichier avatar/avatar-shape.js)
+  Avant, seules la peau et les cheveux changeaient. Maintenant la fiche « Apparence » agit sur le corps :
+  poitrine, hanches, rondeur, minceur, muscle et taille générale.
+  Poitrine et fesses : les sommets sont écartés de leur centre (zones déjà repérées par le rebond).
+  Hanches, taille, cuisses, bras, épaules : largeur des os, compensée sur l'os suivant.
+  Réglages : SHAPE_GAIN en haut d'avatar-shape.js. Depuis la console : AV.shape({bust:0.9, hips:0.6}).
+
+SON CALÉ SUR LA 3D
+  La boucle « Claquement » ne part plus au hasard : elle part AU MOMENT où le bassin arrive, et plus fort
+  quand le mouvement est ample. Les gémissements accélèrent un peu quand ça s'emballe.
+  Réglages : AUDIO_SYNC dans test4.html (clac, gain, moanRate). Sans avatar 3D, rien ne change.
+
+GRAINE À PARTIR D'UNE PHOTO
+  Dans le panneau du personnage : « 📷 Seed depuis une photo ». La photo ne quitte pas ton appareil ;
+  on en calcule une empreinte, qui devient la graine du persona, verrouillée dans sa fiche.
+  À prompt égal, une graine fixe donne des visages très proches d'une image à l'autre.
+  Attention : ça ne copie PAS le visage de la photo. Ça donne à ce persona une graine stable, à lui.
+
+AUTRES
+  - La secousse de caméra au choc est coupée par défaut (RENDER_OPTS.shake).
+  - Fluide : aspect mouillé (vernis), les coulées s'étirent vers le bas en vieillissant et finissent par
+    lâcher une goutte (FLUID_OPTS : wet, sag, shed).
+  - Les expressions venues de l'outil de santé sont adoucies et leurs gestes remis à neutre
+    (plus de main sur le ventre ni de regard à la montre). RP_SOFT dans avatar-rp.js.

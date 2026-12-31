@@ -75,7 +75,8 @@ export function installJiggle(api, opts = {}) {
   }
 
   /* ----- shader : déplacement avant le skinning ----- */
-  const U = { jgOff: { value: [V(), V(), V(), V()] } };
+  // jgOff = rebond (déplacement) ; jgSize = TAILLE de la zone (morphologie : poitrine et fesses), jgC = centre de la zone
+  const U = { jgOff: { value: [V(), V(), V(), V()] }, jgSize: { value: [0, 0, 0, 0] }, jgC: { value: Z.map((z) => z.c.clone()) } };
   const patched = [];
   function patch(mesh, useArm) {
     weights(mesh, useArm);
@@ -85,9 +86,15 @@ export function installJiggle(api, opts = {}) {
       const prev = m.onBeforeCompile;
       m.onBeforeCompile = (sh2, r) => {
         if (prev) prev(sh2, r);
-        sh2.uniforms.jgOff = U.jgOff;
-        sh2.vertexShader = 'attribute vec4 jiggle;\nuniform vec3 jgOff[4];\n' + sh2.vertexShader.replace('#include <morphtarget_vertex>',
-          '#include <morphtarget_vertex>\n\ttransformed += jiggle.x * jgOff[0] + jiggle.y * jgOff[1] + jiggle.z * jgOff[2] + jiggle.w * jgOff[3];');
+        sh2.uniforms.jgOff = U.jgOff; sh2.uniforms.jgSize = U.jgSize; sh2.uniforms.jgC = U.jgC;
+        sh2.vertexShader = 'attribute vec4 jiggle;\nuniform vec3 jgOff[4];\nuniform float jgSize[4];\nuniform vec3 jgC[4];\n' + sh2.vertexShader.replace('#include <morphtarget_vertex>',
+          `#include <morphtarget_vertex>
+\tvec4 jgW = jiggle;
+\tfor (int jz = 0; jz < 4; jz++) {                       // taille : on écarte les sommets du centre de la zone (poitrine, fesses plus ou moins fortes)
+\t\tfloat w = jz == 0 ? jgW.x : jz == 1 ? jgW.y : jz == 2 ? jgW.z : jgW.w;
+\t\tif (w > 0.0 && jgSize[jz] != 0.0) transformed += w * jgSize[jz] * (transformed - jgC[jz]);
+\t}
+\ttransformed += jgW.x * jgOff[0] + jgW.y * jgOff[1] + jgW.z * jgOff[2] + jgW.w * jgOff[3];`);
       };
       const prevKey = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : () => '';
       m.customProgramCacheKey = () => prevKey() + '|jiggle1';
@@ -150,6 +157,9 @@ export function installJiggle(api, opts = {}) {
     get debug() { return JSON.parse(JSON.stringify(DBG)); },
     get offsets() { return U.jgOff.value.map((v) => +v.length().toFixed(4)); },   // déplacement actuel de chaque zone (m) : seins G/D, fesses G/D
     opts: O, zones: Z.map((z) => ({ centre: z.c.toArray().map((x) => +x.toFixed(3)), rayon: +z.r.toFixed(3), os: z.bone })),
-    dispose() { const i = api.extras.indexOf(tick); if (i >= 0) api.extras.splice(i, 1); U.jgOff.value.forEach((v) => v.set(0, 0, 0)); },
+    /* morphologie : 0 = taille d'origine, +0.5 = nettement plus fort, -0.4 = plus petit (poitrine, fesses) */
+    size(breast, butt) { U.jgSize.value[0] = U.jgSize.value[1] = clamp(+breast || 0, -0.6, 1.2); U.jgSize.value[2] = U.jgSize.value[3] = clamp(+butt || 0, -0.6, 1.2); },
+    get sizes() { return U.jgSize.value.slice(); },
+    dispose() { const i = api.extras.indexOf(tick); if (i >= 0) api.extras.splice(i, 1); U.jgOff.value.forEach((v) => v.set(0, 0, 0)); U.jgSize.value.fill(0); },
   };
 }

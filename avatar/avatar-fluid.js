@@ -16,6 +16,9 @@ export const FLUID_OPTS = {
   color: '#fbf8f0',    // couleur du fluide
   glow: 0.3,           // 0 = la couleur dépend de la lumière de la scène ; 0.3 = toujours bien blanc, même dans l'ombre
   roughness: 0.18,     // 0 = très brillant (mouillé), 1 = mat
+  wet: 1,              // vernis brillant par-dessus (aspect mouillé). 0 = coupé
+  sag: 1,              // les coulées s'étirent vers le bas en vieillissant (goutte qui pend)
+  shed: 0.35,          // de temps en temps, une coulée lâche une goutte qui tombe (0 = jamais)
   size: 0.008,         // rayon d'une goutte en vol (m) : 0.008 = une grosse goutte ; une fois posée elle s'étale un peu
   thickness: 1,        // épaisseur générale : 0.6 = fluide, 1 = épais, 1.6 = très épais
   gravity: 3.4,        // gravité (m/s²) ; la vraie est 9.8 : plus bas = plus visqueux, retombe lentement
@@ -40,8 +43,11 @@ export function installFluid(api, poseApi, opts = {}) {
 
   /* ----- maillage instancié ----- */
   const geo = new T.SphereGeometry(1, 10, 7);
-  const mat = new T.MeshStandardMaterial({ color: new T.Color(O.color), roughness: O.roughness, metalness: 0, envMapIntensity: 1.4,
-    emissive: new T.Color(O.color), emissiveIntensity: O.glow });   // un peu lumineux : le fluide reste blanc même dans l'ombre
+  const matOpts = { color: new T.Color(O.color), roughness: O.roughness, metalness: 0, envMapIntensity: 1.4,
+    emissive: new T.Color(O.color), emissiveIntensity: O.glow };    // un peu lumineux : le fluide reste blanc même dans l'ombre
+  const mat = O.wet && T.MeshPhysicalMaterial
+    ? new T.MeshPhysicalMaterial({ ...matOpts, clearcoat: O.wet, clearcoatRoughness: 0.08, sheen: 0.3, sheenColor: new T.Color('#ffffff') })   // vernis : reflet mouillé
+    : new T.MeshStandardMaterial(matOpts);
   const mesh = new T.InstancedMesh(geo, mat, O.max);
   mesh.frustumCulled = false; mesh.instanceMatrix.setUsage(T.DynamicDrawUsage); mesh.renderOrder = 2; mesh.visible = false;
   scene.add(mesh);
@@ -198,6 +204,11 @@ export function installFluid(api, poseApi, opts = {}) {
         } else if (d.life > 4) { d.st = 'floor'; d.p.y = Math.max(0.004, d.p.y); d.n.set(0, 1, 0); d.flat = 1; d.max = O.stick; d.life = 0; }
       } else if (d.st === 'skin') {
         d.flat = Math.min(1, d.flat + dt * 6);
+        // une coulée qui a vieilli finit par lâcher une goutte, qui tombe
+        if (O.shed && d.life > 3 && !d.shed && d.r > O.size * 0.8 && Math.random() < O.shed * dt * 0.25) {
+          d.shed = 1; d.r *= 0.8;
+          add(d.p.clone().add(V(0, -d.r, 0)), V(0, -0.05, 0), d.r * 0.55);
+        }
         const b = rig.bones[d.bone];
         if (b) {
           d.p.copy(d.loc).applyMatrix4(b.matrixWorld);                    // suit le corps
@@ -225,7 +236,8 @@ export function installFluid(api, poseApi, opts = {}) {
       } else {                                                          // posée : goutte écrasée, à plat sur la peau (ou au sol)
         const spread = 1 + d.flat * 0.55;                                 // étalement en se posant (plus grand = plus liquide)
         Q.setFromUnitVectors(UP, d.n);
-        sx = d.r * spread * fade * d.ov; sz = d.r * spread * fade / d.ov; sy = d.r * (1 - 0.6 * d.flat) * fade;
+        const age = Math.min(1, d.life / 6), run = d.st === 'skin' ? O.sag * age * (1 - Math.abs(d.n.y)) : 0;   // sur une surface verticale, la goutte s'allonge vers le bas
+        sx = d.r * spread * fade * d.ov * (1 - 0.25 * run); sz = d.r * spread * fade / d.ov * (1 + 1.1 * run); sy = d.r * (1 - 0.6 * d.flat) * fade;
       }
       M.compose(d.p, Q, S.set(sx, sy, sz));
       mesh.setMatrixAt(n++, M);

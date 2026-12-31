@@ -482,6 +482,18 @@ export function installPartner(api, poseApi, opts = {}) {
     const a = pair[0], b = pair[1], dx = (p) => p.clone().sub(jw('Hips')).dot(ax.X);   // main gauche d'elle = point le plus à sa gauche
     return dx(a) >= dx(b) ? { Left: a, Right: b } : { Left: b, Right: a };
   }
+  /* Vue à la première personne : on réduit l'os de la tête à presque rien (ça marche sur n'importe quel
+     squelette) et on cache la tête du mannequin. Le reste du corps, lui, doit rester visible. */
+  let headHidden = false;
+  function hideHead(on) {
+    on = !!on;
+    if (on === headHidden) return headHidden;
+    headHidden = on;
+    const b = MODEL && MODEL.bones ? MODEL.bones.head : null;
+    if (b) { if (on) { b.userData.s0 = b.userData.s0 || b.scale.clone(); b.scale.setScalar(0.001); } else if (b.userData.s0) b.scale.copy(b.userData.s0); }
+    if (parts && parts.head) parts.head.visible = !on;                  // mannequin : la tête est un maillage à part
+    return headHidden;
+  }
   function camFor(kind) {
     if (!st.ok || !J || !st.S || !group.visible) return null;
     const c = st.S.cam || { el: 15, az: 20 }, W = J.W, md = st.S.mode;
@@ -502,6 +514,7 @@ export function installPartner(api, poseApi, opts = {}) {
     if (SECOND) { api.partner2 = on ? () => (st.ok && J ? J.W : null) : null; return; }
     if (on) {
       api.partnerPoints = () => (st.ok && J && group.visible ? J.W : null);   // points du partenaire (dont W.tip : le bout du sexe) pour le fluide
+      api.partnerHideHead = hideHead;                                   // vue à la première personne : on escamote sa tête
       api.partnerScene = () => (st.ok && group.visible ? st.id || '' : '');
       api.armTargets = herHandTargets;
       api.lookTarget = () => (st.ok && J && st.S && group.visible && st.S.look === 'him' ? J.W.head.clone() : null);
@@ -509,7 +522,7 @@ export function installPartner(api, poseApi, opts = {}) {
       api.rhythm && (api.rhythm.dir = st.thrustDir);
     } else {
       if (api.armTargets === herHandTargets) api.armTargets = null;
-      api.partnerPoints = null; api.partnerScene = null;
+      api.partnerPoints = null; api.partnerScene = null; api.partnerHideHead = null; hideHead(false);
       api.lookTarget = null; api.poseCam = null; if (api.rhythm) api.rhythm.dir = null;
     }
   }

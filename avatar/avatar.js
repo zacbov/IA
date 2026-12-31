@@ -258,6 +258,35 @@ export const ARKIT_MAP = (() => {
     ['UpperLipUp_' + S]: { ['mouthUpperUp' + S]: 1 }, ['CheekPuff_' + S]: { cheekPuff: 0.5 }, [W + S]: { mouthPucker: 0.5, mouthFunnel: 0.25 } });
   return m;
 })();
+/* [RP] Beaucoup de modèles n'ont PAS les cibles ARKit : ils ont les noms génériques (Jaw_Down, Blink_Left…).
+   Le visage vivant (avatar-pose.js) parle ARKit ; cette table fait la traduction dans l'autre sens, sinon
+   les mimiques ne s'appliquent à rien et le visage reste figé. Les noms inconnus passent tels quels. */
+export const FROM_ARKIT = (() => {
+  const m = { jawOpen: { Jaw_Down: 1 }, jawForward: {}, mouthFunnel: { MouthNarrow_Left: 0.4, MouthNarrow_Right: 0.4, Jaw_Down: 0.2 },
+    mouthPucker: { MouthNarrow_Left: 0.6, MouthNarrow_Right: 0.6 }, mouthRollLower: { LowerLipIn: 1 }, mouthRollUpper: { UpperLipIn: 1 },
+    mouthShrugLower: { LowerLipOut: 1 }, cheekPuff: { CheekPuff_Left: 0.5, CheekPuff_Right: 0.5 },
+    tongueOut: { MouthOpen: 0.45, Jaw_Down: 0.15 },                      // pas de langue sur ces modèles : on garde la bouche ouverte
+    browInnerUp: { BrowsIn_Left: 1, BrowsIn_Right: 1 } };
+  for (const S of ['Left', 'Right']) Object.assign(m, {
+    ['eyeBlink' + S]: { ['Blink_' + S]: 1 }, ['eyeSquint' + S]: { ['Squint_' + S]: 1 }, ['eyeWide' + S]: { ['EyesWide_' + S]: 1 },
+    ['eyeLookUp' + S]: { ['EyesWide_' + S]: 0.35, ['BrowsUp_' + S]: 0.35 },   // yeux révulsés : approché (les yeux eux-mêmes tournent, voir eyeRoll)
+    ['browOuterUp' + S]: { ['BrowsUp_' + S]: 1 }, ['browDown' + S]: { ['BrowsDown_' + S]: 1 },
+    ['mouthSmile' + S]: { ['Smile_' + S]: 1 }, ['mouthFrown' + S]: { ['Frown_' + S]: 1 },
+    ['mouthUpperUp' + S]: { ['UpperLipUp_' + S]: 1 }, ['mouthLowerDown' + S]: { MouthOpen: 0.45 },
+    ['cheekSquint' + S]: { ['Squint_' + S]: 0.3 }, ['noseSneer' + S]: { ['UpperLipUp_' + S]: 0.5 },
+    ['mouthPress' + S]: { LowerLipIn: 0.3 }, ['mouthStretch' + S]: { MouthDown: 0.25, ['Frown_' + S]: 0.3 },
+  });
+  return m;
+})();
+function fromArkit(tw, has) {
+  const o = {};
+  for (const n in tw) {
+    const v = tw[n]; if (!v) continue;
+    const map = has(n) ? null : FROM_ARKIT[n];                           // si le modèle connaît déjà ce nom, on n'y touche pas
+    if (map) for (const k in map) o[k] = (o[k] || 0) + v * map[k]; else o[n] = (o[n] || 0) + v;
+  }
+  return o;
+}
 function toArkit(tw) {
   const o = {};
   for (const n in tw) { const v = tw[n]; if (!v) continue; const map = ARKIT_MAP[n]; if (map) for (const k in map) o[k] = (o[k] || 0) + v * map[k]; else o[n] = (o[n] || 0) + v; }
@@ -277,7 +306,7 @@ export async function createAvatar(el, opts = {}) {
   const ro = new ResizeObserver(fit); ro.observe(el); fit();
   const gltf = await new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(o.draco || 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/')).setMeshoptDecoder(MeshoptDecoder).loadAsync(o.glb); scene.add(gltf.scene);
   const rig = new Rig(gltf.scene), names = Object.keys(rig.dict || {}), D = rig.D, look = V3(0, 1.4, 0);
-  const API = { names, manual: {}, rig, scene, camera, controls, THREE, renderer, el, renderOverride: null, emotion: 'neutre', gesture: null, D, profil: '', muted: false, rate: 1, voiceIndex: 0, speaking: false, extras: [] };
+  const API = { names, manual: {}, rig, scene, camera, controls, THREE, renderer, el, renderOverride: null, eyeRoll: 0, emotion: 'neutre', gesture: null, D, profil: '', muted: false, rate: 1, voiceIndex: 0, speaking: false, extras: [] };
   function view(kind = o.view) {
     const h = rig.bones.Head.getWorldPosition(V3(0, 0, 0)), face = kind === 'visage', body = kind === 'corps';   // [RP] + cadrage « corps » entier
     look.set(h.x, h.y - (face ? 0.02 : body ? 0.62 : 0.27), h.z); camera.position.set(h.x, h.y + (face ? 0.02 : body ? -0.35 : -0.1), h.z + (face ? 0.8 : body ? 3.3 : 1.75));
@@ -379,7 +408,7 @@ export async function createAvatar(el, opts = {}) {
       const fm = API.faceMul || {}, fa = API.faceAdd || {};                              // [RP] visage vivant (avatar-pose.js) : atténue l'expression fixe, ajoute le mouvement
       for (const n in emoW) tw[n] = (tw[n] || 0) + emoW[n] * (API.speaking && MOUTH.test(n) ? 0.45 : 1) * (fm[n] ?? 1);
       for (const n in fa) tw[n] = (tw[n] || 0) + fa[n];
-      const tv = rig.arkit ? toArkit(tw) : tw;                                          // [Humanoit] visage ARKit
+      const tv = rig.arkit ? toArkit(tw) : fromArkit(tw, (n) => names.includes(n));      // [Humanoit] ARKit ; sinon traduction vers les noms génériques
       if (t > nextBlink) { blinkT = t; nextBlink = t + (2.5 + Math.random() * 3) / (E.blink || 1); }
       const x = (t - blinkT) / 0.18, bw = API.faceBlinkOff ? 0 : (x >= 0 && x < 1 ? Math.sin(x * Math.PI) : 0);   // [RP] pendant l'orgasme / les yeux révulsés : on ne cligne pas
       for (const n of names) {
@@ -398,7 +427,8 @@ export async function createAvatar(el, opts = {}) {
     if (API.stage.headPitch) { API._hp = (API._hp || 0) + (API.stage.headPitch - (API._hp || 0)) * k; } else API._hp = (API._hp || 0) * (1 - k);
     if (Math.abs(API._hp || 0) > 1e-3) { const hb = rig.bones.Head, ax = V3(1, 0, 0).transformDirection(gltf.scene.matrixWorld); rig.turn('Neck', ax, API._hp * 0.45, true); rig.root.updateMatrixWorld(true); rig.turn('Head', ax, API._hp * 0.55, true); }   // tête basculée (prélèvement nasal)
     if (t > nextSacc) { sacc = [(Math.random() - 0.5) * 0.12, (Math.random() - 0.5) * 0.08]; nextSacc = t + 1.5 + Math.random() * 2.5; }
-    for (const e of ['LeftEye', 'RightEye']) { rig.turn(e, AX.y, sacc[0]); rig.turn(e, AX.x, sacc[1], true); }
+    const roll = API.eyeRoll || 0;                                                      // [RP] yeux qui se révulsent (plaisir) : ça marche sur tous les modèles qui ont des os d'yeux
+    for (const e of ['LeftEye', 'RightEye']) { rig.turn(e, AX.y, sacc[0]); rig.turn(e, AX.x, sacc[1] - roll * 26, true); }
     const SG = API.stage; seat += ((SG.seat || 0) - seat) * (1 - Math.exp(-dt * 4)); lie += ((SG.lie || 0) - lie) * (1 - Math.exp(-dt * 3));
     gltf.scene.position.y = -(SG.drop ?? 0.43) * seat + 0.15 * lie; gltf.scene.rotation.x = -Math.PI / 2 * lie;            // posture assise ; allongé sur le dos (réanimation)            // posture assise
     for (const s of ['Left', 'Right']) { rig.turn(s + 'UpLeg', AX.x, -1.45 * seat); rig.turn(s + 'Leg', AX.x, (SG.knee ?? 1.5) * seat); rig.turn(s + 'Foot', AX.x, (SG.ankle || 0) * seat); }

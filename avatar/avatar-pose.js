@@ -139,6 +139,10 @@ export const CAM_LIMITS = {
   elMin: -32, elMax: 78,         // hauteur de la caméra, en degrés (négatif = contre-plongée)
   zoomMin: 0.35, zoomMax: 2.6,   // 0.35 = très près, 2.6 = très loin
   panMin: -0.55, panMax: 0.55,   // déplacement du point visé, en mètres (haut / bas)
+  povEye: [0, 0.07, 0.1],        // position de l'œil par rapport à l'os de sa tête : [côté, hauteur, avant]
+  povEyeOral: [0, 0.02, 0.26],   // pareil quand elle est à genoux devant lui : l'œil avance, sinon on ne voit que son propre torse
+  povFov: 42,                    // champ de vision à la première personne (plus grand = plus large, plus « caméra d'action »)
+  povBob: 1,                     // à quel point la vue encaisse ses coups de reins (0 = vue stabilisée)
   dragAz: 0.5, dragEl: 0.35,     // degrés par pixel glissé
 };
 const TAU = Math.PI * 2;
@@ -220,6 +224,7 @@ const VIEW_MARGIN = { corps: 1.12, buste: 1.18, visage: 1.55 };
 
 export function installPose(api, opts = {}) {
   const T = api.THREE, rig = api.rig, scene = api.root, camera = api.camera;
+  const fov0 = camera.fov, near0 = camera.near;                         // réglages d'origine, à remettre en quittant la vue à la première personne
   const V = (x, y, z) => new T.Vector3(x, y, z);
   const AXX = V(1, 0, 0), AXY = V(0, 1, 0), AXZ = V(0, 0, 1), has = (n) => !!rig.bones[n];
   const SPW = [0.25, 0.35, 0.40];
@@ -228,7 +233,7 @@ export function installPose(api, opts = {}) {
   const P = { pose: null, auto: opts.auto !== false, motion: opts.motion ?? 0.5, maxGroup: opts.maxGroup || 'explicite', view: opts.view || 'buste', look: 0.85,
               lab: null, failed: 0, lastAuto: 0, nextAuto: 0,
               rhythm: 'none', faceLife: opts.faceLife !== false, tempo: opts.tempo ?? 1, phase: 0, ampS: 0, freqS: 0.3, lastPos: V(0, 0, 0), lift: 0, liftS: 0,
-              camAz: 0, camEl: 0, camZoom: 1, camPan: 0, camFree: false };   // caméra : écarts voulus par l'utilisateur (0 = cadrage automatique seul)   // lift : elle est soulevée (portée, contre le mur), en m   // rhythm : none | thrust (elle reçoit) | ride (elle chevauche) | oral | lick
+              camAz: 0, camEl: 0, camZoom: 1, camPan: 0, camFree: false, pov: false };   // caméra : écarts voulus par l'utilisateur (0 = cadrage automatique seul) ; pov = vue à la première personne   // lift : elle est soulevée (portée, contre le mur), en m   // rhythm : none | thrust (elle reçoit) | ride (elle chevauche) | oral | lick
   // partagé avec le partenaire (avatar-partner.js) : phase et amplitude du mouvement, décalage du corps de la femme, direction de la poussée
   // hit : choc du dernier coup (1 -> 0) ; hits : nombre de coups donnés ; depth : profondeur (0 retiré, 1 au plus profond)
   api.rhythm = { ph: 0, m: 0, g: 0, kind: 'none', stage: '', herOffset: V(0, 0, 0), dir: null, hit: 0, hits: 0, depth: 0 };
@@ -255,7 +260,7 @@ export function installPose(api, opts = {}) {
     return name;
   }
   function stop() {                                                     // retour exact au comportement d'origine
-    P.pose = null; api.faceAdd = null; api.faceMul = null; api.faceBlinkOff = false; scene.rotation.set(0, yaw0, 0, 'YXZ'); scene.position.set(0, 0, 0); scene.updateMatrixWorld(true); P.lastPos.set(0, 0, 0);
+    P.pose = null; api.faceAdd = null; api.faceMul = null; api.faceBlinkOff = false; api.eyeRoll = 0; setPov(false); scene.rotation.set(0, yaw0, 0, 'YXZ'); scene.position.set(0, 0, 0); scene.updateMatrixWorld(true); P.lastPos.set(0, 0, 0);
     if (camera && camPos) { camPos = camLook = null; try { api.view(P.view); } catch (e) {} }
     api.headFrame = null;
   }
@@ -311,6 +316,45 @@ export function installPose(api, opts = {}) {
     const keep = L.keep;                                                 // part de l'expression fixe gardée pour la bouche et les paupières
     api.faceMul = { Jaw_Down: keep, MouthOpen: keep, Blink_Left: keep, Blink_Right: keep, UpperLipIn: keep, LowerLipIn: keep };
     api.faceBlinkOff = P.stage === 'climax' || FL.phase === 'roll' || FL.phase === 'ahegao';   // on ne cligne pas des yeux pendant ça
+    api.eyeRoll = (FL.w.eyeLookUpLeft || 0) * 0.9;                       // les yeux eux-mêmes tournent vers le haut (os d'yeux : marche sur tous les modèles)
+  }
+  /* ----- vue à la première personne : la caméra est dans la tête du partenaire dominant -----
+     On regarde ce qui se passe : son visage pendant une fellation, sinon l'endroit où les corps se rejoignent.
+     Le glissement de la caméra (camAz / camEl) tourne la tête ; le zoom rapproche ou éloigne un peu. */
+  const povQ = new T.Quaternion(), povV = V(), povL = V();
+  let povOn = false;
+  function povCamera(dt) {
+    const W = api.partnerPoints && api.partnerPoints();
+    if (!W || !W.head) { P.pov = false; setPov(false); return; }
+    const sc = (api.partnerScene && api.partnerScene()) || '';
+    const oral = /blow|titjob|handjob|facial|oral/i.test(sc) || P.rhythm === 'oral';
+    const E = oral ? CAM_LIMITS.povEyeOral : CAM_LIMITS.povEye;
+    const fwd = W.pelvis ? W.head.clone().sub(W.pelvis).setY(0) : V(0, 0, 1);                      // approximation : son avant
+    const toHer = (rig.bones.Hips ? rig.bones.Hips.getWorldPosition(V()) : V()).sub(W.head).setY(0);
+    const f = (toHer.lengthSq() > 1e-4 ? toHer : fwd).normalize(), side = V(-f.z, 0, f.x);
+    const eye = W.head.clone().addScaledVector(side, E[0]).add(V(0, E[1], 0)).addScaledVector(f, E[2]);
+    // ce qu'il regarde : son visage à elle pendant une fellation, sinon le point de jonction
+    const herHead = rig.bones.Head ? rig.bones.Head.getWorldPosition(V()) : V(0, 1, 0);
+    const junction = W.tip ? W.tip.clone() : herHead.clone();
+    const look = oral ? herHead.clone() : herHead.clone().lerp(junction, 0.6);
+    if (P.camFree) {                                                   // on tourne la tête avec le doigt
+      const d = look.clone().sub(eye), r = d.length();
+      const az = Math.atan2(d.x, d.z) + P.camAz * D2R, el = clamp(Math.asin(clamp(d.y / Math.max(r, 1e-4), -1, 1)) + P.camEl * D2R, -70 * D2R, 70 * D2R);
+      look.set(eye.x + Math.sin(az) * Math.cos(el) * r, eye.y + Math.sin(el) * r, eye.z + Math.cos(az) * Math.cos(el) * r);
+      look.y += clamp(P.camPan, CAM_LIMITS.panMin, CAM_LIMITS.panMax);
+    }
+    const k = 1 - Math.exp(-dt * 16);                                  // un peu de lissage, sinon la vue tremble trop
+    povV.lerp(eye, k); povL.lerp(look, k);
+    camera.position.copy(povV); camera.lookAt(povL);
+    if (camera.fov !== CAM_LIMITS.povFov) { camera.fov = CAM_LIMITS.povFov; camera.near = Math.min(camera.near, 0.06); camera.updateProjectionMatrix(); }
+  }
+  function setPov(on) {
+    on = !!on && !!(api.partnerPoints && api.partnerPoints());
+    P.pov = on; povOn = on;
+    if (api.partnerHideHead) api.partnerHideHead(on);                  // sa tête ne doit pas boucher la vue
+    if (!on) { camera.fov = fov0; camera.near = near0; camera.updateProjectionMatrix(); povV.set(0, 0, 0); povL.set(0, 0, 0); }
+    else { const W = api.partnerPoints(); if (W && W.head) { povV.copy(W.head); povL.copy(rig.bones.Head ? rig.bones.Head.getWorldPosition(V()) : V()); } }
+    return P.pov;
   }
   function arms(c) {
     let AT = null; try { AT = api.armTargets ? api.armTargets() : null; } catch (e) { AT = null; }   // mains posées sur le partenaire (points du monde, image précédente)
@@ -358,6 +402,7 @@ export function installPose(api, opts = {}) {
     let toCam = [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)];
     let ov = null; try { ov = api.poseCam ? api.poseCam(kind) : null; } catch (e) { ov = null; }   // partenaire visible : vue de côté du couple (et lui dans le cadre en vue « corps »)
     if (ov) { if (ov.dir) toCam = ov.dir; if (ov.points) pts.push(...ov.points); }
+    if (P.pov) { povCamera(dt); return; }                              // vue à la première personne : on prend sa place
     const fit = fitCamera(pts, toCam, camera.fov || 28, camera.aspect || 0.75, VIEW_MARGIN[kind] || 1.15);
     const np = V(...fit.pos), nl = V(...fit.look);
     if (P.camFree) {                                                     // l'utilisateur a bougé la caméra : le cadrage auto reste, on tourne autour
@@ -487,6 +532,9 @@ export function installPose(api, opts = {}) {
     get faceLife() { return P.faceLife; }, set faceLife(v) { P.faceLife = !!v; if (!v) { api.faceAdd = null; api.faceMul = null; } },
     get lift() { return P.lift; }, set lift(v) { P.lift = clamp(+v || 0, 0, 0.4); },
     /* ----- caméra libre : on tourne autour des corps, on zoome, on monte ou descend la visée ----- */
+    /* ----- vue à la première personne (on prend la place de l'homme / de la futanari) ----- */
+    get pov() { return P.pov; }, set pov(v) { setPov(v); },
+    togglePov() { return setPov(!P.pov); },
     camOrbit(dxPx, dyPx) { P.camFree = true; P.camAz -= dxPx * CAM_LIMITS.dragAz; P.camEl = clamp(P.camEl + dyPx * CAM_LIMITS.dragEl, -120, 120); return this.camState; },
     camZoomBy(f) { P.camFree = true; P.camZoom = clamp(P.camZoom * f, CAM_LIMITS.zoomMin, CAM_LIMITS.zoomMax); return P.camZoom; },
     camPanBy(dy) { P.camFree = true; P.camPan = clamp(P.camPan + dy, CAM_LIMITS.panMin, CAM_LIMITS.panMax); return P.camPan; },

@@ -18,6 +18,16 @@ Object.assign(EMOTIONS, {
   boude:      { face: { ...B2('Frown', .35), LowerLipOut: .55, ...B2('BrowsIn', .2), ...B2('BrowsUp', .1) }, gesture: 'repos', head: [0.08, 0.12, 0] },
   provocante: { face: { Smile_Left: .55, Smile_Right: .15, ...B2('Squint', .2), BrowsDown_Left: .25, ...B2('Blink', .1) }, gesture: 'repos', head: [-0.06, -0.06, 0.05] },
 });
+/* Les expressions venues de l'outil de santé étaient trop appuyées ici, et leurs gestes (main sur le ventre,
+   regarder sa montre, se protéger) n'ont plus de sens dans une scène intime : on les adoucit et on remet des
+   gestes neutres. PARAMÈTRE MODIFIABLE : RP_SOFT = à quel point on les atténue (1 = telles quelles, 0 = visage neutre). */
+const RP_SOFT = 0.55;
+for (const [n, g] of [['douleur', 'repos'], ['fatigue', 'repos'], ['anxieux', 'repos'], ['peur', 'repos'], ['tristesse', 'repos'],
+  ['colere', 'repos'], ['degout', 'repos'], ['doute', 'reflexion'], ['gene', 'repos'], ['presse', 'repos'], ['bavard', 'repos'], ['surprise', 'ouvert']]) {
+  const E = EMOTIONS[n]; if (!E) continue;
+  const face = {}; for (const k in E.face) face[k] = +(E.face[k] * RP_SOFT).toFixed(3);
+  EMOTIONS[n] = { ...E, face, gesture: g, jitter: 0, head: (E.head || [0, 0, 0]).map((x) => x * RP_SOFT) };
+}
 
 /* ---------- du texte à l'expression ---------- */
 const RULES = [
@@ -47,8 +57,9 @@ const MOODS = [
 export function detect(text, mood = '') {
   const t = String(text || '');
   for (const [name, re] of RULES) if (re.test(t)) return name;
-  const base = guessEmotion(t, '');            // peur, tristesse, doute, joie, surprise… (détection d'avatar.js)
-  if (base && base !== 'neutre' && EMOTIONS[base]) return base;
+  // repli sur la détection d'avatar.js, mais seulement pour ce qui a du sens dans une scène intime
+  const base = guessEmotion(t, '');
+  if (['joie', 'surprise', 'tristesse', 'peur', 'colere'].includes(base) && EMOTIONS[base]) return base;
   const m = String(mood || '');
   for (const [re, name] of MOODS) if (re.test(m) && EMOTIONS[name]) return name;
   return 'neutre';
@@ -56,12 +67,14 @@ export function detect(text, mood = '') {
 
 /* ---------- l'avatar ---------- */
 let A = null, starting = null, actx = null, LIFE = null, LOOK = {}, POSE = null, PARTNER = null, PARTNER2 = null, JIGGLE = null, ANAT = null, LEGS = 'auto';
-let FLUID = null, REND = null;
+let FLUID = null, REND = null, SHAPE = null;
 let CAST = { mode: 'man', desc: '' }, PMODEL = 'homme';   // partenaires (profil) et modèle choisi pour les hommes
 
 /* ---------- [Humanoit] modèle .glb personnel, gardé dans ce navigateur (IndexedDB) : jamais publié sur le site ----------
    PARAMÈTRES MODIFIABLES : fichiers essayés dans l'ordre quand aucun modèle n'est enregistré dans le navigateur. */
-export const MODEL_FILES = { petite: ['avatar/petite.glb'], glb: ['avatar/femme.glb', 'avatar/femme_base.glb'], partner: ['avatar/homme.glb'] };
+// Noms acceptés pour « Mon modèle .glb (Humanoit) » : le premier trouvé est chargé. Ajoute le tien ici si tu le nommes autrement.
+export const MODEL_FILES = { petite: ['avatar/petite.glb', 'avatar/humanoit.glb', 'avatar/mon-modele.glb', 'avatar/femme-humanoit.glb', 'avatar/modele.glb'],
+  glb: ['avatar/femme.glb', 'avatar/femme_base.glb'], partner: ['avatar/homme.glb', 'avatar/man.glb'] };
 const idb = () => new Promise((ok, ko) => { const r = indexedDB.open('avatarGlb', 1); r.onupgradeneeded = () => r.result.createObjectStore('models'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
 async function idbDo(mode, fn) { const db = await idb(); return new Promise((ok, ko) => { const tx = db.transaction('models', mode), rq = fn(tx.objectStore('models')); tx.oncomplete = () => ok(rq && rq.result); tx.onerror = () => ko(tx.error); }); }
 const modelGet = (key) => idbDo('readonly', (st) => st.get(key)).catch(() => null);
@@ -72,7 +85,7 @@ let modelUrl = null;
 /* Modules facultatifs, chargés à part : si un fichier manque (ou est resté en cache), l'avatar démarre quand même, sans cette fonction.
    - avatar-life.js : vie au repos (clignements, regard, respiration, micro-mouvements)
    - avatar-look.js : apparence d'après le persona (cheveux, yeux, teint, corps) */
-let installLife = null, applyLook = null, inspectLook = null, installPose = null, installPartner = null, installJiggle = null, installAnatomy = null, installFluid = null, installRender = null, extrasLoading = null;
+let installLife = null, applyLook = null, inspectLook = null, installPose = null, installPartner = null, installJiggle = null, installAnatomy = null, installFluid = null, installRender = null, installShape = null, extrasLoading = null;
 const extrasMissing = [];
 function loadExtras() {
   if (!extrasLoading) extrasLoading = (async () => {
@@ -85,6 +98,7 @@ function loadExtras() {
     try { ({ installJiggle } = await import('./avatar-jiggle.js')); } catch (e) { extrasMissing.push('avatar-jiggle.js'); console.warn('[Avatar] rebond indisponible (avatar-jiggle.js) :', e); }
     try { ({ installFluid } = await import('./avatar-fluid.js')); } catch (e) { extrasMissing.push('avatar-fluid.js'); console.warn('[Avatar] fluide indisponible (avatar-fluid.js) :', e); }
     try { ({ installRender } = await import('./avatar-render.js')); } catch (e) { extrasMissing.push('avatar-render.js'); console.warn('[Avatar] rendu avancé indisponible (avatar-render.js) :', e); }
+    try { ({ installShape } = await import('./avatar-shape.js')); } catch (e) { extrasMissing.push('avatar-shape.js'); console.warn('[Avatar] morphologie indisponible (avatar-shape.js) :', e); }
   })();
   return extrasLoading;
 }
@@ -121,6 +135,7 @@ async function start(stage, o = {}) {
     try { ANAT = installAnatomy && (A.rig.ue || o.anatomy) ? installAnatomy(A, typeof o.anatomy === 'object' ? o.anatomy : {}) : null; if (ANAT) { ANAT.legs = LEGS; ANAT.setPersona(personaIntimate(LOOK)); } } catch (e) { ANAT = null; console.warn('[Avatar] détails intimes non installés :', e); }
     try { JIGGLE = installJiggle ? installJiggle(A, o.jiggle || {}) : null; } catch (e) { JIGGLE = null; console.warn('[Avatar] rebond non installé :', e); }
     try { FLUID = installFluid ? installFluid(A, POSE, o.fluid || {}) : null; } catch (e) { FLUID = null; console.warn('[Avatar] fluide non installé :', e); }
+    try { SHAPE = installShape ? installShape(A, JIGGLE, o.shape || {}) : null; applyShape(); } catch (e) { SHAPE = null; console.warn('[Avatar] morphologie non installée :', e); }
     // rendu avancé en dernier : il règle les matières de tous les maillages déjà posés (y compris le partenaire et le lit)
     try { REND = installRender ? await installRender(A, { quality: o.quality || localStorage.getItem('avatarQuality') || 'auto', ...(o.render || {}) }) : null; } catch (e) { REND = null; console.warn('[Avatar] rendu avancé non installé :', e); }   // modèle sans corps détectable : pas de rebond
     try { if (applyLook && Object.keys(LOOK).length) A.lookReport = applyLook(A, LOOK); } catch (e) { console.warn('[Avatar] apparence non appliquée :', e); }   // apparence mémorisée avant l'ouverture du panneau
@@ -129,6 +144,10 @@ async function start(stage, o = {}) {
   try { return await starting; } finally { starting = null; }
 }
 
+function applyShape() {                                                                // morphologie du persona (poitrine, hanches, rondeur, taille)
+  if (!SHAPE) return null;
+  try { return SHAPE.set(LOOK.body || {}, LOOK.height || 1); } catch (e) { console.warn('[Avatar] morphologie :', e); return null; }
+}
 /* ---------- partenaires selon le profil : 1 homme, 1 ou 2 femmes à pénis, 2 hommes, 1 homme + 1 femme à pénis ----------
    Homme : modèle réaliste (ou mannequin) ; femme à pénis : copie du corps de la femme. Le 2e partenaire se place devant son visage
    (ou derrière elle), d'après la position du 1er. */
@@ -213,10 +232,15 @@ export const AvatarRP = {
   },
   version: 3,                                                                          // 3 = vie au repos + apparence (chat.html s'en sert pour détecter un fichier trop ancien)
   get missing() { return extrasMissing.slice(); },                                     // fichiers facultatifs introuvables
+  shape(body, height) { if (!SHAPE) return null; LOOK.body = body || LOOK.body; if (height) LOOK.height = height; return applyShape(); },   // morphologie : {bust, hips, weight, slim, muscle}
+  get morpho() { return SHAPE ? SHAPE.state : null; },
+  pov(on) { if (!POSE || !POSE.togglePov) return false; return on === undefined ? POSE.togglePov() : (POSE.pov = on); },   // 👁 vue à la première personne
+  get povOn() { return !!(POSE && POSE.pov); },
   setLook(look) {                                                                      // apparence d'après le persona : {hair, eyes, skin, body} ; {} = modèle d'origine
     LOOK = look || {};
     if (ANAT) { try { ANAT.setPersona(personaIntimate(LOOK)); } catch (e) { console.warn('[Avatar] détails intimes :', e); } }
     if (!A || !applyLook) return null;                                                 // pas prêt ou avatar-look.js absent : mémorisée, appliquée au démarrage
+    applyShape();
     try { return (A.lookReport = applyLook(A, LOOK)); } catch (e) { console.warn('[Avatar] apparence non appliquée :', e); return null; }
   },
   inspect() { return A && inspectLook ? inspectLook(A) : null; },                      // liste des matériaux et formes du modèle (aide au réglage)
@@ -280,6 +304,7 @@ export const AvatarRP = {
   dispose() {
     try { if (JIGGLE) JIGGLE.dispose(); } catch (e) {} JIGGLE = null;
     try { if (ANAT) ANAT.dispose(); } catch (e) {} ANAT = null;
+    try { if (SHAPE) SHAPE.dispose(); } catch (e) {} SHAPE = null;
     try { if (REND) REND.dispose(); } catch (e) {} REND = null;
     try { if (FLUID) FLUID.dispose(); } catch (e) {} FLUID = null;
     try { if (PARTNER2) PARTNER2.dispose(); } catch (e) {} PARTNER2 = null;
