@@ -277,7 +277,7 @@ export async function createAvatar(el, opts = {}) {
   const ro = new ResizeObserver(fit); ro.observe(el); fit();
   const gltf = await new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(o.draco || 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/')).setMeshoptDecoder(MeshoptDecoder).loadAsync(o.glb); scene.add(gltf.scene);
   const rig = new Rig(gltf.scene), names = Object.keys(rig.dict || {}), D = rig.D, look = V3(0, 1.4, 0);
-  const API = { names, manual: {}, rig, scene, camera, controls, THREE, emotion: 'neutre', gesture: null, D, profil: '', muted: false, rate: 1, voiceIndex: 0, speaking: false, extras: [] };
+  const API = { names, manual: {}, rig, scene, camera, controls, THREE, renderer, el, renderOverride: null, emotion: 'neutre', gesture: null, D, profil: '', muted: false, rate: 1, voiceIndex: 0, speaking: false, extras: [] };
   function view(kind = o.view) {
     const h = rig.bones.Head.getWorldPosition(V3(0, 0, 0)), face = kind === 'visage', body = kind === 'corps';   // [RP] + cadrage « corps » entier
     look.set(h.x, h.y - (face ? 0.02 : body ? 0.62 : 0.27), h.z); camera.position.set(h.x, h.y + (face ? 0.02 : body ? -0.35 : -0.1), h.z + (face ? 0.8 : body ? 3.3 : 1.75));
@@ -420,7 +420,8 @@ export async function createAvatar(el, opts = {}) {
     }
     if (T && T.cuff.visible) placeCuff();
     for (const fn of API.extras) fn(t, dt);
-    if (controls) controls.update(); renderer.render(scene, camera);
+    if (controls) controls.update();
+    if (API.renderOverride) API.renderOverride(t, dt); else renderer.render(scene, camera);   // [RP] rendu « haute qualité » (avatar-render.js) : post-traitement
   });
   /* ---------- tenue, matériel porté, mastectomie, lésions de peau ---------- */
   renderer.localClippingEnabled = true;
