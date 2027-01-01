@@ -1151,11 +1151,53 @@
 
         /* v21 — note, puis mood et boutons sur une seconde ligne */
         #now-rating { flex: none; } .now-rating-bar .now-info { flex: 1 1 calc(100% - 150px); text-align: right; } .now-rating-bar .now-mood { flex: 1 1 110px; max-width: none; }
+
+        /* v22 — widget de droite, choix de vidéo, fond d'écran, livre */
+        .corner-right { display: none; }
+        @media (min-width: 1300px) { .corner-right { display: flex; flex-direction: column; right: 18px; width: 336px; max-height: calc(100dvh - 92px); overflow: hidden; } body.dock-open .main-stage.main-stage { width: auto; max-width: none; margin: 0 354px !important; } body.dock-open:not(:has(#corner-audio-body:not([style*="none"]))) .main-stage.main-stage { margin-left: max(20px, calc((100vw - 1240px) / 2)) !important; } }
+        .corner-right .corner-head-row { display: flex; align-items: center; gap: 8px; } .corner-right select { flex: 1; min-width: 0; font: 500 18px var(--font-serif); min-height: 38px; } #dock-body { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; margin-top: 12px; container: dock / inline-size; } #dock-body::-webkit-scrollbar { display: none; }
+        #dock-body .center-view { display: flex; flex-direction: column; gap: 12px; animation: none; } #dock-body .center-view > *, #dock-body .panel > *, #dock-body .panel { min-width: 0; max-width: 100%; } #dock-body .center-view, #dock-body .center-view > :not(.panel):has(> .panel) { grid-template-columns: minmax(0, 1fr) !important; } #dock-body .panel { padding: 0; border: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; border-radius: 0; } #dock-body .panel::before, #dock-body .panel::after { display: none; } #dock-body .panel-head { flex-wrap: wrap; } #dock-body .panel-title { font-size: 20px; }
+        @container dock (max-width: 720px) { .scope-and-transcript { grid-template-columns: 1fr; } 
+ .live-toggles { grid-template-columns: 1fr; } 
+
+            body { padding-bottom: 16px; }
+            .corner-widget {
+                position: static;
+                width: calc(100% - 32px);
+                max-width: none;
+                margin: 0 auto 12px auto;
+            }
+        
+
+            header { padding: 7px 10px; }
+            .top-bar { flex-wrap: nowrap; gap: 6px; }
+            .brand-title, .header-actions .lbl { display: none; }
+            .header-actions { flex-wrap: nowrap; gap: 5px; margin-left: auto; min-width: 0; }
+            .header-actions .status-pill, .brand-cluster .status-pill { font-size: 10px; padding: 3px 7px; white-space: nowrap; }
+            .header-actions button { padding: 4px 8px; white-space: nowrap; }
+            .center-view, #photo-kind-bar { scroll-margin-top: 60px; }
+        
+ .song-meta { display: none; } 
+ .fix-row { grid-template-columns: 20px minmax(0, 1fr); } .fix-cell, .fix-hint { grid-column: 2; } 
+
+            .corner-widget, .corner-left { position: relative; inset: auto; width: calc(100% - 28px); max-height: none; margin: 0 14px 16px; } .main-stage { padding: 14px; gap: 14px; } .panel { padding: 17px; } .panel, .capture-box, .corner-widget { border-radius: 24px; }
+            .center-tabs-bar { position: sticky; top: 60px; z-index: 40; background: var(--bg-solid); } .aurora i { animation: none; } .header-actions .status-pill { padding: 4px 9px; } .header-actions button { min-height: 34px; padding: 5px 10px 4px; } #pantry-header-badge { display: none; } .center-view [style*="grid-template-columns"] { grid-template-columns: 1fr 1fr !important; } .center-view input, .center-view select { min-width: 0; max-width: 100%; } .yt-dock { height: 200px; } .center-view, #photo-kind-bar { scroll-margin-top: 144px; }
+            body.immersive .center-tabs-bar { background: rgba(11, 10, 20, .85); }
+        
+ .story-scene p { font-size: 17.5px; } .style-cards { grid-template-columns: 1fr 1fr; } .game-find input { flex: 1 1 100%; } .img-gallery { grid-template-columns: 1fr 1fr; gap: 10px; } .img-tools { flex-wrap: wrap; }  .center-view * { min-width: 0; } .data-table { min-width: 560px; } .style-cards, .img-gallery, .mood-grid, .radar-feed { grid-template-columns: 1fr 1fr; } .mood-grid, .radar-feed { grid-template-columns: 1fr; } }
+        .aurora .wall { position: absolute; inset: -24px; background-size: cover; background-position: center; display: none; } .aurora.has-wall .wall { display: block; } .aurora.has-wall i { display: none; }
+        #video-pick { width: min(720px, 94vw); max-height: 92dvh; margin: auto; padding: 22px 24px; border: 1px solid var(--border-strong); border-radius: 26px; background: var(--bg-solid); color: var(--text-main); overflow: auto; } #video-pick::backdrop { background: rgba(5, 4, 10, .8); } #video-pick h3 { margin: 0; font: 500 24px/1.2 var(--font-serif); }
+        #vp-list { display: grid; gap: 10px; margin: 14px 0; } .vp-card { display: flex; gap: 14px; align-items: center; padding: 10px; border: 1px solid var(--border); border-radius: 18px; } .vp-card.cur { border-color: var(--amber); } .vp-card img { width: 168px; aspect-ratio: 16/9; object-fit: cover; border-radius: 12px; flex: none; } .vp-card > div { display: grid; gap: 4px; min-width: 0; } .vp-card strong { font: 500 16.5px/1.25 var(--font-serif); overflow-wrap: anywhere; } .vp-card small { font: 400 12px var(--font-mono); color: var(--text-muted); } .vp-card small.ok { color: var(--emerald); } .vp-card small.ko { color: var(--amber); } .vp-card span { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+        #vp-rate { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 12px 0 0; } #vp-rate[hidden] { display: none; }
+        #img-mix { display: grid; grid-template-columns: 1fr minmax(120px, 2fr) 1fr; align-items: center; gap: 12px; margin: 4px 0 10px; font-size: 14.5px; } #img-mix[hidden] { display: none; } #img-mix span:last-child { text-align: right; }
+        #wall-ctl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin-top: 8px; } #wall-ctl[hidden] { display: none; } .img-tools { flex-wrap: wrap; }
+        .story-pic { position: relative; margin: 0 0 18px; } .story-pic img { display: block; width: 100%; border-radius: 16px; } .story-pic > button { position: absolute; right: 10px; top: 10px; opacity: .75; }
+        @media (max-width: 720px) { .vp-card { flex-direction: column; align-items: stretch; } .vp-card img { width: 100%; } }
 </style>
 </head>
 <body>
     <!-- Halo coloré derrière tout le site (couleurs : script, TAB_HUES et pochette du morceau) -->
-    <div class="aurora" aria-hidden="true"><i></i></div>
+    <div class="aurora" aria-hidden="true"><i></i><div id="wall" class="wall"></div></div>
 
     <!-- =====================================================================
          BARRE SUPÉRIEURE ÉPURÉE (CLAUDE.MD & GOÛTS EN BOUTONS)
@@ -1528,6 +1570,7 @@
                     <button type="button" role="tab" data-mview="listes">📃 Listes</button>
                     <button type="button" role="tab" data-mview="histo">🕘 Historique</button>
                     <button type="button" role="tab" data-mview="doublons">👯 Doublons</button>
+                    <button type="button" role="tab" data-mview="verif">🔎 Vidéos à vérifier</button>
                 </div>
                 <div id="mview-other" hidden></div>
                 <div id="mview-titres">
@@ -1634,6 +1677,8 @@
                                 <select name="longueur" aria-label="Longueur"><option value="courte">Courte (5 scènes)</option><option value="moyenne" selected>Moyenne (8 scènes)</option><option value="longue">Longue (12 scènes)</option></select>
                                 <select name="inspiration" aria-label="Inspiration" onchange="this.form.elements.idee.hidden = this.value !== 'idee'"><option value="gouts">Atmosphère de mes livres et films</option><option value="libre">Sans inspiration, surprends-moi</option><option value="idee">À partir de mon idée</option></select>
                                 <label class="chk-label"><input type="checkbox" name="amour"> intrigues amoureuses</label>
+                                <!-- ⚙️ Une image par scène, dans un style de ta bibliothèque (fenêtre Perchance ouverte) -->
+                                <select name="illustre" aria-label="Illustrations"><option value="">Sans images</option></select>
                             </div>
                             <input type="text" name="idee" hidden placeholder="Un lieu, une époque, une situation…" aria-label="Ton idée">
                             <div class="form-row"><button type="submit" class="btn-amber">📖 Lire et choisir</button><button type="button" onclick="startStory(true)">🎙️ Écouter Gemini</button></div>
@@ -1688,7 +1733,7 @@
                 <p id="img-help" class="hint-text"></p>
                 <form id="img-form" onsubmit="event.preventDefault(); generateImages();">
                     <div id="img-photo" hidden><label class="file-btn">📷 Choisir une photo <input type="file" accept="image/*" onchange="onImagePhoto(this)"></label><img id="img-photo-view" alt="Photo choisie" hidden></div>
-                    <div id="img-styles"><div id="img-cats" class="chips small"></div><button type="button" id="btn-samples" onclick="makeSamples()" title="Le même sujet dessiné dans chaque style, une fois pour toutes" hidden>🖼️ Créer les images d'exemple</button><div id="img-style-cards" class="style-cards"></div><div id="img-holes" class="form-row"></div></div>
+                    <div id="img-styles"><div id="img-cats" class="chips small"></div><button type="button" id="btn-samples" onclick="makeSamples()" title="Le même sujet dessiné dans chaque style, une fois pour toutes" hidden>🖼️ Créer les images d'exemple</button><div id="img-style-cards" class="style-cards"></div><div id="img-mix" hidden><span></span><input type="range" min="10" max="90" step="5" value="50" aria-label="Dosage des deux styles" oninput="showMix()"><span></span></div><div id="img-holes" class="form-row"></div></div>
                     <textarea name="sujet" rows="2" aria-label="Sujet de l'image"></textarea>
                     <div class="form-row">
                         <select name="format" aria-label="Format"><option value="auto">Format du style</option><option value="portrait">Portrait</option><option value="paysage">Paysage</option><option value="carre">Carré</option></select>
@@ -1703,12 +1748,18 @@
                     </details>
                 </form>
                 <div id="img-status" class="hint-text" role="status"></div>
+                <div class="form-row" id="img-drive"><button type="button" id="btn-img-drive" onclick="saveAllToDrive(this)" hidden>☁️ Envoyer dans Drive</button><button type="button" onclick="loadDriveImages(true)" title="Afficher aussi les images créées sur tes autres appareils">🔄 Relire Drive</button></div>
                 <div id="img-gallery" class="img-gallery" onclick="onGalleryClick(event)"></div>
                 <details id="img-music" class="fold" hidden><summary>🎼 Prompts musicaux de la feuille (à copier)</summary><div></div></details>
                 <details class="fold"><summary>⚙️ Réglages</summary>
                     <!-- ⚙️ Classeur de prompts : seule la feuille « Images » est lue. L'adresse reste dans ce navigateur, elle n'est pas dans la page publique. -->
                     <label class="hint-text" for="img-sheet">Classeur de prompts (adresse Google Sheets)</label>
                     <div class="form-row"><input type="text" id="img-sheet" placeholder="https://docs.google.com/spreadsheets/d/…" style="flex:3;"><button type="button" onclick="savePromptSheet()">📥 Lire</button></div>
+                    <!-- ⚙️ Sauvegarde de chaque nouvelle image dans ton Drive (dossier « Cerveau - Images ») -->
+                    <label class="chk-label"><input type="checkbox" id="img-autosave" onchange="localStorage.setItem(STORE.IMAGE_DRIVE, this.checked ? '1' : '0')"> ☁️ Garder chaque nouvelle image dans Drive</label>
+                    <!-- ⚙️ Fond d'écran du Cerveau (masqué en mode Immersion) -->
+                    <div class="form-row"><label class="file-btn">🌄 Fond d'écran depuis un fichier <input type="file" accept="image/*" onchange="pickWallFile(this)"></label></div>
+                    <div id="wall-ctl" hidden><label>Assombrir <input type="range" name="ombre" min="0" max="0.9" step="0.05" oninput="setWallPref('ombre', this.value)"></label><label>Flou <input type="range" name="flou" min="0" max="20" step="1" oninput="setWallPref('flou', this.value)"></label><button type="button" onclick="setWall('')">× Retirer le fond</button></div>
                     <!-- ⚙️ Exemples : le même sujet est dessiné dans chaque style -->
                     <label class="hint-text" for="img-sample">Sujet des images d'exemple (le même pour tous les styles)</label>
                     <div class="form-row"><input type="text" id="img-sample" style="flex:3;" onchange="if (this.value.trim()) localStorage.setItem(STORE.SAMPLE_SUBJECT, this.value.trim()); else localStorage.removeItem(STORE.SAMPLE_SUBJECT);"><button type="button" onclick="makeSamples(true)">🔄 Refaire tous les exemples</button></div>
@@ -1806,7 +1857,7 @@
                 <select id="now-mood" class="now-mood" aria-label="Mood de ce morceau" onchange="onNowMood(this)"></select>
                 <button type="button" class="btn-xs" onclick="addCurrentToListen()" title="Ajouter aux albums à écouter" aria-label="Ajouter aux albums à écouter">📌</button>
                 <button type="button" class="btn-xs" onclick="tagCurrentTrack()" title="Ajouter ce morceau à une liste" aria-label="Ajouter ce morceau à une liste">📃</button>
-                <button type="button" class="btn-xs" onclick="wrongTrack()" title="Ce n'est pas le bon morceau : en chercher un autre" aria-label="Ce n'est pas le bon morceau">🚫</button>
+                <button type="button" class="btn-xs" onclick="openVideoPicker(state.ytNow && state.ytNow.libraryRow)" title="Ce n'est pas le bon morceau : choisir une autre vidéo" aria-label="Ce n'est pas le bon morceau">🚫</button>
             </div>
             <div class="np-vol">
                 <span class="ic" id="np-vol-ic"></span>
@@ -1871,6 +1922,21 @@
             </details>
         </div>
     </aside>
+
+    <!-- ===== WIDGET DE DROITE : l'onglet de ton choix (liste : DOCK_TABS dans le script ; écrans de 1300 px et plus) ===== -->
+    <aside class="corner-widget corner-right" aria-label="Widget au choix">
+        <div class="corner-head-row"><select id="dock-select" aria-label="Contenu du widget" onchange="setDock(this.value)"></select><button type="button" id="dock-toggle" class="btn-xs" onclick="toggleDock()" aria-label="Replier ou ouvrir">—</button></div>
+        <div id="dock-body"></div>
+    </aside>
+    <!-- ===== CHOIX D'UNE VIDÉO ===== -->
+    <dialog id="video-pick">
+        <div class="panel-head"><h3></h3><button type="button" onclick="document.getElementById('video-pick').close()" aria-label="Fermer">✕</button></div>
+        <div id="vp-want" class="hint-text"></div>
+        <div id="vp-list"></div>
+        <div class="form-row"><button type="button" id="vp-more" onclick="morePicks()">＋ 3 autres</button><button type="button" id="vp-auto" onclick="autoOtherVideo()" title="Écarte la vidéo actuelle et laisse l'app en choisir une autre">🔄 Chercher tout seul</button></div>
+        <div class="form-row"><input type="text" placeholder="Ou colle un lien YouTube" aria-label="Lien YouTube" style="flex:3;"><button type="button" onclick="usePastedVideo()">✓ Utiliser</button></div>
+        <div id="vp-rate" hidden><span>Ta note :</span><span id="vp-stars" onclick="ratePicked(event)"></span><button type="button" id="vp-next" class="btn-amber" onclick="nextDoubt()">Titre suivant ›</button></div>
+    </dialog>
 
     <!-- =====================================================================
          MODALE GOÛTS (ONGLET « GOÛTS » DU CLASSEUR) — OUVERTE VIA LE BOUTON EN HAUT
@@ -2130,6 +2196,17 @@
                         <button type="button" class="btn-cyan" onclick="importConfig()">📥 Importer</button>
                     </div>
                 </div>
+                <!-- 💾 Tout dans un fichier ; ☁️ réglages communs à tes appareils (sans clé secrète) -->
+                <div class="field-group">
+                    <label>💾 Sauvegarde complète dans un fichier</label>
+                    <div class="form-row"><button type="button" class="btn-emerald" onclick="downloadBackup()">💾 Enregistrer le fichier</button><label class="file-btn">📂 Restaurer un fichier <input type="file" accept=".json,application/json" onchange="restoreBackup(this)"></label></div>
+                    <label class="chk-label"><input type="checkbox" id="backup-secrets"> Inclure mes clés secrètes (pour installer un autre appareil d'un coup ; garde alors le fichier pour toi)</label>
+                </div>
+                <div class="field-group">
+                    <label>☁️ Mêmes réglages sur l'ordinateur et le téléphone</label>
+                    <label class="chk-label"><input type="checkbox" id="sync-on" onchange="localStorage.setItem(STORE.SYNC_ON, this.checked ? '1' : '0'); if (this.checked) syncSettings(true);"> Partager mes réglages par mon Drive, sans les clés secrètes</label>
+                    <div class="form-row"><button type="button" class="btn-cyan" onclick="syncSettings(true)">🔄 Synchroniser maintenant</button><span id="sync-status" class="hint-text" role="status"></span></div>
+                </div>
                 <!-- ⚙️ Classeur musique : colle l'URL de ton Google Sheets (onglet « Musique ») puis « Relier » -->
                 <div class="field-group">
                     <label for="cfg-music-sheet">Classeur musique (URL Google Sheets)</label>
@@ -2237,7 +2314,7 @@
 
 <script>
         // ⚙️ Version du fichier : affichée au survol du logo Æ et dans la console (pour vérifier que la bonne version est chargée)
-        const APP_VERSION = "v21.0 — 01/01/2027";
+        const APP_VERSION = "v22.0 — 01/01/2027";
         // =====================================================================
         // JOURNAL — tout ce que l'app écrit dans la console, en texte lisible, copiable depuis ⚙️ Config (📋)
         // =====================================================================
@@ -2348,6 +2425,14 @@
             PERCHANCE_TOKEN: "perchanceToken",            // même clé que ton chat : une seule fenêtre Perchance pour les deux
             DJ_RECENT: "cerveau.audio.djRecent",          // derniers titres tirés (pas de répétition d'un jour à l'autre)
             DJ_FOUND: "cerveau.audio.djDiscoveries",      // découvertes déjà proposées
+            DOUBTS: "cerveau.audio.doubts",               // titres dont la vidéo est à vérifier : { ligne: raison }
+            DOUBTS_OK: "cerveau.audio.doubtsOk",          // vérifiés par toi
+            DOCK: "cerveau.dock",                         // widget de droite : onglet, replié
+            IMAGE_DRIVE: "cerveau.images.toDrive",
+            WALL: "cerveau.wall",                         // fond d'écran : assombrissement, flou
+            SYNC_ON: "cerveau.sync.on",
+            SYNC_STATE: "cerveau.sync.state",
+            SYNC_BEFORE: "cerveau.sync.before",           // réglages remplacés par le dernier partage (secours)
             YT_WRONG: "cerveau.audio.ytWrong",            // vidéos que TU as signalées comme n'étant pas le bon morceau
             LENGTH_OK: "cerveau.audio.lengthOk",          // durée différente, mais aucune meilleure version trouvée
             YT_BAD: "cerveau.audio.ytBlocked",            // vidéos non lisibles hors de YouTube
@@ -2593,13 +2678,15 @@ function doGet(e) {
       case "read": return jsonResponse(readBookChunk(FOLDER_ID, p.id || "", p.title || "", parseInt(p.chunk || "0", 10) || 0));
       case "photos": return jsonResponse({ ok: true, photos: listPhotosInFolder(EDITABLE_FOLDER_ID) });
       case "tastes_list": return jsonResponse(tastesList());
+      case "images_list": return jsonResponse(imagesList());
+      case "settings_get": return jsonResponse(settingsGet());
       case "memo_list": return jsonResponse(memoList());
       case "prompts_list": return jsonResponse(promptsList(p.sheet));
       case "captures_list": return jsonResponse(capturesList(60));
       case "ratings_list": ensureMusicIds(); return jsonResponse({ ok: true, rows: readRows(musicTab()) });
       case "todo_list": return jsonResponse({ ok: true, rows: readRows("Tâches") });
       case "cal_list": return jsonResponse(listEvents(parseInt(p.days || "14", 10) || 14));
-      case "data_info": { const ss = dataSpreadsheet(); return jsonResponse({ ok: true, url: ss.getUrl(), name: ss.getName(), musicTab: musicTab(), tabs: ss.getSheets().map(function (x) { return x.getName(); }), version: 19 }); }
+      case "data_info": { const ss = dataSpreadsheet(); return jsonResponse({ ok: true, url: ss.getUrl(), name: ss.getName(), musicTab: musicTab(), tabs: ss.getSheets().map(function (x) { return x.getName(); }), version: 22 }); }
       default: return jsonResponse({ ok: false, error: "Action inconnue" });
     }
   } catch (err) {
@@ -2618,6 +2705,9 @@ function doPost(e) {
       if (body.action === "tastes_migrate") return jsonResponse(tastesMigrate());
       if (body.action === "review_decide") return jsonResponse(reviewDecide(body.decisions));
       if (body.action === "capture_add") return jsonResponse(captureAdd(body));
+      if (body.action === "image_save") return jsonResponse(imageSave(body));
+      if (body.action === "image_delete") return jsonResponse(imageDelete(body.id));
+      if (body.action === "settings_save") return jsonResponse(settingsSave(body.data));
       if (body.action === "memo_save") return jsonResponse(memoSave(body.items));
       if (body.action === "memo_delete") return jsonResponse(deleteRow(MEMO_TAB, body.id));
       if (body.action === "capture_undo") return jsonResponse(captureUndo(body.id));
@@ -2819,7 +2909,8 @@ function norm(x) { return String(x || "").toLowerCase().normalize("NFD").replace
 //   Même artiste + chanson (+ album s'il est connu) → mise à jour de la ligne existante.
 //   Nouvelle ligne : style et genre repris des autres titres du même artiste (cohérence par artiste).
 function upsertRating(it, onlyNew) {
-  if (it["Mood"]) ensureMoodColumn();   // rempli par l'utilisateur, jamais deviné
+  if (it["Vidéo"]) ensureMusicColumn("Vidéo");   // vidéo YouTube validée par l'utilisateur
+  if (it["Mood"]) ensureMusicColumn("Mood");   // rempli par l'utilisateur, jamais deviné
   const tab = musicTab(), rows = readRows(tab);
   if (it["Étoiles"] && !it["Statut"]) it["Statut"] = STATUS_BY_STARS[+it["Étoiles"]] || "Écouté";
   if (!it.ID && !it._row) {
@@ -2847,7 +2938,7 @@ function upsertRating(it, onlyNew) {
   const created = !it.ID && !it._row;
   it["Modifié le"] = today();
   const style = it["Style général"] || "";
-  return { ok: true, id: writeObject(tab, it, "ID", nextMusicId), created: created, style: style };
+  return { ok: true, id: writeObject(tab, it, "ID", nextMusicId), created: created, style: style, v: 22 };
 }
 // Identifiants : toute ligne sans ID (ajoutée à la main) ou avec un ID en double reçoit le prochain « it_NNNN ».
 // Lancé à chaque lecture du classeur par le Cerveau, ou à la main (choisir ensureMusicIds puis ▶ Exécuter).
@@ -3161,11 +3252,58 @@ function promptsList(idOrUrl) {
 }
 
 // Colonne « Mood » : créée au bout de l'onglet Musique la première fois que TU donnes un mood
-function ensureMoodColumn() {
+function ensureMusicColumn(name) {
   const sh = dataSpreadsheet().getSheetByName(musicTab()), n = sh.getLastColumn();
-  if (headerOf(sh).indexOf("Mood") >= 0) return;
+  if (headerOf(sh).indexOf(name) >= 0) return;
   if (sh.getMaxColumns() < n + 1) sh.insertColumnAfter(sh.getMaxColumns());
-  sh.getRange(1, n + 1).setValue("Mood").setFontWeight("bold");
+  sh.getRange(1, n + 1).setValue(name).setFontWeight("bold");
+}
+
+// ---------- Images générées : dossier « Cerveau - Images », dans le dossier éditable ----------
+function imagesFolder() {
+  const parent = DriveApp.getFolderById(EDITABLE_FOLDER_ID), it = parent.getFoldersByName("Cerveau - Images");
+  return it.hasNext() ? it.next() : parent.createFolder("Cerveau - Images");
+}
+function imageSave(b) {
+  if (!b.base64 || !/^image\\//.test(b.mime || "")) return { ok: false, error: "Image invalide" };
+  const file = imagesFolder().createFile(Utilities.newBlob(Utilities.base64Decode(b.base64), b.mime, b.name || ("image-" + Date.now() + ".jpg")));
+  file.setDescription(JSON.stringify(b.infos || {}).slice(0, 4000));
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);   // affichable sur tes autres appareils
+  return { ok: true, id: file.getId() };
+}
+function imagesList() {
+  const files = imagesFolder().getFiles(), out = [];
+  while (files.hasNext() && out.length < 300) {
+    const f = files.next(); let infos = {};
+    if (!/^image\\//.test(f.getMimeType())) continue;
+    try { infos = JSON.parse(f.getDescription() || "{}"); } catch (e) { infos = {}; }
+    out.push({ id: f.getId(), name: f.getName(), at: f.getDateCreated().getTime(), infos: infos });
+  }
+  return { ok: true, images: out };
+}
+// Corbeille de Drive (récupérable 30 jours), et seulement pour une image de ce dossier
+function imageDelete(id) {
+  const files = imagesFolder().getFiles();
+  while (files.hasNext()) { const f = files.next(); if (f.getId() === id) { f.setTrashed(true); return { ok: true }; } }
+  return { ok: false, error: "Image introuvable dans le dossier" };
+}
+
+// ---------- Réglages partagés entre tes appareils : fichier privé à la racine de ton Drive, sans aucune clé secrète ----------
+function settingsFile(create) {
+  const props = PropertiesService.getScriptProperties(), id = props.getProperty("SETTINGS_FILE_ID");
+  if (id) { try { const f = DriveApp.getFileById(id); if (!f.isTrashed()) return f; } catch (e) { /* supprimé */ } }
+  if (!create) return null;
+  const f = DriveApp.createFile("Cerveau - Réglages.json", "{}", "application/json");
+  props.setProperty("SETTINGS_FILE_ID", f.getId());
+  return f;
+}
+function settingsGet() { const f = settingsFile(false); return { ok: true, data: f ? f.getBlob().getDataAsString("UTF-8") : "{}" }; }
+// Fusion réglage par réglage : le plus récent gagne, même si deux appareils écrivent en même temps
+function settingsSave(json) {
+  const f = settingsFile(true), all = JSON.parse(f.getBlob().getDataAsString("UTF-8") || "{}"), add = JSON.parse(json || "{}");
+  Object.keys(add).forEach(function (k) { if (!all[k] || (add[k].t || 0) >= (all[k].t || 0)) all[k] = add[k]; });
+  f.setContent(JSON.stringify(all));
+  return { ok: true };
 }
 
 // ---------- Capture éclair ----------
@@ -3356,7 +3494,9 @@ function jsonResponse(obj) {
             renderRadarTabs();
             renderRadarFeed();
             startVisualizersLoop();
-            startLook();
+            startLook(); startDock(); loadWall();
+            document.getElementById("sync-on").checked = localStorage.getItem(STORE.SYNC_ON) !== "0"; document.getElementById("img-autosave").checked = localStorage.getItem(STORE.IMAGE_DRIVE) !== "0";
+            setInterval(() => { if (!document.hidden) syncSettings(); }, SYNC_MIN * 60000); document.addEventListener("visibilitychange", () => { if (document.hidden) syncSettings(); });
             document.getElementById("memo-bookmarklet").href = memoBookmarklet(); readMemoHash(); window.addEventListener("hashchange", readMemoHash);
             renderNowMood();
             syncConfigUiBadges();
@@ -3367,6 +3507,7 @@ function jsonResponse(obj) {
                 [3500, () => flushCaptures().then(loadCaptures)],
                 [1500, () => { if (getGdriveApiKey() || getAppsScriptUrl()) syncBooksFromDrive(); }],
                 [6500, () => { if (getAppsScriptUrl()) loadMemos(); }],
+                [3500, () => syncSettings()],   // réglages communs à tes appareils
                 [1800, () => loadQuote()],   // citation du jour (après la lecture des goûts)
                 [2500, () => ensureLibrary()],                                                                   // bibliothèque musicale (classeur)
                 [3000, () => { if (getPantrySyncUrl()) syncPantryWithSheet(true); }],
@@ -3463,9 +3604,15 @@ function jsonResponse(obj) {
 
         function switchCenterTab(tabName, skipLoad = false) {
             if (tabName === "cascade") { openConfigModal(); return; }   // la cascade vit maintenant dans la Config
+            if (state.dockTab && state.dockTab === tabName) swapDock(tabName, centerTab());
             document.querySelectorAll(".center-tab-btn").forEach(b => { const on = b.id === "ctab-" + tabName; b.classList.toggle("active", on); b.setAttribute("aria-selected", on); });
-            document.querySelectorAll(".center-view").forEach(v => v.classList.toggle("active", v.id === "cview-" + tabName));
+            document.querySelectorAll(".center-view").forEach(v => v.classList.toggle("active", v.id === "cview-" + tabName || v.id === "cview-" + state.dockTab));
             applyLook(); const _b = document.getElementById("ctab-" + tabName); if (_b) _b.parentElement.scrollTo({ left: _b.offsetLeft - _b.parentElement.clientWidth / 2 + _b.offsetWidth / 2, behavior: "smooth" });
+            loadTab(tabName, skipLoad);
+            if (state._dockSwap) { const d = state._dockSwap; state._dockSwap = ""; setDock(d); }
+        }
+        // Charge le contenu d'un onglet, qu'il soit au centre ou dans le widget de droite
+        function loadTab(tabName, skipLoad = false) {
             if (tabName === "notes") renderRatings();
             if (tabName === "agenda") { renderAgenda(); renderTodos(); if (!document.getElementById("ev-date").value) document.getElementById("ev-date").value = new Date().toISOString().slice(0, 10); }
             if (tabName === "ateliers") { renderWorkshops(); document.getElementById("wp-open-link").href = safeUrl(getWorkplaceUrl() + "/"); }
@@ -4542,7 +4689,7 @@ JSON : [{"artist":"Nom complet","artwork":"titre exact d'une œuvre ou série, v
             { name: "recherche_web", description: "Recherche web de l'app (actualité, dates, horaires, sorties…). À utiliser si tu n'as pas de recherche Google intégrée, ou si elle n'a rien donné. Tu ES connecté à Internet : ne dis jamais le contraire.",
               parameters: { type: "OBJECT", properties: { question: { type: "STRING", description: "La question précise, en français" } }, required: ["question"] } },
             { name: "music_control", description: "Contrôle le lecteur de musique de la page.",
-              parameters: { type: "OBJECT", properties: { action: { type: "STRING", enum: ["suivant", "precedent", "pause", "reprendre", "stop", "vider_file", "voir_file", "liste", "mauvais_morceau"], description: "mauvais_morceau = l'utilisateur dit que ce qu'il entend n'est pas le bon morceau ou la bonne version : une autre vidéo est cherchée ; liste = lancer une de ses listes de lecture (5 étoiles, 4 étoiles et +, 3 étoiles et +, un mood, Jamais écoutés, Oubliés depuis 6 mois, Les plus écoutés, ou une liste à lui)" }, liste: { type: "STRING", description: "Nom de la liste, si action = liste" } }, required: ["action"] } }
+              parameters: { type: "OBJECT", properties: { action: { type: "STRING", enum: ["suivant", "precedent", "pause", "reprendre", "stop", "vider_file", "voir_file", "liste", "mauvais_morceau"], description: "mauvais_morceau = l'utilisateur dit que ce qu'il entend n'est pas le bon morceau ou la bonne version : une autre vidéo est cherchée ; liste = lancer une de ses listes de lecture (5 étoiles, 4 étoiles et +, 3 étoiles, un mood, Jamais écoutés, Oubliés depuis 6 mois, Les plus écoutés, ou une liste à lui)" }, liste: { type: "STRING", description: "Nom de la liste, si action = liste" } }, required: ["action"] } }
         ];
 
         // ---------- Outils « organisation » (regroupés par action pour garder un setup léger) ----------
@@ -6564,7 +6711,7 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
         const FULL_ALBUM_RE = /\b(full (album|lp|ep|demo|split|discography)|album (complet|entier)|(complete|entire) album|discography|compilation)\b/i;
 
         // Étiquettes de téléchargement retirées pour la recherche (ton classeur n'est pas modifié) : [EDM.com Premiere], (OUT NOW on BEATPORT), -[www_flvto_com], (Vision Recordings), (2016), _05_…
-        const TAG_RE = /\b(premi[eè]re|exclusive|out now|beatport|www|flvto|free (track|download|dl)|recordings?|records|release)\b|\b\w+\.(com|net|fm|co)\b|^\s*(free|(19|20)\d\d)\s*$/i;
+        const TAG_RE = /\b(premi[eè]re|exclusive|out now|beatport|www|flvto|free (track|download|dl)|recordings?|records|release)\b|\b\w+\.(com|net|fm|co)\b|^\s*(free|bonus( tracks?)?|(19|20)\d\d)\s*$/i;
         function cleanTitle(t) {
             const c = String(t || "").replace(/\s*-?\s*[\[(]([^\[\]()]*)[\])]/g, (m, x) => TAG_RE.test(x.replace(/_/g, " ")) && !/mix|\bfeat|\bft\b|live|edit/i.test(x) ? "" : m)
                 .replace(/\s+-\s+www\.\S+$/i, "").replace(/^\S+\.(ru|com|net|org)_/i, "").replace(/_+\d{1,2}_+/, " ").replace(/[_\s]*OUT NOW\b[!\s]*$/i, "").replace(/_/g, " ").replace(/\s+/g, " ").trim();
@@ -6772,6 +6919,7 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
 
             const wrongs = readMap(STORE.YT_WRONG), flagged = [songQuery(s), s.row ? libraryQuery(s.row) : ""].flatMap(q => wrongs[tasteKey(q)] || []);
             if (flagged.length) opts = { ...opts, avoid: [...(opts.avoid || []), ...flagged] };   // « ce n'est pas le bon morceau »
+            const pin = pinnedVideo(s.row); if (pin && !loadList(STORE.YT_BAD).includes(pin) && !(opts.avoid || []).includes(pin)) return done({ videoId: pin, title: "(vidéo validée par toi)" }, "exact");
             const cached = known(s);
             if (cached) return done(cached, "exact");
 
@@ -6822,7 +6970,7 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
                 const same = official.score >= 0.8;
                 if (r2[0] && r2[0].exact && !r2[0].live && (same || !opts.strict)) return done(r2[0], same ? "exact" : "proche", { song: { ...s2, title: official.title }, row: same ? s.row : findLibraryRow({ artist: s2.artist, track: s2.title }), alts: others(r2, r2[0]), note: same ? `titre officiel : ${official.title}` : "titre voisin" });
             }
-            if (offOnly) { pushList(STORE.LENGTH_OK, offOnly.videoId, 600); return done(offOnly, "exact", { ...named(offOnly), alts: ranked.filter(x => x.fits && !x.live && x !== offOnly).slice(0, 4).map(x => x.videoId), note: `autre durée : ${fmtDuration(s.seconds)} attendue` }); }
+            if (offOnly) { if (s.row) setDoubt(s.row, `${fmtDuration(offOnly.seconds)} au lieu de`); pushList(STORE.LENGTH_OK, offOnly.videoId, 600); return done(offOnly, "exact", { ...named(offOnly), alts: ranked.filter(x => x.fits && !x.live && x !== offOnly).slice(0, 4).map(x => x.videoId), note: `autre durée : ${fmtDuration(s.seconds)} attendue` }); }
             // « Chaîne — Artiste - Titre » : le vrai artiste est dans le titre
             const split = s.title && !opts.split && left() > 1500 ? s.title.match(/^(.{2,80}?)\s+[-–—]\s+(.{2,})$/) : null;
             if (split) { const f = await findVideo({ artist: split[1], title: split[2], album: "", seconds: s.seconds }, { ...opts, strict: true, split: true }); if (f.videoId && f.kind === "exact") { ytCacheSet(songQuery(s), f.videoId); if (s.row) ytCacheSet(libraryQuery(s.row), f.videoId); return { ...f, row: s.row || f.row, query: songQuery(s) }; } }
@@ -7394,7 +7542,7 @@ JSON attendu : {"title":"titre court en français","materials":"harmonie et mati
         // Vidéo déjà connue (trouvée avant ce contrôle) dont la durée ne colle pas à ton classeur : une seule nouvelle recherche, puis c'est retenu
         async function checkLength(now, meta) {
             const row = now.libraryRow, want = row && row["Chanson"] ? rowSeconds(row) : 0, got = (ytPlayer.getDuration && ytPlayer.getDuration()) || 0;
-            if (meta.lengthChecked || !lengthOff(want, got) || loadList(STORE.LENGTH_OK).includes(now.videoId)) return;
+            if (meta.lengthChecked || pinnedVideo(row) === now.videoId || !lengthOff(want, got) || loadList(STORE.LENGTH_OK).includes(now.videoId)) return;
             const f = await findVideo(songFromRow(row), { strict: true, noCache: true, background: true });
             if (!f.videoId) { if (!ytOutage(f)) pushList(STORE.LENGTH_OK, now.videoId, 600); return; }
             if (f.videoId === now.videoId || (f.seconds && Math.abs(f.seconds - want) >= Math.abs(got - want))) { pushList(STORE.LENGTH_OK, now.videoId, 600); return; }
@@ -8477,7 +8625,7 @@ Développer : ${title}` : `Développer : ${title}`;
         // Clé de comparaison : sans accents, casse ni ponctuation (« ALEXUS » = « Alexus », « Paysage d'Hiver » = « paysage d hiver »)
         const PLAIN_LETTERS = { "ł": "l", "ø": "o", "æ": "ae", "œ": "oe", "ß": "ss", "ð": "d", "đ": "d", "þ": "th", "ı": "i" };
         function tasteKey(w) {
-            return String(w || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[łøæœßðđþı]/g, c => PLAIN_LETTERS[c]).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+            return String(w || "").replace(/(?<=\p{L})!(?=\p{L})/gu, "i").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[łøæœßðđþı]/g, c => PLAIN_LETTERS[c]).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
         }
         function domainFromLabel(x) { const k = tasteKey(x); return DOMAINS[x] ? x : Object.keys(DOMAINS).find(d => tasteKey(DOMAINS[d]) === k) || ""; }
         const dayOf = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("sv-SE"); };
@@ -9344,6 +9492,7 @@ JSON : {"type":"","titre":"formulation courte","date":"AAAA-MM-JJ ou vide","heur
             try {
                 const r = await appsScriptPost("rating_upsert", { item: { ...rowRef(row), ...cols } });
                 if (!r.ok) throw new Error(r.error || "écriture refusée");
+                if (cols["Vidéo"] !== undefined && !(r.v >= 22)) { Object.assign(row, old); showToast("✓ Vidéo retenue sur cet appareil. Redéploie l'Apps Script pour la garder dans le classeur."); return false; }
                 if (cols["Mood"] !== undefined && r.style === undefined) throw new Error(OLD_SCRIPT_MSG);   // ancien script : la colonne Mood serait ignorée en silence
                 return true;
             } catch (err) { Object.assign(row, old); showToast(`Non enregistré : ${err.message}`); return false; }
@@ -9551,9 +9700,10 @@ JSON : {"style":"nom exact pris dans ma liste, ou vide"}`, { temperature: 0 });
             const w = (t) => (t.stars || 2.5) * (t.domain === "book" || t.domain === "cinema" ? 1.5 : 1), pool = state.tastes.filter(t => ["book", "cinema"].includes(t.domain));
             return pool.map(t => ({ t, k: Math.pow(Math.random(), 1 / w(t)) })).sort((a, b) => b.k - a.k).slice(0, 2).map(x => ({ nom: x.t.word, genre: x.t.category || DOMAINS[x.t.domain], note: String(x.t.note || "").slice(0, 100) }));
         }
-        async function newStory({ longueur = "moyenne", inspiration = "gouts", idee = "", amour = false } = {}) {
+        async function newStory({ longueur = "moyenne", inspiration = "gouts", idee = "", amour = false, illustre = "" } = {}) {
             const P = await plotto(), n = (STORY_LENGTHS[longueur] || STORY_LENGTHS.moyenne)[1], obj = pickOne(STORY_OBJECTS);
-            const s = { titre: "", longueur, cartes: drawPlot(P, n, amour), pos: 0, tension: 15, sansTwist: 0, twists: [], objet: { quoi: obj, seme: 1, retour: Math.max(3, Math.round(n * (0.55 + Math.random() * 0.25))) }, fin: pickOne(STORY_ENDINGS),
+            imageStore("readwrite", o => o.clear(), "story").catch(() => {}); state.storyImgs = {}; state._storyJobs = {};
+            const s = { id: "h" + Date.now().toString(36), illustre, graine: Math.floor(Math.random() * 1e6), titre: "", longueur, cartes: drawPlot(P, n, amour), pos: 0, tension: 15, sansTwist: 0, twists: [], objet: { quoi: obj, seme: 1, retour: Math.max(3, Math.round(n * (0.55 + Math.random() * 0.25))) }, fin: pickOne(STORY_ENDINGS),
                 influences: inspiration === "gouts" ? storyInfluences() : [], idee: inspiration === "idee" ? String(idee).slice(0, 400) : "", distribution: {}, scenes: [], debut: todayFr(), fini: false };
             saveStory(s); return s;
         }
@@ -9601,15 +9751,17 @@ JSON : {${draft.titre ? "" : `"titre":"3 à 5 mots",`}"texte":"…",${last ? "" 
                 draft.scenes.push({ texte: String(r.texte), choix: last ? [] : (Array.isArray(r.choix) ? r.choix : []).filter(c => c && c.texte).slice(0, 3), image: String(r.image || ""), type: step.carte.type, twist: !!step.retournement });
                 draft.pos++; if (last) { draft.fini = true; countStory(); }
                 state._storyBusy = false; saveStory(draft);
+                if (draft.illustre) illustrateStory(draft.scenes.length - 1);
                 document.querySelector("#story-scenes > :last-child")?.scrollIntoView({ block: "start", behavior: "smooth" });
             } catch (err) { state._storyBusy = false; renderStory(); showToast(`Conteur : ${err.message}`); }
         }
         const countStory = () => localStorage.setItem(STORE.STORY_COUNT, (+localStorage.getItem(STORE.STORY_COUNT) || 0) + 1);
         async function startStory(voice) {
             const f = document.getElementById("story-form"), v = (n) => f.elements[n];
-            const old = loadStory(); if (old && !old.fini && old.scenes.length && !confirm("Abandonner l'histoire en cours ?")) return;
-            const opts = { longueur: v("longueur").value, inspiration: v("inspiration").value, idee: v("idee").value.trim(), amour: v("amour").checked };
+            const old = loadStory(); if (old && old.scenes.length && old.exportee !== old.scenes.length && !confirm(old.fini ? "Ta dernière histoire n'a pas été enregistrée en livre. La remplacer quand même ?" : "Abandonner l'histoire en cours ?")) return;
+            const opts = { longueur: v("longueur").value, inspiration: v("inspiration").value, idee: v("idee").value.trim(), amour: v("amour").checked, illustre: v("illustre").value };
             if (opts.inspiration === "idee" && !opts.idee) { v("idee").focus(); showToast("Écris ton idée de départ"); return; }
+            if (opts.illustre) openGeneratorIfNeeded();
             await newStory(opts);
             if (voice) sendInstructionToLive(`Raconte-moi une histoire à suspense dont je suis le héros. Appelle d'abord l'outil conteur (action suite) pour recevoir la première carte, puis raconte.`, "📜 Conteur à voix haute");
             else writeScene();
@@ -9621,13 +9773,13 @@ JSON : {${draft.titre ? "" : `"titre":"3 à 5 mots",`}"texte":"…",${last ? "" 
             if (!s) return { erreur: "aucune histoire en cours : action commencer" };
             if (act === "etat") return { titre: s.titre, etape: `${s.pos} sur ${s.cartes.length}`, distribution: s.distribution, derniere_scene: s.scenes.length ? s.scenes[s.scenes.length - 1].texte.slice(-600) : "", finie: s.fini };
             if (s.fini) return { erreur: "l'histoire est finie : action commencer pour une autre" };
-            const lastScene = s.scenes[s.scenes.length - 1];
+            const lastScene = s.scenes[s.scenes.length - 1], told = s.scenes.length - 1;
             if (a.recit && lastScene && lastScene.voix) lastScene.texte = String(a.recit).slice(0, 1500);
             if (a.titre && !s.titre) s.titre = String(a.titre).slice(0, 80);
             const step = await nextCard(s, a.choix || "", a.risque || "audacieux");
             s.scenes.push({ texte: "(racontée à voix haute)", voix: true, choix: [], image: "", type: step.carte.type, twist: !!step.retournement }); s.pos++;
             if (step.fin) { s.fini = true; countStory(); }
-            saveStory(s);
+            saveStory(s); if (a.recit && s.illustre && told >= 0) illustrateStory(told);
             return { ...step, consigne: storyRules(s) + " Raconte cette étape en 6 à 10 phrases avec du souffle et des silences, arrête-toi au moment le plus incertain" + (step.fin ? ", puis conclus." : ", propose deux ou trois choix et attends ma réponse. Ensuite rappelle l'outil (action suite) avec choix, risque (prudent, audacieux ou fou) et recit (ce que tu viens de raconter, en trois phrases).") };
         }
         // ---------- Affichage ----------
@@ -9636,22 +9788,24 @@ JSON : {${draft.titre ? "" : `"titre":"3 à 5 mots",`}"texte":"…",${last ? "" 
             const s = loadStory(), n = +localStorage.getItem(STORE.STORY_COUNT) || 0;
             document.getElementById("story-count").textContent = n ? `${n} histoire${n > 1 ? "s" : ""} terminée${n > 1 ? "s" : ""}` : "";
             document.getElementById("story-setup").open = !s;
+            const il = document.querySelector("#story-form [name=illustre]"), opts = `<option value="">Sans images</option><option value="libre">🪄 Illustrée, style libre</option>${imageStyles().map(x => `<option value="${escapeAttr(x.name)}">🪄 ${escapeHtml(x.name)}</option>`).join("")}`;
+            if (!img.prompts && !img._asked) { img._asked = true; loadPrompts().then(renderStory); } if (il._html !== opts) { const v = il.value; il._html = opts; il.innerHTML = opts; il.value = v; }
+            loadStoryImages(s);
             if (!s) { box.innerHTML = ""; return; }
             const paras = (t) => escapeHtml(t).split(/\n+/).map(p => `<p>${p}</p>`).join("");
             box.innerHTML = `<div class="story-head"><h3>${escapeHtml(s.titre || "Une histoire commence…")}</h3>
                     <div class="story-meta"><span>Étape ${Math.min(s.pos, s.cartes.length)}/${s.cartes.length}</span><label class="story-gauge" title="Tension : plus elle monte, plus un retournement est probable">Tension <span><i style="width:${s.tension}%"></i></span></label>${s.influences.length ? `<span title="Atmosphère seulement : ni personnages, ni intrigue">🎨 ${s.influences.map(i => escapeHtml(i.nom)).join(" + ")}</span>` : ""}</div></div>
-                <div id="story-scenes">${s.scenes.map((x, i) => `<article class="story-scene">${paras(x.texte)}${x.choisi ? `<div class="story-picked">› ${escapeHtml(x.choisi)}</div>` : ""}${x.image ? `<button type="button" class="btn-xs" onclick="illustrateScene(${i})">🪄 Illustrer</button>` : ""}</article>`).join("")}</div>
+                <div id="story-scenes">${s.scenes.map((x, i) => `<article class="story-scene">${(state.storyImgs || {})[storyImgKey(s, i)] || (state._storyJobs || {})[storyImgKey(s, i)] === "attente" ? storyPicture(s, i) : ""}${paras(x.texte)}${x.choisi ? `<div class="story-picked">› ${escapeHtml(x.choisi)}</div>` : ""}${(state.storyImgs || {})[storyImgKey(s, i)] || (state._storyJobs || {})[storyImgKey(s, i)] === "attente" ? "" : storyPicture(s, i)}</article>`).join("")}</div>
                 ${state._storyBusy ? `<div class="hint-text" role="status">⏳ L'histoire s'écrit…</div>` : s.fini ? `<div class="story-end">Fin</div>` : s.scenes.length && !s.scenes[s.scenes.length - 1].voix ? `<div class="story-choices">${s.scenes[s.scenes.length - 1].choix.map((c, i) => `<button type="button" onclick="chooseStory(${i})"><span>${escapeHtml(c.texte)}</span><small>${escapeHtml(FATE[c.risque] ? c.risque : "audacieux")}</small></button>`).join("")}</div>
                     <form class="form-row" onsubmit="event.preventDefault(); if (this.c.value.trim()) writeScene(this.c.value.trim(), 'audacieux');"><input type="text" name="c" placeholder="Ou écris ce que tu fais…" aria-label="Ton action"><button type="submit">↵ Faire</button></form>` : !s.scenes.length ? `<button type="button" class="btn-amber" onclick="writeScene()">↻ Écrire la première scène</button>` : ""}
-                <div class="story-tools">${!s.fini && s.scenes.length ? `<button type="button" onclick="sendInstructionToLive('Continue l\\'histoire en cours à voix haute : appelle l\\'outil conteur, action etat, rappelle où on en est en une phrase, puis demande ce que je fais.', '📜 Conteur')">🎙️ Continuer à voix haute</button>` : ""}${s.scenes.length ? `<button type="button" onclick="exportStory()">⬇️ Storyboard (.md)</button>` : ""}</div>`;
+                <div class="story-tools">${!s.fini && s.scenes.length ? `<button type="button" onclick="sendInstructionToLive('Continue l\\'histoire en cours à voix haute : appelle l\\'outil conteur, action etat, rappelle où on en est en une phrase, puis demande ce que je fais.', '📜 Conteur')">🎙️ Continuer à voix haute</button>` : ""}${s.scenes.length ? `<button type="button" class="btn-amber" onclick="exportStoryEpub()">📔 Livre (EPUB)</button><button type="button" onclick="printStory()">🖨️ Imprimer ou PDF</button><button type="button" onclick="exportStory()">⬇️ Storyboard (.md)</button>` : ""}</div>`;
         }
-        function chooseStory(i) { const s = loadStory(), c = s && s.scenes[s.scenes.length - 1].choix[i]; if (c) writeScene(c.texte, c.risque); }
+        function chooseStory(i) { if (loadStory()?.illustre) openGeneratorIfNeeded(); const s = loadStory(), c = s && s.scenes[s.scenes.length - 1].choix[i]; if (c) writeScene(c.texte, c.risque); }
         function exportStory() {
             const s = loadStory(); if (!s) return; const cell = (t) => String(t || "").replace(/\|/g, "/").replace(/\s*\n+\s*/g, " ");
             const md = `# ${s.titre || "Histoire"}\n\n*${s.debut}${s.influences.length ? " — atmosphère : " + s.influences.map(i => i.nom).join(", ") : ""}*\n\n## Récit\n\n${s.scenes.map((x, i) => `### ${i + 1}${x.twist ? " · retournement" : ""}\n\n${x.texte}\n${x.choisi ? `\n> ${x.choisi} — ${x.destin}\n` : ""}`).join("\n")}\n## Storyboard\n\n| Plan | Ressort | Image (prompt) | Décision |\n|---|---|---|---|\n${s.scenes.map((x, i) => `| ${i + 1} | ${STORY_TYPES_FR[x.type] || x.type}${x.twist ? " + retournement" : ""} | ${cell(x.image)} | ${cell(x.choisi)} |`).join("\n")}\n\n## Personnages\n\n${Object.values(s.distribution).map(d => `- ${d}`).join("\n")}\n`;
             downloadBlob(md, `${(s.titre || "histoire").replace(/[^\p{L}\p{N} _-]/gu, "").trim() || "histoire"}.md`, "text/markdown");
         }
-        function illustrateScene(i) { const s = loadStory(), x = s && s.scenes[i]; if (x) openImagesWith({ mode: "style", sujet: x.image, note: `Scène ${i + 1} de « ${s.titre} »` }); }
 
         // =====================================================================
         // 🗒️ MÉMO — les questions que tu poses souvent, avec la réponse exacte (onglet « Mémo » du classeur)
@@ -9817,6 +9971,7 @@ JSON : {${draft.titre ? "" : `"titre":"3 à 5 mots",`}"texte":"…",${last ? "" 
             style: ["📚 Un style + mon idée", "Choisis un style de ta bibliothèque, écris ton sujet en français."],
             libre: ["✍️ Libre", "Décris l'image en français : elle est traduite et précisée, sans style imposé."],
             comparer: ["⚖️ Comparer", "Le même sujet dans plusieurs styles (4 au maximum), côte à côte."],
+            melange: ["🎚️ Mélanger deux styles", "Choisis deux styles, puis règle le dosage avec le curseur."],
             surprise: ["🎲 Surprise", "Un de tes styles, et l'atmosphère d'une œuvre de tes goûts. Rien à remplir."],
             musique: ["🎧 Morceau en cours", "L'atmosphère du morceau qui joue, avec ton mood si tu lui en as donné un."],
             photo: ["📷 Depuis une photo", "Ta photo est décrite en mots, puis redessinée dans le style choisi (le générateur ne reçoit pas la photo)."]
@@ -9904,10 +10059,12 @@ JSON : {${draft.titre ? "" : `"titre":"3 à 5 mots",`}"texte":"…",${last ? "" 
             t = t.replace(/\s+,/g, ",").replace(/,\s*(?=[,.])/g, "").replace(/[ \t]{2,}/g, " ");
             return (rest ? `${rest}. ${t}` : t).slice(0, 2900);
         }
-        async function composePrompt({ style = null, sujet = "", fills = {}, contexte = "" }) {
+        async function composePrompt({ style = null, style2 = null, part = 50, sujet = "", fills = {}, contexte = "" }) {
             const st = style ? cleanStyle(style.prompt) : { text: "", no: "" }, filled = Object.entries(fills).filter(([, v]) => v).map(([k, v]) => `${k} = ${v}`).join(" ; ");
             const r = await askGeminiJson(`Tu écris le prompt d'un générateur d'images (texte vers image, il ne reçoit aucune photo).
-${style ? `STYLE À RESPECTER (technique, palette, lumière, composition) : """${st.text.slice(0, 2500)}"""` : "STYLE : libre, choisis la technique et la lumière qui servent le sujet."}
+${style && style2 ? `FUSION DE DEUX STYLES. Style A, ${part} % : """${st.text.slice(0, 1600)}"""
+Style B, ${100 - part} % : """${cleanStyle(style2.prompt).text.slice(0, 1600)}"""
+Écris un seul rendu cohérent, pas deux images côte à côte. Le style le plus fort donne la technique et la composition ; l'autre apporte palette, matières ou motifs, d'autant plus présents que sa part est grande. À 50/50, répartis vraiment.` : style ? `STYLE À RESPECTER (technique, palette, lumière, composition) : """${st.text.slice(0, 2500)}"""` : "STYLE : libre, choisis la technique et la lumière qui servent le sujet."}
 SUJET : """${sujet || "à toi de proposer un sujet simple et fort"}"""${filled ? `\nPRÉCISIONS : ${filled}` : ""}${contexte ? `\nCONTEXTE : ${contexte}` : ""}
 Règles : en anglais, 60 à 140 mots, une seule image. Le sujet d'abord, concret ; puis le style, en gardant ses termes techniques et ses noms de mouvements. Remplace chaque [champ entre crochets] par un choix cohérent. Si le style parle d'une photo fournie ou à transformer, applique son rendu directement au sujet. Retire tout ce qui n'est pas visuel (consignes, « Do / Don't », paramètres --xx). Aucun texte ni logo dans l'image, sauf demande. Tout public. Personnages fictifs seulement, jamais une personne réelle.
 JSON : {"prompt":"…","negatif":"ce qu'il faut éviter, en anglais, quelques mots"}`, { temperature: 0.6 });
@@ -9937,7 +10094,9 @@ JSON : {"prompt":"…","negatif":"ce qu'il faut éviter, en anglais, quelques mo
             }
             if (!styles.length) throw new Error("Choisis un style dans ta bibliothèque");
             if (img.mode === "comparer" && styles.length < 2) throw new Error("Choisis au moins deux styles");
+            if (img.mode === "melange" && picked.length < 2) throw new Error("Choisis deux styles à mélanger");
             if (!sujet && !(styles[0] && exact)) throw new Error("Écris ton sujet");
+            if (img.mode === "melange") { const part = +document.querySelector("#img-mix input").value; return [{ ...await composePrompt({ style: picked[0], style2: picked[1], part, sujet, fills }), style: `${picked[0].name} ${part} % + ${picked[1].name}`, resolution: resolutionOf(part >= 50 ? picked[0] : picked[1]), sujet }]; }
             return Promise.all(styles.map(async st => {
                 const p = exact && st ? { prompt: wordForWord(st, sujet, fills), negatif: cleanStyle(st.prompt).no } : await composePrompt({ style: st, sujet, fills, contexte });
                 return { ...p, style: st ? st.name : "", resolution: resolutionOf(st), sujet };
@@ -9964,7 +10123,7 @@ JSON : {"prompt":"…","negatif":"ce qu'il faut éviter, en anglais, quelques mo
             await imgWorker("perchance-job", { method: "POST", body: JSON.stringify({ token: perchanceToken(), id, prompt: p.prompt, count, seed, resolution: p.resolution, guidanceScale: IMAGE_GUIDANCE, negativePrompt: [negative, p.negatif].filter(Boolean).join(", ").slice(0, 490), replace: false }) });
             const jobs = [];
             for (let i = 0; i < count; i++) {
-                const job = { sample: p.sample || "", key: id + String.fromCharCode(97 + i), at: Date.now(), prompt: p.prompt, style: p.style, sujet: p.sujet, resolution: p.resolution, seed: seed + i, state: "attente" };
+                const job = { sample: p.sample || "", story: p.story || "", key: id + String.fromCharCode(97 + i), at: Date.now(), prompt: p.prompt, style: p.style, sujet: p.sujet, resolution: p.resolution, seed: seed + i, state: "attente" };
                 img.jobs.unshift(job); job.finished = waitImage(job); jobs.push(job);
             }
             renderGallery(); return jobs;
@@ -9975,7 +10134,7 @@ JSON : {"prompt":"…","negatif":"ce qu'il faut éviter, en anglais, quelques mo
                 const t0 = Date.now();
                 try {
                     const d = await imgWorker(`relay-get?id=${job.key}&token=${perchanceToken()}&wait=20`, { ms: 30000 }); err = "";
-                    if (d.url && /^(data:image\/(jpeg|png|webp);base64,|https:\/\/)/i.test(d.url)) { img.jobs = img.jobs.filter(j => j !== job); if (job.sample) { await saveSample(job.sample, d.url); renderGallery(); return; } await keepImage({ id: job.key, at: Date.now(), url: d.url, prompt: job.prompt, style: job.style, sujet: job.sujet, resolution: job.resolution, seed: job.seed }); return; }
+                    if (d.url && /^(data:image\/(jpeg|png|webp);base64,|https:\/\/)/i.test(d.url)) { img.jobs = img.jobs.filter(j => j !== job); if (job.story) { await saveStoryImage(job.story, d.url); renderGallery(); return; } if (job.sample) { await saveSample(job.sample, d.url); renderGallery(); return; } await keepImage({ id: job.key, at: Date.now(), url: d.url, prompt: job.prompt, style: job.style, sujet: job.sujet, resolution: job.resolution, seed: job.seed }); return; }
                 } catch (e) { err = e.message; }
                 if (Date.now() - t0 < 1500) await wait(2500);
             }
@@ -9984,19 +10143,21 @@ JSON : {"prompt":"…","negatif":"ce qu'il faut éviter, en anglais, quelques mo
 
         // ---------- Galerie (dans ce navigateur) ----------
         let _imgDb = null;
-        const imageDb = () => _imgDb || (_imgDb = new Promise((ok, ko) => { const q = indexedDB.open("cerveau-images", 2); q.onupgradeneeded = () => { for (const n of ["images", "samples"]) if (!q.result.objectStoreNames.contains(n)) q.result.createObjectStore(n, { keyPath: "id" }); }; q.onsuccess = () => ok(q.result); q.onerror = () => { _imgDb = null; ko(q.error); }; }));
+        const imageDb = () => _imgDb || (_imgDb = new Promise((ok, ko) => { const q = indexedDB.open("cerveau-images", 3); q.onupgradeneeded = () => { for (const n of ["images", "samples", "story", "wall"]) if (!q.result.objectStoreNames.contains(n)) q.result.createObjectStore(n, { keyPath: "id" }); }; q.onsuccess = () => ok(q.result); q.onerror = () => { _imgDb = null; ko(q.error); }; }));
         const imageStore = async (mode, fn, name = "images") => { const db = await imageDb(); return new Promise((ok, ko) => { const tx = db.transaction(name, mode), q = fn(tx.objectStore(name)); tx.oncomplete = () => ok(q && q.result); tx.onerror = () => ko(tx.error); }); };
-        async function loadGallery() { if (!img.list) { try { img.list = (await imageStore("readonly", s => s.getAll())).sort((a, b) => b.at - a.at); } catch (_) { img.list = []; } } renderGallery(); }
+        async function loadGallery() { if (!img.list) { try { img.list = (await imageStore("readonly", s => s.getAll())).sort((a, b) => b.at - a.at); } catch (_) { img.list = []; } } renderGallery(); loadDriveImages(); }
         async function keepImage(x) {
-            await loadGallery(); img.list.unshift(x); const old = img.list.splice(IMAGE_KEEP); renderGallery();
+            await loadGallery(); img.list.unshift(x); const old = img.list.filter(i => !i.far).slice(IMAGE_KEEP); img.list = img.list.filter(i => !old.includes(i) || i.driveId); renderGallery();   // les plus anciennes quittent ce navigateur, pas Drive
+            if (imageAutoSave()) saveImageToDrive(x);
             try { await imageStore("readwrite", s => { old.forEach(o => s.delete(o.id)); return s.put(x); }); } catch (_) { showToast("Galerie pleine : télécharge les images que tu veux garder"); }
         }
         function renderGallery() {
             const box = document.getElementById("img-gallery"); if (!box) return;
+            const left = (img.list || []).filter(x => !x.driveId).length, bd = document.getElementById("btn-img-drive"); bd.hidden = !left || !getAppsScriptUrl(); bd.textContent = `☁️ Envoyer dans Drive (${left})`;
             const ratio = (r) => String(r || "1x1").replace("x", " / ");
-            box.innerHTML = img.jobs.map(j => `<figure class="img-card wait" data-id="${j.key}"><div class="img-wait" style="aspect-ratio:${ratio(j.resolution)}">${j.state === "échec" ? `⚠️ ${escapeHtml(j.error)}` : "⏳ Génération…"}</div><figcaption><span>${escapeHtml(j.style || "Libre")}</span>${j.state === "échec" ? `<button type="button" class="btn-xs" data-img="drop">× Retirer</button>` : ""}</figcaption></figure>`).join("")
-                + (img.list || []).map(x => `<figure class="img-card" data-id="${escapeAttr(x.id)}"><button type="button" class="img-open" data-img="open" aria-label="Agrandir"><img src="${escapeAttr(x.url)}" alt="${escapeAttr(x.sujet || x.style || "Image générée")}" loading="lazy" style="aspect-ratio:${ratio(x.resolution)}"></button><figcaption><span title="${escapeAttr(x.prompt)}">${escapeHtml(x.style || "Libre")}${x.sujet ? " · " + escapeHtml(x.sujet.slice(0, 60)) : ""}</span><span class="img-tools"><button type="button" class="btn-xs" data-img="again" title="Une autre version, même prompt" aria-label="Une autre version">↻</button><button type="button" class="btn-xs" data-img="reuse" title="Reprendre ce prompt" aria-label="Reprendre ce prompt">✏️</button>${x.style ? `<button type="button" class="btn-xs" data-img="sample" title="En faire l'image d'exemple de ce style" aria-label="En faire l'image d'exemple">⭐</button>` : ""}<button type="button" class="btn-xs" data-img="save" title="Télécharger" aria-label="Télécharger">⬇️</button><button type="button" class="btn-xs btn-danger" data-img="del" title="Supprimer" aria-label="Supprimer">×</button></span></figcaption></figure>`).join("")
-                || `<div class="hint-text">Tes images apparaîtront ici. Elles restent dans ce navigateur : télécharge celles que tu veux garder.</div>`;
+            box.innerHTML = img.jobs.filter(j => !j.story).map(j => `<figure class="img-card wait" data-id="${j.key}"><div class="img-wait" style="aspect-ratio:${ratio(j.resolution)}">${j.state === "échec" ? `⚠️ ${escapeHtml(j.error)}` : "⏳ Génération…"}</div><figcaption><span>${escapeHtml(j.style || "Libre")}</span>${j.state === "échec" ? `<button type="button" class="btn-xs" data-img="drop">× Retirer</button>` : ""}</figcaption></figure>`).join("")
+                + (img.list || []).map(x => `<figure class="img-card" data-id="${escapeAttr(x.id)}"><button type="button" class="img-open" data-img="open" aria-label="Agrandir"><img src="${escapeAttr(x.url)}" alt="${escapeAttr(x.sujet || x.style || "Image générée")}" loading="lazy" style="aspect-ratio:${ratio(x.resolution)}"></button><figcaption><span title="${escapeAttr(x.prompt)}">${escapeHtml(x.style || "Libre")}${x.sujet ? " · " + escapeHtml(x.sujet.slice(0, 60)) : ""}</span><span class="img-tools"><button type="button" class="btn-xs" data-img="again" title="Une autre version, même prompt" aria-label="Une autre version">↻</button><button type="button" class="btn-xs" data-img="reuse" title="Reprendre ce prompt" aria-label="Reprendre ce prompt">✏️</button>${x.style ? `<button type="button" class="btn-xs" data-img="sample" title="En faire l'image d'exemple de ce style" aria-label="En faire l'image d'exemple">⭐</button>` : ""}<button type="button" class="btn-xs" data-img="save" title="Télécharger" aria-label="Télécharger">⬇️</button><button type="button" class="btn-xs" data-img="mood" title="Ajouter au moodboard" aria-label="Ajouter au moodboard">🎨</button><button type="button" class="btn-xs" data-img="wall" title="Mettre en fond d'écran" aria-label="Mettre en fond d'écran">🌄</button><button type="button" class="btn-xs btn-danger" data-img="del" title="Supprimer" aria-label="Supprimer">×</button></span></figcaption></figure>`).join("")
+                || `<div class="hint-text">Tes images apparaîtront ici.</div>`;
         }
         async function onGalleryClick(e) {
             const b = e.target.closest("[data-img]"); if (!b) return; const id = b.closest("[data-id]").dataset.id, act = b.dataset.img, x = (img.list || []).find(i => i.id === id);
@@ -10004,8 +10165,10 @@ JSON : {"prompt":"…","negatif":"ce qu'il faut éviter, en anglais, quelques mo
             if (!x) return;
             if (act === "open") { const d = document.getElementById("img-zoom"); d.querySelector("img").src = x.url; d.querySelector("p").textContent = `${x.prompt}  (graine ${x.seed})`; d.showModal(); }
             else if (act === "save") { const a = document.createElement("a"); a.href = x.url; a.download = `${(x.style || "image").replace(/[^\p{L}\p{N} _-]/gu, "")} ${x.seed}.${(x.url.match(/^data:image\/(\w+)/) || [])[1] === "png" ? "png" : "webp"}`; a.target = "_blank"; a.click(); }
+            else if (act === "mood") imageToMoodboard(x);
+            else if (act === "wall") setWall(x.url);
             else if (act === "sample") { await saveSample(x.style, x.url); showToast(`⭐ Exemple de « ${x.style} »`); }
-            else if (act === "del") { img.list = img.list.filter(i => i !== x); renderGallery(); imageStore("readwrite", s => s.delete(id)).catch(() => {}); }
+            else if (act === "del") { if (x.driveId) { if (!confirm("Supprimer cette image, ici et dans Drive ? (Drive la garde 30 jours dans sa corbeille)")) return; try { const r = await appsScriptPost("image_delete", { id: x.driveId }); if (!r.ok && !/introuvable/i.test(r.error || "")) throw new Error(r.error); } catch (err) { showToast(err.message); return; } } img.list = img.list.filter(i => i !== x); renderGallery(); imageStore("readwrite", s => s.delete(id)).catch(() => {}); }
             else if (act === "reuse") { imgForm().elements.prompt.value = x.prompt; imgForm().elements.sujet.value = x.sujet || ""; imgForm().elements.seed.value = x.seed; document.getElementById("img-advanced").open = true; imgForm().scrollIntoView({ block: "start", behavior: "smooth" }); }
             else if (act === "again") { if (!img.alive && !openGenerator(false, true)) return; try { await sendJob({ ...x, negatif: "" }, 1, Math.floor(Math.random() * 1e9), imgForm().elements.negatif.value); } catch (err) { showToast(err.message); } }
         }
@@ -10053,7 +10216,7 @@ JSON : {"prompt":"…","negatif":"ce qu'il faut éviter, en anglais, quelques mo
             document.getElementById("img-sample").value = sampleSubject();
             loadPrompts(); loadSamples(); loadGallery(); checkGenerator();
         }
-        function setImageMode(m) { img.mode = m; if (m !== "comparer") img.picked = img.picked.slice(0, 1); imgForm().elements.prompt.value = ""; renderImages(); }
+        function setImageMode(m) { img.mode = m; img.picked = img.picked.slice(0, m === "comparer" ? 4 : m === "melange" ? 2 : 1); imgForm().elements.prompt.value = ""; renderImages(); }
         function renderStyles() {
             const all = imageStyles(), cats = [...new Set(all.map(s => s.cat))], box = document.getElementById("img-style-cards"); if (!box) return;
             if (!cats.includes(img.cat)) img.cat = "";
@@ -10063,14 +10226,18 @@ JSON : {"prompt":"…","negatif":"ce qu'il faut éviter, en anglais, quelques mo
                 return `<button type="button" class="style-card ${pic ? "pic" : ""} ${img.sampleNow === s.name ? "busy" : ""}" aria-pressed="${img.picked.includes(s.name)}" onclick="pickStyle(${jsArg(s.name)})" title="${escapeAttr([s.cat, s.ambiance].filter(Boolean).join(" · ") + "\n" + s.prompt.slice(0, 400))}">${pic ? `<img src="${escapeAttr(pic)}" alt="" loading="lazy">` : ""}<strong>${escapeHtml(s.name)}</strong>${pic ? "" : `<span>${img.sampleNow === s.name ? "⏳ exemple en cours…" : escapeHtml([s.cat, s.ambiance].filter(Boolean).join(" · "))}</span>`}</button>`;
             }).join("")
                 || `<div class="hint-text">Bibliothèque vide : ouvre « Réglages » plus bas, colle l'adresse de ton classeur de prompts, puis « Lire ». Seule la feuille « Images » est lue.</div>`;
-            renderSampleBar();
+            renderSampleBar(); showMix();
             const st = img.mode !== "libre" && img.mode !== "surprise" && img.picked.length === 1 ? all.find(s => s.name === img.picked[0]) : null, holes = document.getElementById("img-holes"), sig = st ? st.name : "";
             if (holes.dataset.sig !== sig) { holes.dataset.sig = sig; holes.innerHTML = (st ? st.holes : []).filter(h => !/^sujet principal$/i.test(h)).map(h => { const [n, ex] = h.split(/\s*:\s*/); return `<input type="text" data-hole="${escapeAttr(h)}" placeholder="${escapeAttr(n.charAt(0) + n.slice(1).toLowerCase() + (ex ? ` (${ex})` : ""))}" aria-label="${escapeAttr(n)}">`; }).join(""); }
             const mus = (img.prompts || []).filter(p => p.music), m = document.getElementById("img-music"); m.hidden = !mus.length;
             m.querySelector("div").innerHTML = mus.map((p, i) => `<div class="song-row"><button type="button" class="btn-xs" onclick="copyText(img.prompts.filter(p => p.music)[${i}].prompt, 'Prompt copié')">📋 Copier</button><span class="song-name">${escapeHtml(p.name)}</span><span class="song-meta">${escapeHtml(p.prompt.slice(0, 90))}…</span></div>`).join("");
         }
+        function showMix() {
+            const box = document.getElementById("img-mix"), on = img.mode === "melange" && img.picked.length === 2; box.hidden = !on; if (!on) return;
+            const a = +box.querySelector("input").value, [x, y] = box.querySelectorAll("span"); x.textContent = `${img.picked[0]} ${a} %`; y.textContent = `${100 - a} % ${img.picked[1]}`;
+        }
         function pickStyle(name) {
-            if (img.mode === "comparer") { img.picked = img.picked.includes(name) ? img.picked.filter(n => n !== name) : [...img.picked, name].slice(-4); } else img.picked = img.picked[0] === name ? [] : [name];
+            if (img.mode === "comparer") { img.picked = img.picked.includes(name) ? img.picked.filter(n => n !== name) : [...img.picked, name].slice(-4); } else if (img.mode === "melange") img.picked = img.picked.includes(name) ? img.picked.filter(n => n !== name) : [...img.picked, name].slice(-2); else img.picked = img.picked[0] === name ? [] : [name];
             imgForm().elements.prompt.value = ""; renderStyles();
         }
         async function onImagePhoto(input) {
@@ -10180,6 +10347,309 @@ JSON : {"prompt":"…","negatif":"ce qu'il faut éviter, en anglais, quelques mo
             if (a.autre || readMap(STORE.QUOTE).jour !== todayFr()) await loadQuote(true); const q = readMap(STORE.QUOTE); if (!q.texte || q.jour !== todayFr()) return { erreur: "Wikiquote n'a rien donné. N'invente aucune citation." };
             renderQuote(q); return { citation: q.texte, de: q.nom, source: q.source, traduite: !!q.original, consigne: "Lis-la mot pour mot, puis dis de qui elle est. N'en cite aucune autre de mémoire." };
         }
+
+        // =====================================================================
+        // 🔎 CHOISIR LA VIDÉO — trois propositions que tu valides, ou un lien que tu colles
+        // =====================================================================
+        // ⚙️ Propositions affichées à la fois
+        const PICK_COUNT = 3;
+        const videoIdFrom = (t) => { const x = String(t || "").trim(), m = x.match(/(?:[?&]v=|youtu\.be\/|\/(?:shorts|embed|live)\/)([\w-]{11})(?![\w-])/) || x.match(/^([\w-]{11})$/); return m ? m[1] : ""; };
+        const pinnedVideo = (row) => videoIdFrom(row && row["Vidéo"]);   // vidéo validée par toi, gardée dans la colonne « Vidéo » du classeur
+        const rowKey = (row) => String(row.ID || row._row || "");
+        function setDoubt(row, why) { const k = rowKey(row), m = readMap(STORE.DOUBTS); if (!k) return; if (why) m[k] = why; else delete m[k]; writeMap(STORE.DOUBTS, m, 500); }
+        // Lignes à vérifier : tes 2 étoiles (ta façon de signaler une mauvaise vidéo), les durées qui ne collent pas, les titres sans vidéo
+        function doubtfulRows() {
+            const d = readMap(STORE.DOUBTS), missed = missedSet(), ok = new Set(loadList(STORE.DOUBTS_OK));
+            return (dataStore.ratings || []).filter(r => isSong(r) && !pinnedVideo(r) && !ok.has(rowKey(r))).map(r => ({ r, why: d[rowKey(r)] || (+r["Étoiles"] === 2 ? "2 étoiles" : missed.has(tasteKey(libraryQuery(r))) ? "aucune vidéo trouvée" : "") })).filter(x => x.why)
+                .sort((a, b) => (b.why === "2 étoiles") - (a.why === "2 étoiles") || String(a.r["Artiste"]).localeCompare(String(b.r["Artiste"]), "fr"));
+        }
+        async function videoChoices(song) {
+            const name = song.title || song.album, bare = (x) => String(x || "").replace(/[,;:!?«»"“”()\[\]\/]/g, " ").replace(/\s+/g, " ").trim();
+            const found = await searchCollect([`${song.artist} - ${name}`, `${bare(name)} ${bare(song.artist)} topic`, song.from ? `${song.artist} ${song.from} ${name}` : `${bare(song.artist)} ${bare(coreTrackTitle(name))} audio`]);
+            let list = rankVideos(song, found.items, []).filter(x => x.value > 0.2).map(x => ({ ...x, rang: x.value + (x.fits ? 0.5 : 0) + (x.exact ? 0.4 : 0) - (x.live ? 0.4 : 0) - (song.seconds && x.seconds ? Math.min(0.6, Math.abs(x.seconds - song.seconds) / Math.max(60, song.seconds)) : 0.15) })).sort((a, b) => b.rang - a.rang).slice(0, 12);
+            try {   // vidéos interdites hors de YouTube : inutile de les proposer
+                const r = await fetchT(`${getWorkerUrl()}/proxy/youtube-check?ids=${list.slice(0, 5).map(x => x.videoId).join(",")}`, { headers: { "X-App-Secret": getWorkerSecret() } }, 4500), no = new Set(r.ok ? (await r.json()).refused || [] : []); no.forEach(id => pushList(STORE.YT_BAD, id, 400)); list = list.filter(x => !no.has(x.videoId));
+            } catch (_) { /* contrôle facultatif */ }
+            return { list, error: found.error };
+        }
+        // row = ligne du classeur, ou null pour le morceau en cours hors classeur
+        async function openVideoPicker(row, next = null) {
+            const now = state.ytNow, song = row ? songFromRow(row) : now && now.wish ? { artist: "", title: "", album: "", ...now.wish } : null; if (!song || !(song.title || song.album)) { showToast("Aucun morceau en cours"); return; }
+            const dlg = document.getElementById("video-pick"), playing = !!now && ((row && now.libraryRow === row) || (!row && !!now.videoId)), cur = playing ? now.videoId : row ? pinnedVideo(row) || ytCacheGet(libraryQuery(row)) || "" : "";
+            const p = state.pick = { row, song, next, cur, playing, list: null, shown: 0, token: Math.random() };
+            dlg.querySelector("h3").textContent = songLabel(song); dlg.querySelector("input").value = ""; document.getElementById("vp-rate").hidden = true;
+            document.getElementById("vp-want").textContent = `${song.seconds ? `Durée dans ton classeur : ${fmtDuration(song.seconds)}` : "Durée inconnue"}${row && row["Album"] ? ` · ${row["Album"]}` : ""}`;
+            document.getElementById("vp-auto").hidden = !playing; document.getElementById("vp-next").hidden = !next;
+            document.getElementById("vp-list").innerHTML = `<div class="hint-text">⏳ Recherche de propositions…</div>`; if (!dlg.open) dlg.showModal();
+            const r = await videoChoices(song).catch(err => ({ list: [], error: err.message })); if (state.pick !== p) return;
+            p.list = r.list; p.error = r.error; renderPicks();
+        }
+        function renderPicks() {
+            const p = state.pick, box = document.getElementById("vp-list"), l = p.list.slice(p.shown, p.shown + PICK_COUNT);
+            box.innerHTML = l.map((v, i) => {
+                const gap = p.song.seconds && v.seconds ? v.seconds - p.song.seconds : null, good = gap !== null && !lengthOff(p.song.seconds, v.seconds);
+                return `<article class="vp-card ${v.videoId === p.cur ? "cur" : ""}"><img src="https://i.ytimg.com/vi/${escapeAttr(v.videoId)}/mqdefault.jpg" alt="" loading="lazy"><div><strong>${escapeHtml(v.title)}</strong><small>${escapeHtml(v.channel || "")}</small>
+                    <small class="${good ? "ok" : gap === null ? "" : "ko"}">${v.seconds ? fmtDuration(v.seconds) : "durée ?"}${good ? " · bonne durée" : gap === null ? "" : ` · ${gap > 0 ? "+" : "−"}${Math.abs(Math.round(gap))} s`}${v.live ? " · live" : ""}${v.videoId === p.cur ? " · vidéo actuelle" : ""}</small>
+                    <span><button type="button" class="btn-xs" onclick="tryVideo(${p.shown + i})">▶ Écouter</button><button type="button" class="btn-xs btn-emerald" onclick="keepVideo(${jsArg(v.videoId)})">✓ C'est la bonne</button></span></div></article>`;
+            }).join("") || `<div class="hint-text">${p.shown ? "Plus d'autre proposition." : `Rien trouvé${p.error ? " : " + escapeHtml(p.error) : ""}.`} Tu peux coller un lien YouTube ci-dessous.</div>`;
+            document.getElementById("vp-more").hidden = p.list.length <= p.shown + PICK_COUNT;
+        }
+        function morePicks() { state.pick.shown += PICK_COUNT; renderPicks(); }
+        function playPicked(id, v = {}) {
+            const p = state.pick; state.ytPending = null; _playSeq++;
+            startVideo({ videoId: id, kind: "exact", artist: p.song.artist, title: p.song.title || p.song.album, label: songLabel(p.song), seconds: v.seconds || 0, row: p.row, alts: [], note: "", query: p.row ? libraryQuery(p.row) : songQuery(p.song) }, { libraryRow: p.row, tasteWord: p.song.artist, lengthChecked: true, tries: p.playing ? 1 : 0 }); p.playing = true;
+        }
+        function tryVideo(i) { const v = state.pick.list[i]; state.pick.heard = v.videoId; playPicked(v.videoId, v); }
+        async function keepVideo(id) {
+            const p = state.pick, { row, song } = p, keys = new Set([songQuery(song), row ? libraryQuery(row) : ""].filter(Boolean)), wrongs = readMap(STORE.YT_WRONG);
+            keys.forEach(q => { ytCacheSet(q, id); const k = tasteKey(q); if (wrongs[k]) { wrongs[k] = wrongs[k].filter(x => x !== id); if (!wrongs[k].length) delete wrongs[k]; } });
+            try { localStorage.setItem(STORE.YT_WRONG, JSON.stringify(wrongs)); localStorage.setItem(STORE.YT_BAD, JSON.stringify(loadList(STORE.YT_BAD).filter(x => x !== id))); } catch (_) {}
+            pushList(STORE.LENGTH_OK, id, 600);
+            if (!state.ytNow || state.ytNow.videoId !== id) { if (p.playing) playPicked(id); }
+            if (!row) { document.getElementById("video-pick").close(); showToast("✓ Vidéo retenue sur cet appareil"); return; }
+            setDoubt(row, ""); const miss = readMap(STORE.YT_MISS); delete miss[tasteKey(libraryQuery(row))]; writeMap(STORE.YT_MISS, miss, 400);
+            p.cur = id; renderPicks();
+            document.getElementById("vp-stars").innerHTML = starsHtml(row["Étoiles"]); document.getElementById("vp-rate").hidden = false;   // souvent notée 2 à cause de la mauvaise vidéo
+            if (await patchRow(row, { "Vidéo": `https://youtu.be/${id}` })) showToast("✓ Vidéo retenue, notée dans ton classeur");
+            if (state.musicView === "verif") renderMusicView();
+        }
+        function usePastedVideo() { const id = videoIdFrom(document.querySelector("#video-pick input").value); if (!id) { showToast("Ce lien n'est pas celui d'une vidéo YouTube"); return; } keepVideo(id); }
+        async function ratePicked(e) {
+            const b = e.target.closest("[data-star]"), row = state.pick.row; if (!b || !row) return; const n = +b.dataset.star;
+            document.getElementById("vp-stars").innerHTML = starsHtml(n); if (await patchRow(row, { "Étoiles": n, "Statut": STATUS_BY_STARS[n] })) { showToast(`${"★".repeat(n)} ${songLabel(state.pick.song)}`); updateNowPlayingInfo(); if (state.musicView === "verif") renderMusicView(); }
+        }
+        function autoOtherVideo() { document.getElementById("video-pick").close(); wrongTrack(); }
+        function nextDoubt() { const n = state.pick.next, l = doubtfulRows().map(x => x.r); if (n && l.includes(n)) openVideoPicker(n, l[l.indexOf(n) + 1] || null); else if (l[0] && l[0] !== state.pick.row) openVideoPicker(l[0], l[1] || null); else { document.getElementById("video-pick").close(); showToast("✓ Plus rien à vérifier"); } }
+        function renderDoubts(box) {
+            const l = doubtfulRows(); state.mrows = l.map(x => x.r);
+            box.innerHTML = `<div class="hint-text">${l.length ? `${l.length} titre(s) : ceux que tu as notés 2 étoiles, ceux dont la durée ne colle pas, et ceux sans vidéo. 🔎 propose 3 vidéos ; ✓ si la vidéo actuelle est bonne.` : "Rien à vérifier."}</div><div class="song-list">${l.slice(0, 200).map(({ r, why }, i) => `<div class="song-row" data-song="${i}"><button type="button" class="btn-xs" data-mact="song" title="Écouter" aria-label="Écouter">▶</button><span class="song-name"><strong>${escapeHtml(repairText(r["Chanson"]))}</strong> <em>${escapeHtml(repairText(r["Artiste"]))}</em></span><span class="song-meta">${escapeHtml(why)} · ${escapeHtml(r["Durée"] || "")}</span><button type="button" class="btn-xs" data-mact="pick">🔎 Proposer</button><button type="button" class="btn-xs" data-mact="doubtok" title="La vidéo est bonne : retirer de cette liste" aria-label="La vidéo est bonne">✓</button></div>`).join("")}</div>`;
+        }
+        // Vidéos validées (classeur) → mémoire de cet appareil
+        function applyPinnedVideos() {
+            let n = 0; const m = ytIds(); for (const r of dataStore.ratings || []) { const id = pinnedVideo(r); if (id) for (const q of [libraryQuery(r), songQuery(songFromRow(r))]) if (m[tasteKey(q)] !== id) { m[tasteKey(q)] = id; n++; } }
+            if (n) ytCacheSave();
+        }
+
+        // =====================================================================
+        // ◧ WIDGET DE DROITE — n'importe quel onglet, affiché en permanence à côté de la musique
+        // =====================================================================
+        // ⚙️ Onglet affiché la première fois ; largeur d'écran (px) à partir de laquelle le widget existe
+        const DOCK_DEFAULT = "agenda", DOCK_MIN_WIDTH = 1300;
+        // ⚙️ Onglets proposés. « Jeux » n'y est pas : trop étroit, et le jeu en cours redémarrerait.
+        const DOCK_TABS = Object.fromEntries(["agenda", "memo", "radar", "photojour", "images", "livres", "design", "ateliers", "notes", "livrables", "gardemanger"].map(k => [k, document.getElementById("ctab-" + k).title]));
+        const dockWide = matchMedia(`(min-width: ${DOCK_MIN_WIDTH}px)`);
+        const dockPref = () => ({ tab: DOCK_DEFAULT, closed: false, ...readMap(STORE.DOCK) });
+        const saveDock = (p) => { try { localStorage.setItem(STORE.DOCK, JSON.stringify({ ...dockPref(), ...p })); } catch (_) {} };
+        const centerTab = () => { const b = document.querySelector(".center-tab-btn.active"); return b ? b.id.slice(5) : "livres"; };
+        function undock() {
+            const body = document.getElementById("dock-body"), v = body.querySelector(".center-view");
+            if (v) { document.querySelector(".main-stage").append(v); v.classList.toggle("active", v.id === "cview-" + centerTab()); } state.dockTab = ""; return v;
+        }
+        function setDock(tab) {
+            if (!DOCK_TABS[tab]) return; const center = centerTab(), before = state.dockTab; if (tab === before) return;
+            undock(); saveDock({ tab }); document.getElementById("dock-select").value = tab;
+            if (!dockWide.matches) return;
+            state.dockTab = tab;
+            if (tab === center) { const other = before && before !== tab ? before : tab === "livres" ? "notes" : "livres"; switchCenterTab(other); }   // l'onglet du centre part à droite : échange
+            document.getElementById("dock-body").append(document.getElementById("cview-" + tab)); document.getElementById("cview-" + tab).classList.add("active"); loadTab(tab); fitDock();
+        }
+        // Onglet demandé au centre alors qu'il est à droite : il revient au centre, et l'ancien onglet du centre prend sa place
+        function swapDock(tab, from) { undock(); const other = DOCK_TABS[from] && from !== tab ? from : Object.keys(DOCK_TABS).find(k => k !== tab); state._dockSwap = other; }
+        function fitDock() {   // même hauteur que le widget musique
+            const l = document.querySelector(".corner-left"), r = document.querySelector(".corner-right"); if (!l || !r || !dockWide.matches) return;
+            const open = document.getElementById("corner-audio-body").style.display !== "none"; r.style.height = dockPref().closed ? "" : open ? `${Math.max(420, l.offsetHeight)}px` : "";
+        }
+        function toggleDock() { const closed = !dockPref().closed; saveDock({ closed }); showDock(); }
+        function showDock() { const c = dockPref().closed, b = document.getElementById("dock-toggle"); document.body.classList.toggle("dock-open", dockWide.matches && !c); document.getElementById("dock-body").style.display = c ? "none" : ""; b.textContent = c ? "+" : "—"; fitDock(); }
+        function startDock() {
+            document.getElementById("dock-select").innerHTML = Object.entries(DOCK_TABS).map(([k, v]) => `<option value="${k}">${escapeHtml(v)}</option>`).join("");
+            const go = () => { if (dockWide.matches) { const t = dockPref().tab; state.dockTab = ""; setDock(t === centerTab() ? (t === "agenda" ? "memo" : "agenda") : t); } else undock(); showDock(); };
+            dockWide.addEventListener("change", go); new ResizeObserver(fitDock).observe(document.querySelector(".corner-left")); go();
+        }
+
+        // =====================================================================
+        // 💾 SAUVEGARDE COMPLÈTE (fichier) ET ☁️ RÉGLAGES PARTAGÉS (Drive)
+        // =====================================================================
+        // Clés secrètes : jamais envoyées dans Drive ; dans le fichier, seulement si tu coches la case
+        const SECRET_KEYS = ["WORKER_SECRET", "GDRIVE_KEY", "APPS_SCRIPT_URL", "APPS_SCRIPT_TOKEN", "GEMINI_KEY", "WORKPLACE_CODE", "PERCHANCE_TOKEN", "PANTRY_SYNC_URL"];
+        // Copies que l'app refait toute seule : inutiles dans une sauvegarde
+        const CACHE_KEYS = ["RADAR_CACHE", "COVERS", "LYRICS_CACHE", "PROJECTS", "PROMPTS_CACHE", "ART_RESERVE", "SESSION", "SYNC_STATE", "SYNC_BEFORE", "LIVE_WINNER"];
+        // ⚙️ Réglages partagés entre ordinateur et téléphone. Retire une ligne pour qu'elle reste propre à chaque appareil.
+        const SYNC_KEYS = ["WORKER_URL", "LIVE_WS_URL", "WS_AUTH_MODE", "LIVE_VOICE", "WORKER_ROUTE", "DRIVE_FOLDER", "EDITABLE_FOLDER", "LIVE_CASCADE", "TEXT_MODELS", "WORKPLACE_URL", "CLAUDE_MD", "THRESHOLD",
+            "LOOK", "MUSIC_MODE", "DJ_SOURCE", "AI_NEXT", "FAVORITE_RADIOS", "YT_WRONG", "LENGTH_OK", "DOUBTS", "DOUBTS_OK", "LYRICS_OFFSETS", "PHOTO_KIND", "PHOTO_STYLE", "ART_HISTORY", "QUOTES_SEEN", "PROMPT_SHEET", "PERCHANCE_GEN", "SAMPLE_SUBJECT", "MOODBOARD", "DELIVERABLES", "BOOK_PROGRESS", "STORY_USED", "STORY_COUNT", "GAME_RUBRIC"];
+        // ⚙️ Vérification toutes les N minutes
+        const SYNC_MIN = 5;
+        function downloadBackup() {
+            const secrets = document.getElementById("backup-secrets").checked, skip = new Set([...CACHE_KEYS, ...(secrets ? [] : SECRET_KEYS)]), o = {};
+            for (const [k, key] of Object.entries(STORE)) { const v = localStorage.getItem(key); if (v !== null && !skip.has(k)) o[k] = v; }
+            downloadBlob(JSON.stringify({ type: "cerveau-sauvegarde", version: APP_VERSION, date: new Date().toISOString(), cles_secretes: secrets, reglages: o }, null, 1), `Cerveau sauvegarde ${new Date().toLocaleDateString("sv-SE")}${secrets ? " PRIVE" : ""}.json`, "application/json");
+            showToast(`💾 ${Object.keys(o).length} réglages enregistrés${secrets ? ". Garde ce fichier pour toi : il contient tes clés" : ", sans tes clés secrètes"}`);
+        }
+        async function restoreBackup(input) {
+            const file = input.files[0]; input.value = ""; if (!file) return;
+            try {
+                const d = JSON.parse(await file.text()); if (d.type !== "cerveau-sauvegarde" || !d.reglages) throw new Error("ce n'est pas une sauvegarde du Cerveau");
+                const l = Object.entries(d.reglages).filter(([k, v]) => STORE[k] && typeof v === "string"); if (!l.length) throw new Error("sauvegarde vide");
+                if (!confirm(`Restaurer ${l.length} réglages du ${new Date(d.date).toLocaleString("fr-FR")} ?\nIls remplacent ceux de cet appareil.${d.cles_secretes ? "" : "\nTes clés secrètes actuelles ne changent pas."}`)) return;
+                l.forEach(([k, v]) => localStorage.setItem(STORE[k], v)); showToast(`💾 ${l.length} réglages restaurés — rechargement…`); setTimeout(() => location.reload(), 900);
+            } catch (err) { showToast(`Restauration impossible : ${err.message}`); }
+        }
+        const quickHash = (t) => { let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return h.toString(36) + t.length.toString(36); };
+        const syncOn = () => localStorage.getItem(STORE.SYNC_ON) !== "0" && !!getAppsScriptUrl();
+        function syncStatus(t) { const e = document.getElementById("sync-status"); if (e) e.textContent = t; }
+        // Réglage par réglage : celui modifié en dernier gagne, sur n'importe quel appareil
+        async function syncSettings(manual = false) {
+            if (!syncOn() || state._syncBusy) { if (manual) showToast(getAppsScriptUrl() ? "Partage désactivé" : "Apps Script à relier d'abord"); return; }
+            state._syncBusy = true;
+            try {
+                const r = await appsScriptGet("settings_get"); if (!r.ok) throw new Error(/inconnue/i.test(r.error || "") ? OLD_SCRIPT_MSG : r.error);
+                const remote = JSON.parse(r.data || "{}"), mine = readMap(STORE.SYNC_STATE), first = !Object.keys(mine).length, send = {}, got = [], before = {};
+                for (const k of SYNC_KEYS) {
+                    const v = localStorage.getItem(STORE[k]), h = v === null ? "" : quickHash(v), m = mine[k], far = remote[k];
+                    let t = m ? m.t : 0; if (v !== null && m && m.h !== h) t = Date.now();   // modifié ici depuis la dernière fois
+                    else if (v !== null && !m && !far) t = Date.now();
+                    if (far && typeof far.v === "string" && far.t > t) {
+                        let value = far.v;
+                        if (first && k === "MOODBOARD" && v) { try { const a = JSON.parse(far.v), ids = new Set(a.map(x => x.id)); value = JSON.stringify([...a, ...JSON.parse(v).filter(x => !ids.has(x.id))]); } catch (_) {} }   // premier partage : aucune carte perdue
+                        if (value !== v) { if (v !== null) before[k] = v; localStorage.setItem(STORE[k], value); got.push(k); }
+                        mine[k] = { h: quickHash(far.v), t: far.t };
+                    } else if (v !== null) { mine[k] = { h, t }; if (!far || t > far.t) send[k] = { v, t }; }
+                }
+                if (Object.keys(send).length) { const w = await appsScriptPost("settings_save", { data: JSON.stringify(send) }); if (!w.ok) throw new Error(w.error || "envoi refusé"); }
+                if (got.length && Object.keys(before).length) localStorage.setItem(STORE.SYNC_BEFORE, JSON.stringify(before));
+                localStorage.setItem(STORE.SYNC_STATE, JSON.stringify(mine));
+                syncStatus(`À jour à ${new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}${Object.keys(send).length ? ` · ${Object.keys(send).length} envoyé(s)` : ""}${got.length ? ` · ${got.length} reçu(s)` : ""}`);
+                if (got.length) {
+                    loadMoodboard();
+                    if (performance.now() < 20000 && !isYtBusy() && !state.liveReady && !sessionStorage.getItem("cerveau.sync.reload")) { sessionStorage.setItem("cerveau.sync.reload", "1"); location.reload(); return; }
+                    showToast(`☁️ ${got.length} réglage(s) reçu(s) de ton autre appareil : recharge la page pour tout appliquer`);
+                } else if (manual) showToast("☁️ Réglages à jour");
+            } catch (err) { syncStatus(`⚠️ ${err.message}`); if (manual) showToast(err.message); }
+            finally { state._syncBusy = false; }
+        }
+
+        // ---------- Histoire illustrée : une image par scène, puis un petit livre ----------
+        const storyImgKey = (s, i) => `${s.id}-${i}`;
+        async function loadStoryImages(s) {
+            if (!s || !s.id || state._storyImgId === s.id) return; state._storyImgId = s.id; state.storyImgs = {};
+            try { for (const x of await imageStore("readonly", o => o.getAll(), "story")) if (x.id.startsWith(s.id + "-")) state.storyImgs[x.id] = x.url; } catch (_) {}
+            renderStory();
+        }
+        async function saveStoryImage(key, url) { state.storyImgs = state.storyImgs || {}; state.storyImgs[key] = url; renderStory(); try { await imageStore("readwrite", o => o.put({ id: key, url }), "story"); } catch (_) { showToast("Illustration non gardée : stockage plein"); } }
+        async function illustrateStory(i, again = false) {
+            const s = loadStory(), x = s && s.scenes[i]; if (!x || !s.id) return; const key = storyImgKey(s, i); state._storyJobs = state._storyJobs || {};
+            if (state._storyJobs[key] === "attente" || (!again && (state.storyImgs || {})[key])) return;
+            if (!getWorkerSecret()) { showToast("Secret Worker nécessaire (⚙️ Config)"); return; }
+            state._storyJobs[key] = "attente"; renderStory();
+            try {
+                if (!img.prompts) await loadPrompts(); const style = imageStyles().find(p => p.name === s.illustre) || null;
+                const plan = await composePrompt({ style, sujet: x.image || x.texte.slice(0, 500), contexte: `illustration d'un livre, scène ${i + 1}. Personnages, à dessiner toujours de la même façon : ${Object.values(s.distribution).join(" ; ").slice(0, 400) || "inconnus"}. Ton sombre et suggéré, sans violence visible` });
+                const [job] = await sendJob({ ...plan, style: s.illustre, sujet: x.image, resolution: "768x512", story: key }, 1, s.graine || 1, IMAGE_NEGATIVE); await job.finished;
+                state._storyJobs[key] = job.state === "échec" ? "échec" : "";
+            } catch (err) { state._storyJobs[key] = "échec"; showToast(`Illustration : ${err.message}`); }
+            renderStory();
+        }
+        function storyPicture(s, i) {
+            const key = storyImgKey(s, i), url = (state.storyImgs || {})[key], st = (state._storyJobs || {})[key];
+            if (url) return `<figure class="story-pic"><img src="${escapeAttr(url)}" alt="Illustration de la scène ${i + 1}"><button type="button" class="btn-xs" onclick="openGeneratorIfNeeded(); illustrateStory(${i}, true)" title="Redessiner" aria-label="Redessiner">↻</button></figure>`;
+            if (st === "attente") return `<div class="img-wait story-pic" style="aspect-ratio:3/2">⏳ Illustration en cours…</div>`;
+            return s.id && (s.scenes[i].image || !s.scenes[i].voix) ? `<button type="button" class="btn-xs" onclick="openGeneratorIfNeeded(); illustrateStory(${i})">🪄 ${st === "échec" ? "Réessayer l'illustration" : "Illustrer"}</button>` : "";
+        }
+        function openGeneratorIfNeeded() { if (!img.alive && getWorkerSecret()) openGenerator(false, false); }   // pendant un clic, sinon le navigateur bloque la fenêtre
+
+        // Archive ZIP sans compression (suffisant pour un EPUB) — [chemin, texte ou octets]
+        function makeZip(files) {
+            const T = makeZip.t || (makeZip.t = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; }));
+            const enc = new TextEncoder(), parts = [], dir = []; let at = 0;
+            const num = (v, n) => Array.from({ length: n }, (_, i) => (v >>> (8 * i)) & 255);
+            for (const [path, data] of files) {
+                const name = enc.encode(path), body = typeof data === "string" ? enc.encode(data) : data; let c = 0xFFFFFFFF; for (const b of body) c = T[(c ^ b) & 255] ^ (c >>> 8); c = (c ^ 0xFFFFFFFF) >>> 0;
+                const head = [...num(20, 2), ...num(0x0800, 2), 0, 0, 0, 0, ...num(0x21, 2), ...num(c, 4), ...num(body.length, 4), ...num(body.length, 4), ...num(name.length, 2), 0, 0];
+                parts.push(new Uint8Array([0x50, 0x4B, 3, 4, ...head]), name, body); dir.push(new Uint8Array([0x50, 0x4B, 1, 2, 20, 0, ...head, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...num(at, 4)]), name); at += 30 + name.length + body.length;
+            }
+            const size = dir.reduce((n, d) => n + d.length, 0);
+            return [...parts, ...dir, new Uint8Array([0x50, 0x4B, 5, 6, 0, 0, 0, 0, ...num(files.length, 2), ...num(files.length, 2), ...num(size, 4), ...num(at, 4), 0, 0])];
+        }
+        async function storyBookData() {
+            const s = loadStory(); await loadStoryImages(s); const pics = [];
+            for (let i = 0; i < s.scenes.length; i++) { const url = (state.storyImgs || {})[storyImgKey(s, i)]; if (!url) { pics.push(null); continue; } try { const b = await (await fetch(url)).blob(); pics.push({ type: b.type || "image/jpeg", bytes: new Uint8Array(await b.arrayBuffer()), url }); } catch (_) { pics.push({ url }); } }
+            return { s, pics, titre: s.titre || "Une histoire", nom: (s.titre || "histoire").replace(/[^\p{L}\p{N} _-]/gu, "").trim() || "histoire" };
+        }
+        const bookParas = (x) => escapeHtml(x.texte).split(/\n+/).filter(Boolean).map(p => `<p>${p}</p>`).join("") + (x.choisi ? `<p class="choix">${escapeHtml(x.choisi)}</p>` : "");
+        // ⚙️ Mise en page du livre (EPUB et impression)
+        const BOOK_CSS = "body{font-family:Georgia,serif;line-height:1.55}h1{text-align:center;font-weight:500}h2{text-align:center;font-weight:400;letter-spacing:.2em}img{display:block;max-width:100%;margin:0 auto 1.4em}p{margin:0;text-indent:1.4em;text-align:justify}p:first-of-type{text-indent:0}.choix{margin:1em 0;text-indent:0;text-align:center;font-style:italic}.fin{text-align:center;margin-top:2em;text-indent:0}";
+        async function exportStoryEpub() {
+            const { s, pics, titre, nom } = await storyBookData(), ext = (p) => /png/.test(p.type) ? "png" : /webp/.test(p.type) ? "webp" : "jpg", ok = (p) => p && p.bytes, id = "cerveau-" + (s.id || Date.now());
+            const page = (t, b) => `<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml" lang="fr" xml:lang="fr"><head><title>${escapeHtml(t)}</title><link rel="stylesheet" href="livre.css"/></head><body>${b}</body></html>`;
+            const names = s.scenes.map((_, i) => `scene${String(i + 1).padStart(2, "0")}`);
+            const files = [["mimetype", "application/epub+zip"], ["META-INF/container.xml", `<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/livre.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`],
+                ["OEBPS/livre.css", BOOK_CSS], ["OEBPS/titre.xhtml", page(titre, `<h1>${escapeHtml(titre)}</h1><p class="fin">${escapeHtml(s.debut || "")}</p>`)],
+                ...s.scenes.map((x, i) => [`OEBPS/${names[i]}.xhtml`, page(`${titre} ${i + 1}`, `<h2>${i + 1}</h2>${ok(pics[i]) ? `<img src="${names[i]}.${ext(pics[i])}" alt="Illustration"/>` : ""}${bookParas(x)}${s.fini && i === s.scenes.length - 1 ? `<p class="fin">Fin</p>` : ""}`)]),
+                ...pics.map((p, i) => ok(p) ? [`OEBPS/${names[i]}.${ext(p)}`, p.bytes] : null).filter(Boolean),
+                ["OEBPS/nav.xhtml", `<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="fr"><head><title>Sommaire</title></head><body><nav epub:type="toc"><ol>${names.map((n, i) => `<li><a href="${n}.xhtml">Scène ${i + 1}</a></li>`).join("")}</ol></nav></body></html>`],
+                ["OEBPS/livre.opf", `<?xml version="1.0" encoding="UTF-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">${id}</dc:identifier><dc:title>${escapeHtml(titre)}</dc:title><dc:language>fr</dc:language><meta property="dcterms:modified">${new Date().toISOString().slice(0, 19)}Z</meta></metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="css" href="livre.css" media-type="text/css"/><item id="titre" href="titre.xhtml" media-type="application/xhtml+xml"/>${names.map((n, i) => `<item id="${n}" href="${n}.xhtml" media-type="application/xhtml+xml"/>${ok(pics[i]) ? `<item id="${n}i" href="${n}.${ext(pics[i])}" media-type="${pics[i].type}"${i === pics.findIndex(ok) ? ` properties="cover-image"` : ""}/>` : ""}`).join("")}</manifest><spine><itemref idref="titre"/>${names.map(n => `<itemref idref="${n}"/>`).join("")}</spine></package>`]];
+            const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(makeZip(files), { type: "application/epub+zip" })); a.download = `${nom}.epub`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); markStoryExported();
+        }
+        async function printStory() {
+            const w = window.open("", "_blank"); if (!w) { showToast("Fenêtre bloquée : autorise les pop-ups pour ce site"); return; }
+            const { s, pics, titre } = await storyBookData();
+            w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${escapeHtml(titre)}</title><style>@page{size:A5;margin:16mm 15mm}${BOOK_CSS}body{max-width:36em;margin:2em auto;padding:0 1em;font-size:12pt}section{break-before:page}.une{min-height:60vh;display:grid;place-content:center}</style></head><body><div class="une"><h1>${escapeHtml(titre)}</h1><p class="fin">${escapeHtml(s.debut || "")}</p></div>${s.scenes.map((x, i) => `<section><h2>${i + 1}</h2>${pics[i] ? `<img src="${escapeAttr(pics[i].url)}" alt="">` : ""}${bookParas(x)}</section>`).join("")}${s.fini ? `<p class="fin">Fin</p>` : ""}</body></html>`);
+            w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch (_) {} }, 700); markStoryExported();
+        }
+        function markStoryExported() { const s = loadStory(); if (s) { s.exportee = s.scenes.length; saveStory(s); } }
+
+        // ---------- ☁️ Galerie dans Drive, 🎨 moodboard, 🌄 fond d'écran ----------
+        const imageAutoSave = () => localStorage.getItem(STORE.IMAGE_DRIVE) !== "0" && !!getAppsScriptUrl();
+        async function imageToBase64(url) { const b = await (await fetch(url)).blob(); return { mime: /^image\//.test(b.type) ? b.type : "image/jpeg", base64: await blobToBase64(b), blob: b }; }
+        async function saveImageToDrive(x) {
+            if (x.driveId || x._sending) return true; x._sending = true;
+            try {
+                const d = await imageToBase64(x.url), ext = /png/.test(d.mime) ? "png" : /webp/.test(d.mime) ? "webp" : "jpg";
+                const r = await appsScriptPost("image_save", { mime: d.mime, base64: d.base64, name: `${(x.style || "libre").replace(/[^\p{L}\p{N} _-]/gu, "").trim()} ${x.seed}.${ext}`, infos: { id: x.id, prompt: String(x.prompt || "").slice(0, 2500), style: x.style, sujet: String(x.sujet || "").slice(0, 300), resolution: x.resolution, seed: x.seed } });
+                if (!r.ok) throw new Error(/inconnue/i.test(r.error || "") ? OLD_SCRIPT_MSG : r.error || "envoi refusé");
+                x.driveId = r.id; const { _sending, ...clean } = x; await imageStore("readwrite", s => s.put(clean)).catch(() => {}); return true;
+            } catch (err) { imgStatus(`☁️ Drive : ${err.message}`); return false; } finally { delete x._sending; renderGallery(); }
+        }
+        async function saveAllToDrive(btn) {
+            if (!requireAppsScript()) return; btn.disabled = true; let n = 0;
+            for (const x of img.list.filter(i => !i.driveId)) { if (!await saveImageToDrive(x)) break; n++; } btn.disabled = false; showToast(`☁️ ${n} image(s) envoyée(s) dans Drive`);
+        }
+        // Images créées sur un autre appareil
+        async function loadDriveImages(force = false) {
+            if (!getAppsScriptUrl() || (!force && img.driveAt && Date.now() - img.driveAt < 10 * 60000)) return;
+            try {
+                const r = await appsScriptGet("images_list"); if (!r.ok) { if (force) throw new Error(/inconnue/i.test(r.error || "") ? OLD_SCRIPT_MSG : r.error); return; }
+                img.driveAt = Date.now(); const ids = new Map(img.list.map(x => [x.id, x]));
+                for (const f of r.images) { const o = ids.get(f.infos.id); if (o) { o.driveId = o.driveId || f.id; continue; } if (!img.list.some(x => x.driveId === f.id)) img.list.push({ ...f.infos, id: f.infos.id || f.id, at: f.at, driveId: f.id, far: true, url: moodImageSrc({ driveFileId: f.id }), style: f.infos.style || "", sujet: f.infos.sujet || f.name }); }
+                img.list.sort((a, b) => b.at - a.at); renderGallery(); if (force) showToast(`☁️ ${r.images.length} image(s) dans Drive`);
+            } catch (err) { if (force) showToast(err.message); }
+        }
+        async function imageToMoodboard(x) {
+            showToast("🎨 Ajout au moodboard…");
+            try {
+                if (!x.driveId && getAppsScriptUrl()) await saveImageToDrive(x);
+                const title = [x.sujet && x.sujet.slice(0, 60), x.style].filter(Boolean).join(" · ") || "Image générée";
+                if (x.driveId) await addMoodCardFromSource({ kind: "drive", driveFileId: x.driveId, title });
+                else { const d = await imageToBase64(x.url); await addMoodCardFromSource({ kind: "upload", file: new File([d.blob], "image." + d.mime.split("/")[1], { type: d.mime }), title }); }
+                const card = state.moodboard[0]; if (card) { card.prompt = x.prompt || card.prompt; saveMoodboard(); renderMoodboard(); }   // le vrai prompt, pas un prompt deviné
+                showToast("🎨 Ajoutée au moodboard");
+            } catch (err) { showToast(`Moodboard : ${err.message}`); }
+        }
+        // ⚙️ Fond d'écran : assombrissement (0 à 0.9) et flou (px) de départ
+        const WALL_DEFAULT = { ombre: 0.45, flou: 2 };
+        const wallPref = () => ({ ...WALL_DEFAULT, ...readMap(STORE.WALL) });
+        function showWall(url) {
+            const a = document.querySelector(".aurora"), e = document.getElementById("wall"), p = wallPref(); if (url !== undefined) img.wall = url;
+            a.classList.toggle("has-wall", !!img.wall); e.style.backgroundImage = img.wall ? `linear-gradient(rgba(8,7,14,${p.ombre}), rgba(8,7,14,${p.ombre})), url("${img.wall}")` : ""; e.style.filter = `blur(${p.flou}px)`;
+            const box = document.getElementById("wall-ctl"); if (box) { box.hidden = !img.wall; box.querySelector("[name=ombre]").value = p.ombre; box.querySelector("[name=flou]").value = p.flou; }
+        }
+        async function setWall(url) {   // le mode Immersion garde la vidéo en fond : il masque ce calque
+            try { if (url) { const d = await imageToBase64(url); url = `data:${d.mime};base64,${d.base64}`; await imageStore("readwrite", s => s.put({ id: "fond", url }), "wall"); } else await imageStore("readwrite", s => s.delete("fond"), "wall"); showWall(url || ""); showToast(url ? "🌄 Nouveau fond d'écran" : "Fond d'écran retiré"); }
+            catch (err) { showToast(`Fond d'écran : ${err.message}`); }
+        }
+        async function loadWall() { try { const x = await imageStore("readonly", s => s.get("fond"), "wall"); if (x) showWall(x.url); } catch (_) {} }
+        function setWallPref(k, v) { try { localStorage.setItem(STORE.WALL, JSON.stringify({ ...wallPref(), [k]: +v })); } catch (_) {} showWall(); }
+        function pickWallFile(input) { const f = input.files[0]; input.value = ""; if (f) { const u = URL.createObjectURL(f); setWall(u).finally(() => URL.revokeObjectURL(u)); } }
 
         let remExpanded = false;
         // ⚙️ Poids de l'ancienneté dans le tirage des réminiscences. 0 = hasard pur ; 0.5 = léger ; 1 = proportionnel ; 2 = les plus anciens dominent.
@@ -10656,8 +11126,8 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
         // ⚙️ Réglages de départ (modifiables dans ⚙️ Config → Apparence) : mode = "musique", "onglet" ou "fixe" ; halo = force du fond (0.2 à 1) ; teinte = couleur du mode fixe
         const LOOK_DEFAULT = { mode: "musique", halo: 0.9, teinte: 28, bouge: true };
         // ⚙️ Emoji → icône (noms Lucide, https://lucide.dev/icons). Un emoji absent d'ici reste un emoji.
-        const ICON_OF = {"🎙️": "mic", "🎙": "mic", "🔄": "refresh-cw", "▶️": "play", "▶": "play", "⚡": "zap", "✕": "x", "×": "x", "✖": "x", "➕": "plus", "＋": "plus", "📋": "clipboard", "⚙️": "settings-2", "⚙": "settings-2", "🎨": "palette", "📂": "folder-open", "🎲": "dices", "📃": "list-music", "✨": "sparkles", "⏯": "play", "⏭": "skip-forward", "⏮": "skip-back", "🎤": "mic-vocal", "🧠": "brain", "↺": "rotate-ccw", "✏️": "pencil", "✏": "pencil", "📚": "library", "🥫": "package-open", "❤️": "heart", "❤": "heart", "⭐": "star", "◀": "chevron-left", "📥": "download", "⇄": "arrow-left-right", "❄️": "snowflake", "📊": "table-2", "💿": "disc-3", "←": "arrow-left", "💡": "lightbulb", "🗑️": "trash-2", "🗑": "trash-2", "⬇️": "download", "⬆️": "upload", "📤": "upload", "✓": "check", "✅": "list-checks", "↻": "rotate-cw", "🌙": "moon", "🖼️": "image", "🖼": "image", "📅": "calendar-days", "🎮": "gamepad-2", "🤖": "bot", "⏸": "pause", "⏹️": "square", "⏹": "square", "💬": "message-circle", "📸": "camera", "☁️": "cloud", "📦": "package", "🔍": "search", "🔎": "search", "⚠️": "triangle-alert", "🚨": "siren", "🎵": "music-2", "👤": "user-round", "🕘": "history", "👯": "copy", "🔤": "case-sensitive", "⛶": "maximize", "🛠️": "wrench", "🪟": "app-window", "🌿": "leaf", "🌐": "globe", "🌌": "orbit", "📌": "pin", "🔁": "repeat", "📡": "radar", "⏰": "alarm-clock", "🔀": "shuffle", "🧹": "eraser", "👁️": "eye", "👁": "eye", "🔗": "link", "🩺": "stethoscope", "🔖": "bookmark", "↑": "arrow-up", "🕰️": "history", "📄": "file-text", "↩︎": "undo-2", "↩": "undo-2", "📍": "map-pin", "🏪": "store", "💶": "euro", "⏳": "loader-circle", "🎬": "clapperboard", "🎞️": "film", "📖": "book-open", "✳️": "asterisk", "📻": "radio", "💾": "save", "🔊": "volume-2", "⟳": "rotate-cw", "⚔️": "swords", "🏙️": "building-2", "⚜️": "shield", "🐙": "skull", "—": "minus", "−": "minus", "+": "plus", "🔇": "mic-off", "🎧": "headphones", "🎭": "drama", "📜": "scroll-text", "💊": "pill", "🎓": "graduation-cap", "🧊": "box", "🗒️": "notebook-text", "🗒": "notebook-text", "🪄": "wand-sparkles", "⚖️": "columns-2", "⚖": "columns-2", "✍️": "pencil", "✍": "pencil", "📷": "camera", "🔭": "telescope", "🗂️": "folder-open", "🗂": "folder-open", "🎼": "music", "🚫": "ban"};
-        const ICON_SVG = {"alarm-clock": "<circle cx=\"12\" cy=\"13\" r=\"8\"/> <path d=\"M12 9v4l2 2\"/> <path d=\"M5 3 2 6\"/> <path d=\"m22 6-3-3\"/> <path d=\"M6.38 18.7 4 21\"/> <path d=\"M17.64 18.67 20 21\"/>", "app-window": "<rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/> <path d=\"M14 4v4\"/> <path d=\"M18 4v4\"/> <path d=\"M2 8h20\"/>", "arrow-left": "<path d=\"m12 19-7-7 7-7\"/> <path d=\"M19 12H5\"/>", "arrow-left-right": "<path d=\"M8 3 4 7l4 4\"/> <path d=\"M4 7h16\"/> <path d=\"m16 21 4-4-4-4\"/> <path d=\"M20 17H4\"/>", "arrow-up": "<path d=\"m5 12 7-7 7 7\"/> <path d=\"M12 19V5\"/>", "asterisk": "<path d=\"M12 5v14\"/> <path d=\"m18.065 8.496-12.125 7\"/> <path d=\"m5.94 8.504 12.125 7\"/>", "book-open": "<path d=\"M12 5v16\"/> <path d=\"M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z\"/>", "bookmark": "<path d=\"M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z\"/>", "bot": "<path d=\"M12 8V4H8\"/> <rect width=\"16\" height=\"12\" x=\"4\" y=\"8\" rx=\"2\"/> <path d=\"M2 14h2\"/> <path d=\"M20 14h2\"/> <path d=\"M15 13v2\"/> <path d=\"M9 13v2\"/>", "brain": "<path d=\"M12 18V5\"/> <path d=\"M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4\"/> <path d=\"M17.707 6.294A3 3 0 1 0 12 5a3 3 0 1 0-5.707 1.294\"/> <path d=\"M17.996 5.125a4 4 0 0 1 2.526 5.77\"/> <path d=\"M18 18a4 4 0 0 0 2-7.465\"/> <path d=\"M19.967 17.482a4 4 0 1 1-7.967.517 4 4 0 1 1-7.967-.517\"/> <path d=\"M6 18a4 4 0 0 1-2-7.465\"/> <path d=\"M6.004 5.125a4 4 0 0 0-2.526 5.77\"/>", "building-2": "<path d=\"M10 12h4\"/> <path d=\"M10 8h4\"/> <path d=\"M14 21v-3a2 2 0 0 0-4 0v3\"/> <path d=\"M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2\"/> <path d=\"M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16\"/>", "calendar-days": "<path d=\"M8 2v3\"/> <path d=\"M16 2v3\"/> <rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/> <path d=\"M3 9h18\"/> <path d=\"M8 13h.01\"/> <path d=\"M12 13h.01\"/> <path d=\"M16 13h.01\"/> <path d=\"M8 17h.01\"/> <path d=\"M12 17h.01\"/> <path d=\"M16 17h.01\"/>", "camera": "<path d=\"M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z\"/> <circle cx=\"12\" cy=\"13\" r=\"3\"/>", "case-sensitive": "<path d=\"m2 16 4.039-9.69a.5.5 0 0 1 .923 0L11 16\"/> <path d=\"M22 9v7\"/> <path d=\"M3.304 13h6.392\"/> <circle cx=\"18.5\" cy=\"12.5\" r=\"3.5\"/>", "check": "<path d=\"M20 6 9 17l-5-5\"/>", "chevron-left": "<path d=\"m15 18-6-6 6-6\"/>", "clapperboard": "<path d=\"m12.296 3.464 3.02 3.956\"/> <path d=\"M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z\"/> <path d=\"M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/> <path d=\"m6.18 5.276 3.1 3.899\"/>", "clipboard": "<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"/> <path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/>", "cloud": "<path d=\"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9\"/>", "copy": "<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/> <path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/>", "dices": "<rect width=\"12\" height=\"12\" x=\"2\" y=\"10\" rx=\"2\" ry=\"2\"/> <path d=\"m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6\"/> <path d=\"M6 18h.01\"/> <path d=\"M10 14h.01\"/> <path d=\"M15 6h.01\"/> <path d=\"M18 9h.01\"/>", "disc-3": "<circle cx=\"12\" cy=\"12\" r=\"10\"/> <path d=\"M6 12c0-1.7.7-3.2 1.8-4.2\"/> <circle cx=\"12\" cy=\"12\" r=\"2\"/> <path d=\"M18 12c0 1.7-.7 3.2-1.8 4.2\"/>", "download": "<path d=\"M12 15V3\"/> <path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/> <path d=\"m7 10 5 5 5-5\"/>", "eraser": "<path d=\"M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21\"/> <path d=\"m5.082 11.09 8.828 8.828\"/>", "euro": "<path d=\"M4 10h12\"/> <path d=\"M4 14h9\"/> <path d=\"M19 6a7.7 7.7 0 0 0-5.2-2A7.9 7.9 0 0 0 6 12c0 4.4 3.5 8 7.8 8 2 0 3.8-.8 5.2-2\"/>", "eye": "<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\"/> <circle cx=\"12\" cy=\"12\" r=\"3\"/>", "file-text": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/> <path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/> <path d=\"M10 9H8\"/> <path d=\"M16 13H8\"/> <path d=\"M16 17H8\"/>", "film": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/> <path d=\"M7 3v18\"/> <path d=\"M3 7.5h4\"/> <path d=\"M3 12h18\"/> <path d=\"M3 16.5h4\"/> <path d=\"M17 3v18\"/> <path d=\"M17 7.5h4\"/> <path d=\"M17 16.5h4\"/>", "folder-open": "<path d=\"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2\"/>", "gamepad-2": "<line x1=\"6\" x2=\"10\" y1=\"11\" y2=\"11\"/> <line x1=\"8\" x2=\"8\" y1=\"9\" y2=\"13\"/> <line x1=\"15\" x2=\"15.01\" y1=\"12\" y2=\"12\"/> <line x1=\"18\" x2=\"18.01\" y1=\"10\" y2=\"10\"/> <path d=\"M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5\"/>", "globe": "<circle cx=\"12\" cy=\"12\" r=\"10\"/> <path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"/> <path d=\"M2 12h20\"/>", "headphones": "<path d=\"M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3\"/>", "heart": "<path d=\"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\"/>", "history": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/> <path d=\"M3 3v5h5\"/> <path d=\"M12 7v5l4 2\"/>", "image": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" ry=\"2\"/> <circle cx=\"9\" cy=\"9\" r=\"2\"/> <path d=\"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21\"/>", "leaf": "<path d=\"M11 20a10 10 0 0 0 10-10 25.9 25.9 0 0 0-1.04-7.281 1 1 0 0 0-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0 0 11 20\"/> <path d=\"M2 21a5 5 0 0 1 2.911-4.544C7.613 15.212 8.351 15.24 11 13\"/>", "library": "<path d=\"m16 6 4 14\"/> <path d=\"M12 6v14\"/> <path d=\"M8 8v12\"/> <path d=\"M4 4v16\"/>", "lightbulb": "<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\"/> <path d=\"M9 18h6\"/> <path d=\"M10 22h4\"/>", "link": "<path d=\"m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13\"/> <path d=\"m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11\"/> <path d=\"m9 15 6-6\"/>", "list-checks": "<path d=\"M13 5h8\"/> <path d=\"M13 12h8\"/> <path d=\"M13 19h8\"/> <path d=\"m3 17 2 2 4-4\"/> <path d=\"m3 7 2 2 4-4\"/>", "list-music": "<path d=\"M16 5H3\"/> <path d=\"M11 12H3\"/> <path d=\"M11 19H3\"/> <path d=\"M21 16V5\"/> <circle cx=\"18\" cy=\"16\" r=\"3\"/>", "loader-circle": "<path d=\"M21 12a9 9 0 1 1-6.219-8.56\"/>", "map-pin": "<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/> <circle cx=\"12\" cy=\"10\" r=\"3\"/>", "maximize": "<path d=\"M8 3H5a2 2 0 0 0-2 2v3\"/> <path d=\"M21 8V5a2 2 0 0 0-2-2h-3\"/> <path d=\"M3 16v3a2 2 0 0 0 2 2h3\"/> <path d=\"M16 21h3a2 2 0 0 0 2-2v-3\"/>", "message-circle": "<path d=\"M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719\"/>", "mic": "<path d=\"M12 19v3\"/> <path d=\"M19 10v2a7 7 0 0 1-14 0v-2\"/> <rect x=\"9\" y=\"2\" width=\"6\" height=\"13\" rx=\"3\"/>", "mic-off": "<path d=\"M12 19v3\"/> <path d=\"M15 9.34V5a3 3 0 0 0-5.68-1.33\"/> <path d=\"M16.95 16.95A7 7 0 0 1 5 12v-2\"/> <path d=\"M18.89 13.23A7 7 0 0 0 19 12v-2\"/> <path d=\"m2 2 20 20\"/> <path d=\"M9 9v3a3 3 0 0 0 5.12 2.12\"/>", "mic-vocal": "<path d=\"m11 7.601-5.994 8.19a1 1 0 0 0 .1 1.298l.817.818a1 1 0 0 0 1.314.087L15.09 12\"/> <path d=\"M16.5 21.174C15.5 20.5 14.372 20 13 20c-2.058 0-3.928 2.356-6 2s-2.775-3.369-1.5-4.5\"/> <circle cx=\"16\" cy=\"7\" r=\"5\"/>", "minus": "<path d=\"M5 12h14\"/>", "moon": "<path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\"/>", "music-2": "<path d=\"m19 6-5.2-3.9a.5.5 0 0 0-.8.4V18\"/> <circle cx=\"9\" cy=\"18\" r=\"4\"/>", "orbit": "<path d=\"M20.341 6.484A10 10 0 0 1 10.266 21.85\"/> <path d=\"M3.659 17.516A10 10 0 0 1 13.74 2.152\"/> <circle cx=\"12\" cy=\"12\" r=\"3\"/> <circle cx=\"19\" cy=\"5\" r=\"2\"/> <circle cx=\"5\" cy=\"19\" r=\"2\"/>", "package": "<path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\"/> <path d=\"M12 22V12\"/> <polyline points=\"3.29 7 12 12 20.71 7\"/> <path d=\"m7.5 4.27 9 5.15\"/>", "package-open": "<path d=\"M12 22v-9\"/> <path d=\"M15.17 2.21a1.67 1.67 0 0 1 1.63 0L21 4.57a1.93 1.93 0 0 1 0 3.36L8.82 14.79a1.66 1.66 0 0 1-1.64 0L3 12.43a1.93 1.93 0 0 1 0-3.36z\"/> <path d=\"M20 13v3.87a2.06 2.06 0 0 1-1.11 1.83l-6 3.08a1.93 1.93 0 0 1-1.78 0l-6-3.08A2.06 2.06 0 0 1 4 16.87V13\"/> <path d=\"M21 12.43a1.93 1.93 0 0 0 0-3.36L8.83 2.2a1.64 1.64 0 0 0-1.63 0L3 4.57a1.93 1.93 0 0 0 0 3.36l12.18 6.86a1.64 1.64 0 0 0 1.63 0z\"/>", "palette": "<path d=\"M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z\"/> <circle cx=\"13.5\" cy=\"6.5\" r=\".5\" fill=\"currentColor\"/> <circle cx=\"17.5\" cy=\"10.5\" r=\".5\" fill=\"currentColor\"/> <circle cx=\"6.5\" cy=\"12.5\" r=\".5\" fill=\"currentColor\"/> <circle cx=\"8.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>", "pause": "<rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/> <rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/>", "pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/> <path d=\"m15 5 4 4\"/>", "pin": "<path d=\"M12 17v5\"/> <path d=\"M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z\"/>", "play": "<path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/>", "plus": "<path d=\"M5 12h14\"/> <path d=\"M12 5v14\"/>", "radar": "<path d=\"M19.07 4.93A10 10 0 0 0 6.99 3.34\"/> <path d=\"M4 6h.01\"/> <path d=\"M2.29 9.62a10 10 0 1 0 19.02-1.27\"/> <path d=\"M16.24 7.76a6 6 0 1 0-8.01 8.91\"/> <path d=\"M12 18h.01\"/> <path d=\"M17.99 11.66a6 6 0 0 1-2.22 5.01\"/> <circle cx=\"12\" cy=\"12\" r=\"2\"/> <path d=\"m13.41 10.59 5.66-5.66\"/>", "radio": "<path d=\"M16.247 7.761a6 6 0 0 1 0 8.478\"/> <path d=\"M19.075 4.933a10 10 0 0 1 0 14.134\"/> <path d=\"M4.925 19.067a10 10 0 0 1 0-14.134\"/> <path d=\"M7.753 16.239a6 6 0 0 1 0-8.478\"/> <circle cx=\"12\" cy=\"12\" r=\"2\"/>", "refresh-cw": "<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"/> <path d=\"M21 3v5h-5\"/> <path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"/> <path d=\"M8 16H3v5\"/>", "repeat": "<path d=\"m17 2 4 4-4 4\"/> <path d=\"M3 11v-1a4 4 0 0 1 4-4h14\"/> <path d=\"m7 22-4-4 4-4\"/> <path d=\"M21 13v1a4 4 0 0 1-4 4H3\"/>", "rotate-ccw": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/> <path d=\"M3 3v5h5\"/>", "rotate-cw": "<path d=\"M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8\"/> <path d=\"M21 3v5h-5\"/>", "save": "<path d=\"M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z\"/> <path d=\"M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7\"/> <path d=\"M7 3v4a1 1 0 0 0 1 1h7\"/>", "search": "<path d=\"m21 21-4.34-4.34\"/> <circle cx=\"11\" cy=\"11\" r=\"8\"/>", "settings-2": "<path d=\"M14 17H5\"/> <path d=\"M19 7h-9\"/> <circle cx=\"17\" cy=\"17\" r=\"3\"/> <circle cx=\"7\" cy=\"7\" r=\"3\"/>", "shield": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/>", "shuffle": "<path d=\"m18 14 4 4-4 4\"/> <path d=\"m18 2 4 4-4 4\"/> <path d=\"M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22\"/> <path d=\"M2 6h1.972a4 4 0 0 1 3.6 2.2\"/> <path d=\"M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45\"/>", "siren": "<path d=\"M7 18v-6a5 5 0 1 1 10 0v6\"/> <path d=\"M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z\"/> <path d=\"M21 12h1\"/> <path d=\"M18.5 4.5 18 5\"/> <path d=\"M2 12h1\"/> <path d=\"M12 2v1\"/> <path d=\"m4.929 4.929.707.707\"/> <path d=\"M12 12v6\"/>", "skip-back": "<path d=\"M17.971 4.285A2 2 0 0 1 21 6v12a2 2 0 0 1-3.029 1.715l-9.997-5.998a2 2 0 0 1-.003-3.432z\"/> <path d=\"M3 20V4\"/>", "skip-forward": "<path d=\"M21 4v16\"/> <path d=\"M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z\"/>", "skull": "<path d=\"m12.5 17-.5-1-.5 1z\"/> <path d=\"M15 22a1 1 0 0 0 1-1v-1a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20v1a1 1 0 0 0 1 1z\"/> <circle cx=\"15\" cy=\"12\" r=\"1\"/> <circle cx=\"9\" cy=\"12\" r=\"1\"/>", "snowflake": "<path d=\"m10 20-1.25-2.5L6 18\"/> <path d=\"M10 4 8.75 6.5 6 6\"/> <path d=\"m14 20 1.25-2.5L18 18\"/> <path d=\"m14 4 1.25 2.5L18 6\"/> <path d=\"m17 21-3-6h-4\"/> <path d=\"m17 3-3 6 1.5 3\"/> <path d=\"M2 12h6.5L10 9\"/> <path d=\"m20 10-1.5 2 1.5 2\"/> <path d=\"M22 12h-6.5L14 15\"/> <path d=\"m4 10 1.5 2L4 14\"/> <path d=\"m7 21 3-6-1.5-3\"/> <path d=\"m7 3 3 6h4\"/>", "sparkles": "<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\"/> <path d=\"M20 2v4\"/> <path d=\"M22 4h-4\"/> <circle cx=\"4\" cy=\"20\" r=\"2\"/>", "square": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/>", "star": "<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z\"/>", "stethoscope": "<path d=\"M11 2v2\"/> <path d=\"M5 2v2\"/> <path d=\"M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1\"/> <path d=\"M8 15a6 6 0 0 0 12 0v-3\"/> <circle cx=\"20\" cy=\"10\" r=\"2\"/>", "store": "<path d=\"M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5\"/> <path d=\"M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244\"/> <path d=\"M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05\"/>", "swords": "<path d=\"m13 19 6-6\"/> <path d=\"M14.5 17.5 3.586 6.586A2 2 0 0 1 3 5.172V3h2.172a2 2 0 0 1 1.414.586L17.5 14.5\"/> <path d=\"m14.828 6.172 2.586-2.586A2 2 0 0 1 18.828 3H21v2.172a2 2 0 0 1-.586 1.414l-2.586 2.586\"/> <path d=\"m16 16 4 4\"/> <path d=\"m19 21 2-2\"/> <path d=\"m5 14 4 4\"/> <path d=\"m5 21-2-2\"/> <path d=\"M7.5 16.5 4 20\"/>", "table-2": "<path d=\"M3 9h18\"/> <path d=\"M9 3v18\"/> <rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/>", "trash-2": "<path d=\"M10 11v6\"/> <path d=\"M14 11v6\"/> <path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\"/> <path d=\"M3 6h18\"/> <path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\"/>", "triangle-alert": "<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/> <path d=\"M12 9v4\"/> <path d=\"M12 17h.01\"/>", "undo-2": "<path d=\"M9 14 4 9l5-5\"/> <path d=\"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11\"/>", "upload": "<path d=\"M12 3v12\"/> <path d=\"m17 8-5-5-5 5\"/> <path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/>", "user-round": "<circle cx=\"12\" cy=\"8\" r=\"5\"/> <path d=\"M20 21a8 8 0 0 0-16 0\"/>", "volume-2": "<path d=\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\"/> <path d=\"M16 9a5 5 0 0 1 0 6\"/> <path d=\"M19.364 18.364a9 9 0 0 0 0-12.728\"/>", "wrench": "<path d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z\"/>", "x": "<path d=\"M18 6 6 18\"/> <path d=\"m6 6 12 12\"/>", "zap": "<path d=\"M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z\"/>", "drama": "<path d=\"M10 11h.01\"/> <path d=\"M14 6h.01\"/> <path d=\"M18 6h.01\"/> <path d=\"M6.5 13.1h.01\"/> <path d=\"M22 5c0 9-4 12-6 12s-6-3-6-12q0-3 6-3c6 0 6 1 6 3\"/> <path d=\"M17.4 9.9c-.8.8-2 .8-2.8 0\"/> <path d=\"M10.1 7.1C9 7.2 7.7 7.7 6 8.6c-3.5 2-4.7 3.9-3.7 5.6 4.5 7.8 9.5 8.4 11.2 7.4.9-.5 1.9-2.1 1.9-4.7\"/> <path d=\"M9.1 16.5c.3-1.1 1.4-1.7 2.4-1.4\"/>", "scroll-text": "<path d=\"M15 12h-5\"/> <path d=\"M15 8h-5\"/> <path d=\"M19 17V5a2 2 0 0 0-2-2H4\"/> <path d=\"M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3\"/>", "pill": "<path d=\"m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7\"/> <path d=\"m8.5 8.5 7 7\"/>", "graduation-cap": "<path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\"/> <path d=\"M22 10v6\"/> <path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\"/>", "box": "<path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\"/> <path d=\"m3.3 7 8.7 5 8.7-5\"/> <path d=\"M12 22V12\"/>", "notebook-text": "<path d=\"M2 6h4\"/> <path d=\"M2 10h4\"/> <path d=\"M2 14h4\"/> <path d=\"M2 18h4\"/> <rect width=\"16\" height=\"20\" x=\"4\" y=\"2\" rx=\"2\"/> <path d=\"M9.5 8h5\"/> <path d=\"M9.5 12H16\"/> <path d=\"M9.5 16H14\"/>", "wand-sparkles": "<path d=\"m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72\"/> <path d=\"m14 7 3 3\"/> <path d=\"M5 6v4\"/> <path d=\"M19 14v4\"/> <path d=\"M10 2v2\"/> <path d=\"M7 8H3\"/> <path d=\"M21 16h-4\"/> <path d=\"M11 3H9\"/>", "columns-2": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/> <path d=\"M12 3v18\"/>", "telescope": "<path d=\"m10.065 12.493-6.18 1.318a.934.934 0 0 1-1.108-.702l-.537-2.15a1.07 1.07 0 0 1 .691-1.265l13.504-4.44\"/> <path d=\"m13.56 11.747 4.332-.924\"/> <path d=\"m16 21-3.105-6.21\"/> <path d=\"M16.485 5.94a2 2 0 0 1 1.455-2.425l1.09-.272a1 1 0 0 1 1.212.727l1.515 6.06a1 1 0 0 1-.727 1.213l-1.09.272a2 2 0 0 1-2.425-1.455z\"/> <path d=\"m6.158 8.633 1.114 4.456\"/> <path d=\"m8 21 3.105-6.21\"/> <circle cx=\"12\" cy=\"13\" r=\"2\"/>", "music": "<path d=\"M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19\"/> <circle cx=\"18\" cy=\"16\" r=\"3\"/> <circle cx=\"6\" cy=\"19\" r=\"3\"/>", "ban": "<circle cx=\"12\" cy=\"12\" r=\"10\"/> <path d=\"M4.929 4.929 19.07 19.071\"/>"};
+        const ICON_OF = {"🎙️": "mic", "🎙": "mic", "🔄": "refresh-cw", "▶️": "play", "▶": "play", "⚡": "zap", "✕": "x", "×": "x", "✖": "x", "➕": "plus", "＋": "plus", "📋": "clipboard", "⚙️": "settings-2", "⚙": "settings-2", "🎨": "palette", "📂": "folder-open", "🎲": "dices", "📃": "list-music", "✨": "sparkles", "⏯": "play", "⏭": "skip-forward", "⏮": "skip-back", "🎤": "mic-vocal", "🧠": "brain", "↺": "rotate-ccw", "✏️": "pencil", "✏": "pencil", "📚": "library", "🥫": "package-open", "❤️": "heart", "❤": "heart", "⭐": "star", "◀": "chevron-left", "📥": "download", "⇄": "arrow-left-right", "❄️": "snowflake", "📊": "table-2", "💿": "disc-3", "←": "arrow-left", "💡": "lightbulb", "🗑️": "trash-2", "🗑": "trash-2", "⬇️": "download", "⬆️": "upload", "📤": "upload", "✓": "check", "✅": "list-checks", "↻": "rotate-cw", "🌙": "moon", "🖼️": "image", "🖼": "image", "📅": "calendar-days", "🎮": "gamepad-2", "🤖": "bot", "⏸": "pause", "⏹️": "square", "⏹": "square", "💬": "message-circle", "📸": "camera", "☁️": "cloud", "📦": "package", "🔍": "search", "🔎": "search", "⚠️": "triangle-alert", "🚨": "siren", "🎵": "music-2", "👤": "user-round", "🕘": "history", "👯": "copy", "🔤": "case-sensitive", "⛶": "maximize", "🛠️": "wrench", "🪟": "app-window", "🌿": "leaf", "🌐": "globe", "🌌": "orbit", "📌": "pin", "🔁": "repeat", "📡": "radar", "⏰": "alarm-clock", "🔀": "shuffle", "🧹": "eraser", "👁️": "eye", "👁": "eye", "🔗": "link", "🩺": "stethoscope", "🔖": "bookmark", "↑": "arrow-up", "🕰️": "history", "📄": "file-text", "↩︎": "undo-2", "↩": "undo-2", "📍": "map-pin", "🏪": "store", "💶": "euro", "⏳": "loader-circle", "🎬": "clapperboard", "🎞️": "film", "📖": "book-open", "✳️": "asterisk", "📻": "radio", "💾": "save", "🔊": "volume-2", "⟳": "rotate-cw", "⚔️": "swords", "🏙️": "building-2", "⚜️": "shield", "🐙": "skull", "—": "minus", "−": "minus", "+": "plus", "🔇": "mic-off", "🎧": "headphones", "🎭": "drama", "📜": "scroll-text", "💊": "pill", "🎓": "graduation-cap", "🧊": "box", "🗒️": "notebook-text", "🗒": "notebook-text", "🪄": "wand-sparkles", "⚖️": "columns-2", "⚖": "columns-2", "✍️": "pencil", "✍": "pencil", "📷": "camera", "🔭": "telescope", "🗂️": "folder-open", "🗂": "folder-open", "🎼": "music", "🚫": "ban", "🌄": "mountain", "🖨️": "printer", "🎚️": "blend", "📔": "book-image"};
+        const ICON_SVG = {"alarm-clock": "<circle cx=\"12\" cy=\"13\" r=\"8\"/> <path d=\"M12 9v4l2 2\"/> <path d=\"M5 3 2 6\"/> <path d=\"m22 6-3-3\"/> <path d=\"M6.38 18.7 4 21\"/> <path d=\"M17.64 18.67 20 21\"/>", "app-window": "<rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/> <path d=\"M14 4v4\"/> <path d=\"M18 4v4\"/> <path d=\"M2 8h20\"/>", "arrow-left": "<path d=\"m12 19-7-7 7-7\"/> <path d=\"M19 12H5\"/>", "arrow-left-right": "<path d=\"M8 3 4 7l4 4\"/> <path d=\"M4 7h16\"/> <path d=\"m16 21 4-4-4-4\"/> <path d=\"M20 17H4\"/>", "arrow-up": "<path d=\"m5 12 7-7 7 7\"/> <path d=\"M12 19V5\"/>", "asterisk": "<path d=\"M12 5v14\"/> <path d=\"m18.065 8.496-12.125 7\"/> <path d=\"m5.94 8.504 12.125 7\"/>", "book-open": "<path d=\"M12 5v16\"/> <path d=\"M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z\"/>", "bookmark": "<path d=\"M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z\"/>", "bot": "<path d=\"M12 8V4H8\"/> <rect width=\"16\" height=\"12\" x=\"4\" y=\"8\" rx=\"2\"/> <path d=\"M2 14h2\"/> <path d=\"M20 14h2\"/> <path d=\"M15 13v2\"/> <path d=\"M9 13v2\"/>", "brain": "<path d=\"M12 18V5\"/> <path d=\"M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4\"/> <path d=\"M17.707 6.294A3 3 0 1 0 12 5a3 3 0 1 0-5.707 1.294\"/> <path d=\"M17.996 5.125a4 4 0 0 1 2.526 5.77\"/> <path d=\"M18 18a4 4 0 0 0 2-7.465\"/> <path d=\"M19.967 17.482a4 4 0 1 1-7.967.517 4 4 0 1 1-7.967-.517\"/> <path d=\"M6 18a4 4 0 0 1-2-7.465\"/> <path d=\"M6.004 5.125a4 4 0 0 0-2.526 5.77\"/>", "building-2": "<path d=\"M10 12h4\"/> <path d=\"M10 8h4\"/> <path d=\"M14 21v-3a2 2 0 0 0-4 0v3\"/> <path d=\"M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2\"/> <path d=\"M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16\"/>", "calendar-days": "<path d=\"M8 2v3\"/> <path d=\"M16 2v3\"/> <rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/> <path d=\"M3 9h18\"/> <path d=\"M8 13h.01\"/> <path d=\"M12 13h.01\"/> <path d=\"M16 13h.01\"/> <path d=\"M8 17h.01\"/> <path d=\"M12 17h.01\"/> <path d=\"M16 17h.01\"/>", "camera": "<path d=\"M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z\"/> <circle cx=\"12\" cy=\"13\" r=\"3\"/>", "case-sensitive": "<path d=\"m2 16 4.039-9.69a.5.5 0 0 1 .923 0L11 16\"/> <path d=\"M22 9v7\"/> <path d=\"M3.304 13h6.392\"/> <circle cx=\"18.5\" cy=\"12.5\" r=\"3.5\"/>", "check": "<path d=\"M20 6 9 17l-5-5\"/>", "chevron-left": "<path d=\"m15 18-6-6 6-6\"/>", "clapperboard": "<path d=\"m12.296 3.464 3.02 3.956\"/> <path d=\"M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z\"/> <path d=\"M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/> <path d=\"m6.18 5.276 3.1 3.899\"/>", "clipboard": "<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"/> <path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/>", "cloud": "<path d=\"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9\"/>", "copy": "<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/> <path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/>", "dices": "<rect width=\"12\" height=\"12\" x=\"2\" y=\"10\" rx=\"2\" ry=\"2\"/> <path d=\"m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6\"/> <path d=\"M6 18h.01\"/> <path d=\"M10 14h.01\"/> <path d=\"M15 6h.01\"/> <path d=\"M18 9h.01\"/>", "disc-3": "<circle cx=\"12\" cy=\"12\" r=\"10\"/> <path d=\"M6 12c0-1.7.7-3.2 1.8-4.2\"/> <circle cx=\"12\" cy=\"12\" r=\"2\"/> <path d=\"M18 12c0 1.7-.7 3.2-1.8 4.2\"/>", "download": "<path d=\"M12 15V3\"/> <path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/> <path d=\"m7 10 5 5 5-5\"/>", "eraser": "<path d=\"M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21\"/> <path d=\"m5.082 11.09 8.828 8.828\"/>", "euro": "<path d=\"M4 10h12\"/> <path d=\"M4 14h9\"/> <path d=\"M19 6a7.7 7.7 0 0 0-5.2-2A7.9 7.9 0 0 0 6 12c0 4.4 3.5 8 7.8 8 2 0 3.8-.8 5.2-2\"/>", "eye": "<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\"/> <circle cx=\"12\" cy=\"12\" r=\"3\"/>", "file-text": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/> <path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/> <path d=\"M10 9H8\"/> <path d=\"M16 13H8\"/> <path d=\"M16 17H8\"/>", "film": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/> <path d=\"M7 3v18\"/> <path d=\"M3 7.5h4\"/> <path d=\"M3 12h18\"/> <path d=\"M3 16.5h4\"/> <path d=\"M17 3v18\"/> <path d=\"M17 7.5h4\"/> <path d=\"M17 16.5h4\"/>", "folder-open": "<path d=\"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2\"/>", "gamepad-2": "<line x1=\"6\" x2=\"10\" y1=\"11\" y2=\"11\"/> <line x1=\"8\" x2=\"8\" y1=\"9\" y2=\"13\"/> <line x1=\"15\" x2=\"15.01\" y1=\"12\" y2=\"12\"/> <line x1=\"18\" x2=\"18.01\" y1=\"10\" y2=\"10\"/> <path d=\"M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5\"/>", "globe": "<circle cx=\"12\" cy=\"12\" r=\"10\"/> <path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"/> <path d=\"M2 12h20\"/>", "headphones": "<path d=\"M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3\"/>", "heart": "<path d=\"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\"/>", "history": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/> <path d=\"M3 3v5h5\"/> <path d=\"M12 7v5l4 2\"/>", "image": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" ry=\"2\"/> <circle cx=\"9\" cy=\"9\" r=\"2\"/> <path d=\"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21\"/>", "leaf": "<path d=\"M11 20a10 10 0 0 0 10-10 25.9 25.9 0 0 0-1.04-7.281 1 1 0 0 0-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0 0 11 20\"/> <path d=\"M2 21a5 5 0 0 1 2.911-4.544C7.613 15.212 8.351 15.24 11 13\"/>", "library": "<path d=\"m16 6 4 14\"/> <path d=\"M12 6v14\"/> <path d=\"M8 8v12\"/> <path d=\"M4 4v16\"/>", "lightbulb": "<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\"/> <path d=\"M9 18h6\"/> <path d=\"M10 22h4\"/>", "link": "<path d=\"m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13\"/> <path d=\"m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11\"/> <path d=\"m9 15 6-6\"/>", "list-checks": "<path d=\"M13 5h8\"/> <path d=\"M13 12h8\"/> <path d=\"M13 19h8\"/> <path d=\"m3 17 2 2 4-4\"/> <path d=\"m3 7 2 2 4-4\"/>", "list-music": "<path d=\"M16 5H3\"/> <path d=\"M11 12H3\"/> <path d=\"M11 19H3\"/> <path d=\"M21 16V5\"/> <circle cx=\"18\" cy=\"16\" r=\"3\"/>", "loader-circle": "<path d=\"M21 12a9 9 0 1 1-6.219-8.56\"/>", "map-pin": "<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/> <circle cx=\"12\" cy=\"10\" r=\"3\"/>", "maximize": "<path d=\"M8 3H5a2 2 0 0 0-2 2v3\"/> <path d=\"M21 8V5a2 2 0 0 0-2-2h-3\"/> <path d=\"M3 16v3a2 2 0 0 0 2 2h3\"/> <path d=\"M16 21h3a2 2 0 0 0 2-2v-3\"/>", "message-circle": "<path d=\"M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719\"/>", "mic": "<path d=\"M12 19v3\"/> <path d=\"M19 10v2a7 7 0 0 1-14 0v-2\"/> <rect x=\"9\" y=\"2\" width=\"6\" height=\"13\" rx=\"3\"/>", "mic-off": "<path d=\"M12 19v3\"/> <path d=\"M15 9.34V5a3 3 0 0 0-5.68-1.33\"/> <path d=\"M16.95 16.95A7 7 0 0 1 5 12v-2\"/> <path d=\"M18.89 13.23A7 7 0 0 0 19 12v-2\"/> <path d=\"m2 2 20 20\"/> <path d=\"M9 9v3a3 3 0 0 0 5.12 2.12\"/>", "mic-vocal": "<path d=\"m11 7.601-5.994 8.19a1 1 0 0 0 .1 1.298l.817.818a1 1 0 0 0 1.314.087L15.09 12\"/> <path d=\"M16.5 21.174C15.5 20.5 14.372 20 13 20c-2.058 0-3.928 2.356-6 2s-2.775-3.369-1.5-4.5\"/> <circle cx=\"16\" cy=\"7\" r=\"5\"/>", "minus": "<path d=\"M5 12h14\"/>", "moon": "<path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\"/>", "music-2": "<path d=\"m19 6-5.2-3.9a.5.5 0 0 0-.8.4V18\"/> <circle cx=\"9\" cy=\"18\" r=\"4\"/>", "orbit": "<path d=\"M20.341 6.484A10 10 0 0 1 10.266 21.85\"/> <path d=\"M3.659 17.516A10 10 0 0 1 13.74 2.152\"/> <circle cx=\"12\" cy=\"12\" r=\"3\"/> <circle cx=\"19\" cy=\"5\" r=\"2\"/> <circle cx=\"5\" cy=\"19\" r=\"2\"/>", "package": "<path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\"/> <path d=\"M12 22V12\"/> <polyline points=\"3.29 7 12 12 20.71 7\"/> <path d=\"m7.5 4.27 9 5.15\"/>", "package-open": "<path d=\"M12 22v-9\"/> <path d=\"M15.17 2.21a1.67 1.67 0 0 1 1.63 0L21 4.57a1.93 1.93 0 0 1 0 3.36L8.82 14.79a1.66 1.66 0 0 1-1.64 0L3 12.43a1.93 1.93 0 0 1 0-3.36z\"/> <path d=\"M20 13v3.87a2.06 2.06 0 0 1-1.11 1.83l-6 3.08a1.93 1.93 0 0 1-1.78 0l-6-3.08A2.06 2.06 0 0 1 4 16.87V13\"/> <path d=\"M21 12.43a1.93 1.93 0 0 0 0-3.36L8.83 2.2a1.64 1.64 0 0 0-1.63 0L3 4.57a1.93 1.93 0 0 0 0 3.36l12.18 6.86a1.64 1.64 0 0 0 1.63 0z\"/>", "palette": "<path d=\"M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z\"/> <circle cx=\"13.5\" cy=\"6.5\" r=\".5\" fill=\"currentColor\"/> <circle cx=\"17.5\" cy=\"10.5\" r=\".5\" fill=\"currentColor\"/> <circle cx=\"6.5\" cy=\"12.5\" r=\".5\" fill=\"currentColor\"/> <circle cx=\"8.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>", "pause": "<rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/> <rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/>", "pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/> <path d=\"m15 5 4 4\"/>", "pin": "<path d=\"M12 17v5\"/> <path d=\"M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z\"/>", "play": "<path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/>", "plus": "<path d=\"M5 12h14\"/> <path d=\"M12 5v14\"/>", "radar": "<path d=\"M19.07 4.93A10 10 0 0 0 6.99 3.34\"/> <path d=\"M4 6h.01\"/> <path d=\"M2.29 9.62a10 10 0 1 0 19.02-1.27\"/> <path d=\"M16.24 7.76a6 6 0 1 0-8.01 8.91\"/> <path d=\"M12 18h.01\"/> <path d=\"M17.99 11.66a6 6 0 0 1-2.22 5.01\"/> <circle cx=\"12\" cy=\"12\" r=\"2\"/> <path d=\"m13.41 10.59 5.66-5.66\"/>", "radio": "<path d=\"M16.247 7.761a6 6 0 0 1 0 8.478\"/> <path d=\"M19.075 4.933a10 10 0 0 1 0 14.134\"/> <path d=\"M4.925 19.067a10 10 0 0 1 0-14.134\"/> <path d=\"M7.753 16.239a6 6 0 0 1 0-8.478\"/> <circle cx=\"12\" cy=\"12\" r=\"2\"/>", "refresh-cw": "<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"/> <path d=\"M21 3v5h-5\"/> <path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"/> <path d=\"M8 16H3v5\"/>", "repeat": "<path d=\"m17 2 4 4-4 4\"/> <path d=\"M3 11v-1a4 4 0 0 1 4-4h14\"/> <path d=\"m7 22-4-4 4-4\"/> <path d=\"M21 13v1a4 4 0 0 1-4 4H3\"/>", "rotate-ccw": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/> <path d=\"M3 3v5h5\"/>", "rotate-cw": "<path d=\"M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8\"/> <path d=\"M21 3v5h-5\"/>", "save": "<path d=\"M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z\"/> <path d=\"M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7\"/> <path d=\"M7 3v4a1 1 0 0 0 1 1h7\"/>", "search": "<path d=\"m21 21-4.34-4.34\"/> <circle cx=\"11\" cy=\"11\" r=\"8\"/>", "settings-2": "<path d=\"M14 17H5\"/> <path d=\"M19 7h-9\"/> <circle cx=\"17\" cy=\"17\" r=\"3\"/> <circle cx=\"7\" cy=\"7\" r=\"3\"/>", "shield": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/>", "shuffle": "<path d=\"m18 14 4 4-4 4\"/> <path d=\"m18 2 4 4-4 4\"/> <path d=\"M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22\"/> <path d=\"M2 6h1.972a4 4 0 0 1 3.6 2.2\"/> <path d=\"M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45\"/>", "siren": "<path d=\"M7 18v-6a5 5 0 1 1 10 0v6\"/> <path d=\"M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z\"/> <path d=\"M21 12h1\"/> <path d=\"M18.5 4.5 18 5\"/> <path d=\"M2 12h1\"/> <path d=\"M12 2v1\"/> <path d=\"m4.929 4.929.707.707\"/> <path d=\"M12 12v6\"/>", "skip-back": "<path d=\"M17.971 4.285A2 2 0 0 1 21 6v12a2 2 0 0 1-3.029 1.715l-9.997-5.998a2 2 0 0 1-.003-3.432z\"/> <path d=\"M3 20V4\"/>", "skip-forward": "<path d=\"M21 4v16\"/> <path d=\"M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z\"/>", "skull": "<path d=\"m12.5 17-.5-1-.5 1z\"/> <path d=\"M15 22a1 1 0 0 0 1-1v-1a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20v1a1 1 0 0 0 1 1z\"/> <circle cx=\"15\" cy=\"12\" r=\"1\"/> <circle cx=\"9\" cy=\"12\" r=\"1\"/>", "snowflake": "<path d=\"m10 20-1.25-2.5L6 18\"/> <path d=\"M10 4 8.75 6.5 6 6\"/> <path d=\"m14 20 1.25-2.5L18 18\"/> <path d=\"m14 4 1.25 2.5L18 6\"/> <path d=\"m17 21-3-6h-4\"/> <path d=\"m17 3-3 6 1.5 3\"/> <path d=\"M2 12h6.5L10 9\"/> <path d=\"m20 10-1.5 2 1.5 2\"/> <path d=\"M22 12h-6.5L14 15\"/> <path d=\"m4 10 1.5 2L4 14\"/> <path d=\"m7 21 3-6-1.5-3\"/> <path d=\"m7 3 3 6h4\"/>", "sparkles": "<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\"/> <path d=\"M20 2v4\"/> <path d=\"M22 4h-4\"/> <circle cx=\"4\" cy=\"20\" r=\"2\"/>", "square": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/>", "star": "<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z\"/>", "stethoscope": "<path d=\"M11 2v2\"/> <path d=\"M5 2v2\"/> <path d=\"M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1\"/> <path d=\"M8 15a6 6 0 0 0 12 0v-3\"/> <circle cx=\"20\" cy=\"10\" r=\"2\"/>", "store": "<path d=\"M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5\"/> <path d=\"M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244\"/> <path d=\"M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05\"/>", "swords": "<path d=\"m13 19 6-6\"/> <path d=\"M14.5 17.5 3.586 6.586A2 2 0 0 1 3 5.172V3h2.172a2 2 0 0 1 1.414.586L17.5 14.5\"/> <path d=\"m14.828 6.172 2.586-2.586A2 2 0 0 1 18.828 3H21v2.172a2 2 0 0 1-.586 1.414l-2.586 2.586\"/> <path d=\"m16 16 4 4\"/> <path d=\"m19 21 2-2\"/> <path d=\"m5 14 4 4\"/> <path d=\"m5 21-2-2\"/> <path d=\"M7.5 16.5 4 20\"/>", "table-2": "<path d=\"M3 9h18\"/> <path d=\"M9 3v18\"/> <rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/>", "trash-2": "<path d=\"M10 11v6\"/> <path d=\"M14 11v6\"/> <path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\"/> <path d=\"M3 6h18\"/> <path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\"/>", "triangle-alert": "<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/> <path d=\"M12 9v4\"/> <path d=\"M12 17h.01\"/>", "undo-2": "<path d=\"M9 14 4 9l5-5\"/> <path d=\"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11\"/>", "upload": "<path d=\"M12 3v12\"/> <path d=\"m17 8-5-5-5 5\"/> <path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/>", "user-round": "<circle cx=\"12\" cy=\"8\" r=\"5\"/> <path d=\"M20 21a8 8 0 0 0-16 0\"/>", "volume-2": "<path d=\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\"/> <path d=\"M16 9a5 5 0 0 1 0 6\"/> <path d=\"M19.364 18.364a9 9 0 0 0 0-12.728\"/>", "wrench": "<path d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z\"/>", "x": "<path d=\"M18 6 6 18\"/> <path d=\"m6 6 12 12\"/>", "zap": "<path d=\"M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z\"/>", "drama": "<path d=\"M10 11h.01\"/> <path d=\"M14 6h.01\"/> <path d=\"M18 6h.01\"/> <path d=\"M6.5 13.1h.01\"/> <path d=\"M22 5c0 9-4 12-6 12s-6-3-6-12q0-3 6-3c6 0 6 1 6 3\"/> <path d=\"M17.4 9.9c-.8.8-2 .8-2.8 0\"/> <path d=\"M10.1 7.1C9 7.2 7.7 7.7 6 8.6c-3.5 2-4.7 3.9-3.7 5.6 4.5 7.8 9.5 8.4 11.2 7.4.9-.5 1.9-2.1 1.9-4.7\"/> <path d=\"M9.1 16.5c.3-1.1 1.4-1.7 2.4-1.4\"/>", "scroll-text": "<path d=\"M15 12h-5\"/> <path d=\"M15 8h-5\"/> <path d=\"M19 17V5a2 2 0 0 0-2-2H4\"/> <path d=\"M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3\"/>", "pill": "<path d=\"m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7\"/> <path d=\"m8.5 8.5 7 7\"/>", "graduation-cap": "<path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\"/> <path d=\"M22 10v6\"/> <path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\"/>", "box": "<path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\"/> <path d=\"m3.3 7 8.7 5 8.7-5\"/> <path d=\"M12 22V12\"/>", "notebook-text": "<path d=\"M2 6h4\"/> <path d=\"M2 10h4\"/> <path d=\"M2 14h4\"/> <path d=\"M2 18h4\"/> <rect width=\"16\" height=\"20\" x=\"4\" y=\"2\" rx=\"2\"/> <path d=\"M9.5 8h5\"/> <path d=\"M9.5 12H16\"/> <path d=\"M9.5 16H14\"/>", "wand-sparkles": "<path d=\"m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72\"/> <path d=\"m14 7 3 3\"/> <path d=\"M5 6v4\"/> <path d=\"M19 14v4\"/> <path d=\"M10 2v2\"/> <path d=\"M7 8H3\"/> <path d=\"M21 16h-4\"/> <path d=\"M11 3H9\"/>", "columns-2": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/> <path d=\"M12 3v18\"/>", "telescope": "<path d=\"m10.065 12.493-6.18 1.318a.934.934 0 0 1-1.108-.702l-.537-2.15a1.07 1.07 0 0 1 .691-1.265l13.504-4.44\"/> <path d=\"m13.56 11.747 4.332-.924\"/> <path d=\"m16 21-3.105-6.21\"/> <path d=\"M16.485 5.94a2 2 0 0 1 1.455-2.425l1.09-.272a1 1 0 0 1 1.212.727l1.515 6.06a1 1 0 0 1-.727 1.213l-1.09.272a2 2 0 0 1-2.425-1.455z\"/> <path d=\"m6.158 8.633 1.114 4.456\"/> <path d=\"m8 21 3.105-6.21\"/> <circle cx=\"12\" cy=\"13\" r=\"2\"/>", "music": "<path d=\"M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19\"/> <circle cx=\"18\" cy=\"16\" r=\"3\"/> <circle cx=\"6\" cy=\"19\" r=\"3\"/>", "ban": "<circle cx=\"12\" cy=\"12\" r=\"10\"/> <path d=\"M4.929 4.929 19.07 19.071\"/>", "mountain": "<path d=\"M9.895 2.553a1 1 0 0 0-1.777-.021l-.061.135-6 17A1 1 0 0 0 3 21h18a1 1 0 0 0 .942-1.336l-5-14a1 1 0 0 0-1.717-.296l-1.208 1.993a1 1 0 0 1-1.752-.067z\"/>", "printer": "<path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/> <path d=\"M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6\"/> <rect x=\"6\" y=\"14\" width=\"12\" height=\"8\" rx=\"1\"/>", "blend": "<circle cx=\"15\" cy=\"9\" r=\"7\"/> <circle cx=\"9\" cy=\"15\" r=\"7\"/>", "book-image": "<path d=\"m20 13.7-2.1-2.1a2 2 0 0 0-2.8 0L9.7 17\"/> <path d=\"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20\"/> <circle cx=\"10\" cy=\"8\" r=\"2\"/>"};
         // Icônes pleines, et icône qui tourne (attente)
         const ICON_FILL = new Set(["play", "pause", "square", "skip-back", "skip-forward", "heart", "star"]), ICON_SPIN = new Set(["loader-circle"]);
         const ICON_ZONES = "button, summary, .panel-title, .corner-title, .status-pill, .mono-chip, .tag-badge, .cat-pill, .game-icon, .capture-row > span:first-child, .threshold-top > span, .modal-box h3, .chk-label, .chk-label > span, .field-group label";
@@ -11052,7 +11522,8 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
             if (!force && dataStore[kind] && Date.now() - (dataStore.loadedAt[kind] || 0) < ttl) return dataStore[kind];
             const r = await appsScriptGet(ACTION[kind], kind === "events" ? { days: AGENDA_DAYS } : {});
             if (!r.ok) throw new Error(r.error || "lecture impossible");
-            dataStore[kind] = kind === "events" ? r.events : r.rows;
+            dataStore[kind] = (kind === "events" ? r.events : r.rows) || [];
+            if (kind === "ratings") applyPinnedVideos();
             dataStore.loadedAt[kind] = Date.now();
             return dataStore[kind];
         }
@@ -11197,7 +11668,7 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
                     <td class="num">${escapeHtml(r["Lectures"] ?? "")}</td>
                     <td class="num">${escapeHtml(r["Durée"] || "")}</td>
                     <td class="num">${escapeHtml(r["Année"] || "")}</td>
-                    <td class="row-actions"><button type="button" data-act="play" title="Écouter" aria-label="Écouter">▶</button><button type="button" data-act="queue" title="Ajouter à la file" aria-label="Ajouter à la file">➕</button><button type="button" class="btn-danger" data-act="del" title="Supprimer" aria-label="Supprimer">×</button></td>
+                    <td class="row-actions"><button type="button" data-act="play" title="Écouter" aria-label="Écouter">▶</button><button type="button" data-act="queue" title="Ajouter à la file" aria-label="Ajouter à la file">➕</button><button type="button" data-act="pick" title="Choisir une autre vidéo" aria-label="Choisir une autre vidéo">🔎</button><button type="button" class="btn-danger" data-act="del" title="Supprimer" aria-label="Supprimer">×</button></td>
                 </tr>`).join("")}</tbody></table></div>
                 ${list.length > page.length ? `<button type="button" class="more-btn" onclick="ratingsShown += ${RATINGS_PAGE}; renderRatings(false, true)">Afficher ${Math.min(RATINGS_PAGE, list.length - page.length)} de plus (${list.length - page.length} restants)</button>` : ""}`
                 : `<div class="hint-text">Aucun titre pour ce filtre.</div>`;
@@ -11343,7 +11814,7 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
         const SMART_LISTS = [
             ["fav", "⭐ 5 étoiles", r => +r["Étoiles"] === 5],
             ["s4", "⭐ 4 étoiles et +", r => +r["Étoiles"] >= 4],
-            ["s3", "⭐ 3 étoiles et +", r => +r["Étoiles"] >= 3],
+            ["s3", "⭐ 3 étoiles", r => +r["Étoiles"] === 3],
             ["jamais", "🌱 Jamais écoutés", r => !(+r["Lectures"] > 0)],
             ["oublies", "🕰 Oubliés depuis 6 mois", r => { const d = String(r["Modifié le"] || "").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return +r["Lectures"] > 0 && !!d && Date.now() - new Date(+d[3], d[2] - 1, +d[1]) > FORGOTTEN_DAYS * 86400000; }],
             ["top", "🔥 Les plus écoutés", r => +r["Lectures"] >= 5]
@@ -11474,6 +11945,7 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
                 box.innerHTML = l.length ? l.map((h, i) => { const d = new Date(h.at), dd = d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }), head = dd !== day ? `<div class="histo-day">${escapeHtml(dd)}</div>` : ""; day = dd;
                     return head + `<div class="song-row"><button type="button" class="btn-xs" data-mact="histo" data-i="${i}" aria-label="Réécouter">▶</button><span class="song-name">${escapeHtml(h.label)}</span><span class="song-meta">${d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</span></div>`; }).join("") : `<div class="hint-text">Rien pour l'instant : les morceaux écoutés apparaîtront ici.</div>`;
             } else if (v === "doublons") renderDuplicates(box);
+            else if (v === "verif") renderDoubts(box);
         }
         const cardAlbum = (a, i) => `<button type="button" class="cover-card" data-mact="album" data-i="${i}">${coverHtml(a.artist, a.album)}<strong>${escapeHtml(a.album)}</strong><small>${escapeHtml(a.artist)} · ${a.rows.length}</small></button>`;
         function onMusicViewClick(e) {
@@ -11490,6 +11962,8 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
             else if (act === "queueall") { if (state.musicOpen?.kind === "album") playAlbum(state.mitems[0], true); else { shuffled(all).slice(0, LIST_PLAY_MAX).forEach(r => queueInsert(rowToTrack(r))); saveYtQueue(); renderYtQueue(); if (!isYtBusy()) playNextInYtQueue(true); else prefetchNextTrack(); } }
             else if (act === "song") playYouTubeSearchOrVideo(libraryQuery(row), songLabel(songFromRow(row)), row["Artiste"], { libraryRow: row });
             else if (act === "songq") enqueueYouTube(libraryQuery(row), songLabel(songFromRow(row)), row["Artiste"], row);
+            else if (act === "pick") { const l = doubtfulRows().map(x => x.r); openVideoPicker(row, l[l.indexOf(row) + 1] || null); }
+            else if (act === "doubtok") { pushList(STORE.DOUBTS_OK, rowKey(row), 2000); setDoubt(row, ""); renderMusicView(); }
             else if (act === "tag") askTag(row);
             else if (act === "untag") setTag(row, state.mfull.id.slice(1), false);
             else if (act === "histo") { _playSeq++; startVideo(unpackTrack(it), {}); }
@@ -11580,6 +12054,7 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}`;
                 }
                 else if (act === "play") playYouTubeSearchOrVideo(query, label, row["Artiste"], { libraryRow: row });
                 else if (act === "queue") enqueueYouTube(query, label, row["Artiste"], row);
+                else if (act === "pick") openVideoPicker(row);
                 else if (act === "del" && confirm(`Supprimer « ${label} » du classeur ?`)) {
                     await appsScriptPost("rating_delete", { id: row.ID || "", row: row._row || 0 });
                     dataStore.ratings = dataStore.ratings.filter(r => r !== row); renderRatings(false, true);
