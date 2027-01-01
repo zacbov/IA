@@ -402,7 +402,7 @@ export function installPartner(api, poseApi, opts = {}) {
     if (g !== GEN) return false;
     const r2 = clone(root), byName = {};
     r2.traverse((o) => {
-      if (o.isBone) { const k = o.name.replace(/^mixamorig[_:]/, ''); byName[k] = o; if (rig.tpose[k]) o.quaternion.copy(rig.tpose[k]); }
+      if (o.isBone) { const k = o.name.replace(/^mixamorig[_: ]?/i, ''); byName[k] = o; if (rig.tpose[k]) o.quaternion.copy(rig.tpose[k]); }
       if (o.isMesh) {
         o.material = [].concat(o.material).map((m) => m.clone()); if (o.material.length === 1) o.material = o.material[0];   // matériaux propres (sans les détails peints de la femme)
         if (/tights|stocking|collant/i.test(o.name + ' ' + (o.parent ? o.parent.name : ''))) o.visible = false; else o.visible = true;

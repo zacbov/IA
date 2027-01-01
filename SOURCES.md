@@ -112,3 +112,20 @@ flowchart LR
 | Feuille 5 : format « Act: / setting: / the blonde: » réussi à plusieurs | `STRUCTURED_MULTI` pour les scènes à trois |
 | NSFWPose (notes 5/5) | Exemples ajoutés au résumé de scène |
 | Feuilles 5 et Images | Suffixes « Cinéma » et « Clair-obscur (Caravage) » |
+
+## Image de référence Perchance (image-to-image)
+
+| Ressource | Type | Licence | Rôle |
+|---|---|---|---|
+| Perchance `text-to-image-plugin` — option `referenceImage: { url, blur }` | Plugin Perchance (JS, dans le générateur) | Perchance — usage via la plateforme, pas de licence publiée | Ancrer le visage d'un personnage sur une image de référence |
+| `user-uploads.perchance.org` (via `upload-plugin`) | Hébergement d'images | Service Perchance | Héberge la référence et renvoie l'adresse https rangée dans la fiche |
+
+**Vérifié dans cette session** : l'option `referenceImage` est décrite par une
+documentation tierce du plugin (skills.lc, fiche « perchance-plugin-image »), qui
+donne `url` (https, Blob ou data:) et `blur` (0 à 1). La page officielle
+perchance.org/text-to-image-plugin ne liste aucune option : tout y est construit
+en JavaScript, donc illisible sans navigateur.
+
+**À vérifier chez toi** : que le plugin accepte bien `referenceImage`. Le
+générateur v11 le teste tout seul à la première image et écrit le résultat dans son
+journal ; s'il est refusé, il refait l'image sans référence au lieu d'échouer.

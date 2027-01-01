@@ -1,0 +1,68 @@
+════════════════════════════════════════════════════════════════════════
+ IMAGE DE RÉFÉRENCE PAR PERSONNAGE — PONT CHAT ↔ DÉMON ↔ PERCHANCE
+════════════════════════════════════════════════════════════════════════
+
+CE QUI CHANGE
+  Jusqu'ici, la photo de référence n'allait qu'à Pollination, et seulement avec les
+  modèles kontext, gptimage, nanobanana ou seedream. Sur Perchance elle n'était
+  jamais transmise : le champ existait, mais rien ne partait.
+  Maintenant, chaque demande d'image envoyée au générateur permanent emporte
+  l'image de référence du personnage qui parle.
+
+LES TROIS MORCEAUX À METTRE À JOUR — LES TROIS, SINON RIEN NE BOUGE
+  1. test4.html            → déjà fait, dans cette livraison
+  2. le Worker             → applique patch-worker-v5.1-reference.txt (un bloc à coller)
+  3. le générateur Perchance → colle perchance-bridge-v11.txt dans le panneau en bas à droite
+  Le Worker recopie les travaux champ par champ : tant qu'il ne connaît pas
+  « referenceImage », il le jette en silence et le générateur ne voit rien.
+
+POURQUOI ÇA NE MÉLANGE PAS LES PERSONNAGES
+  Le générateur Perchance est unique et partagé par tous tes personnages. La règle
+  qui évite le mélange est donc simple : on ne lui fait RIEN retenir.
+  • La référence est rangée dans la fiche du personnage (son propre charRef).
+  • Au moment où la demande part, elle est relue DANS CETTE FICHE, par son nom —
+    pas dans la variable courante, qui change aussitôt si tu bascules de personnage.
+  • Elle voyage à l'intérieur de la demande, est utilisée pour ces images-là, puis
+    oubliée. Une demande sans référence n'en porte aucune.
+  Vérifié : une demande partie pour Alice garde la référence d'Alice même si tu
+  passes à Béa dans la seconde qui suit ; un personnage sans référence n'en reçoit
+  aucune ; la case décochée en coupe l'usage sans effacer l'image.
+
+    ┌──────────────┐   référence d'Alice   ┌────────┐   la même, dans le travail
+    │  CHAT  Alice │ ────────────────────► │ WORKER │ ──────────────────────────┐
+    └──────────────┘                       └────────┘                           ▼
+    ┌──────────────┐   référence de Béa    ┌────────┐                  ┌──────────────────┐
+    │  CHAT  Béa   │ ────────────────────► │ WORKER │ ───────────────► │ GÉNÉRATEUR unique│
+    └──────────────┘                       └────────┘                  │ n'en garde RIEN  │
+                                                                       └──────────────────┘
+
+COMMENT ÊTRE SÛR QUE C'EST PRIS
+  1. Sous la carte « génération en cours », dans le chat :
+       🔗 Référence de « Alice » appliquée (liberté 0.35)
+     Pas de ligne = aucune référence n'est partie (fiche vide, ou case décochée).
+  2. Dans le journal du générateur Perchance, en bas du panneau :
+       ↳ référence de « Alice » · liberté 0.35
+       génération : 6.2 s (avec référence)
+  3. Si tu lis « référence non acceptée … on refait SANS référence » : le plugin
+     Perchance n'accepte pas ce réglage. L'image est produite normalement — rien
+     n'est perdu — mais l'ancrage du visage ne passera pas par ce chemin.
+
+RÉGLAGES (Paramètres → 🧬 Cohérence du personnage)
+  • « Appliquer aussi sur Perchance » : décoche pour garder la référence en fiche
+    sans l'utiliser. Propre à chaque personnage.
+  • « Liberté » : 0 = colle au plus près de la référence (mêmes traits, même pose,
+    risque d'images trop semblables) · 1 = s'en inspire à peine.
+    0,3 à 0,4 garde le visage en laissant la pose et le décor changer. Défaut 0,35.
+  • Dans le générateur (panneau v11) : REF_IMAGE = false coupe tout côté générateur,
+    pratique pour comparer avec et sans sans toucher aux fiches.
+
+CE QUE ÇA NE FAIT PAS
+  La référence n'est PAS la seed. La seed fige le tirage du hasard ; la référence
+  donne un visage à copier. Les deux se complètent : seed verrouillée + référence +
+  ancre visuelle écrite, c'est là que le personnage devient vraiment stable.
+  Et la photo importée pour la seed ne sert toujours qu'à calculer un nombre :
+  elle n'est jamais envoyée nulle part.
+
+PRUDENCE
+  L'import demande de confirmer que l'image est un personnage généré par IA. Garde
+  cette règle : ne mets jamais la photo d'une personne réelle en référence.

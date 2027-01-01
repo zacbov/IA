@@ -575,7 +575,7 @@
           <input type="file" id="charSeedPhotoFile" accept="image/*" style="display:none;">
           <span id="charSeedPhotoInfo" style="font-size:10px; color:#888;"></span>
         </div>
-        <label style="font-size:11px; color:#aaa;">Image de référence — uniquement une image générée par l'app (⭐ dans la visionneuse). Utilisée par Pollination avec kontext, gptimage, nanobanana, seedream</label>
+        <label style="font-size:11px; color:#aaa;">Image de référence — uniquement une image générée par l'app (⭐ dans la visionneuse). Utilisée par Perchance (générateur permanent) et par Pollination avec kontext, gptimage, nanobanana, seedream</label>
         <div style="display:flex; gap:6px;">
           <input type="text" id="charRef" readonly placeholder="aucune — choisis-en une avec ⭐ dans la galerie" style="flex:1; font-size:12px;">
           <button type="button" id="charRefClear" style="font-size:11px; padding:5px 10px; width:auto;" title="Retirer la référence">✕</button>
@@ -585,6 +585,17 @@
           <input type="file" id="charRefFile" accept="image/*" style="display:none;">
           <span id="charRefInfo" style="font-size:10px; color:#888;">Nécessite le mode permanent Perchance (hébergement de l'image).</span>
         </div>
+        <div style="display:flex; gap:12px; align-items:center; margin-top:8px; flex-wrap:wrap;">
+          <label style="display:flex; align-items:center; gap:5px; font-size:11px; color:#aaa;">
+            <input type="checkbox" id="charRefOn" checked style="width:auto;"> Appliquer aussi sur Perchance
+          </label>
+          <label style="font-size:11px; color:#aaa; display:flex; align-items:center; gap:6px;">Liberté
+            <input type="range" id="charRefBlur" min="0" max="1" step="0.05" value="0.35" style="width:110px;">
+            <b id="charRefBlurVal" style="color:#ccc;">0.35</b>
+          </label>
+        </div>
+        <div style="font-size:10px; color:#778; margin-top:4px; line-height:1.45;">0 = colle au plus près de la référence (mêmes traits, même pose) · 1 = s'en inspire à peine.
+          0,3–0,4 garde le visage en laissant la pose changer. La référence appartient au personnage : elle part AVEC chaque demande, le générateur n'en garde jamais trace.</div>
       </div>
       <div style="margin-top:10px; padding:10px; border:1px solid var(--line); border-radius:8px;">
         <div style="font-size:12px; color:#ccc; margin-bottom:6px;">🧠 Modèle pour résumer la scène (prompts d'image)</div>
@@ -692,7 +703,8 @@
     <button type="button" id="avatarTalk" title="Faire parler l'avatar (test de la voix et des lèvres)">▶ Parler</button>
     <!-- Type d'avatar : « glb » = la femme 3D d'origine (avatar/femme.glb) ; « vrm » = modèle VRM (VRoid…), apparence réglée d'après le persona -->
     <!-- « petite » = ton modèle Humanoit (.glb « Animation rig » ou « Game-ready ») : choisi avec 📂, gardé dans CE navigateur, jamais mis en ligne -->
-    <select id="avatarKind" title="Type d'avatar"><option value="glb">Femme 3D</option><option value="petite">Mon modèle .glb (Humanoit)</option><option value="vrm">VRM</option></select>
+    <select id="avatarKind" title="Type d'avatar"><option value="glb">Femme 3D</option><option value="perfect">Perfect (.glb Humanoit)</option>
+      <option value="petite">Mon modèle .glb (Humanoit)</option><option value="vrm">VRM</option></select>
     <button type="button" id="avatarVrmPick" title="Choisir un modèle .vrm (VRoid Studio, VRoid Hub…) — gardé dans ce navigateur" style="display:none;">📂 .vrm</button>
     <input type="file" id="avatarVrmFile" accept=".vrm,model/gltf-binary,application/octet-stream" style="display:none;">
     <button type="button" id="avatarGlbPick" title="Choisir ton modèle .glb (export Humanoit) — gardé dans ce navigateur, jamais envoyé en ligne" style="display:none;">📂 .glb</button>
@@ -946,6 +958,32 @@ let genPollination = false;
 let pollModel = 'flux';
 let genAIHorde = false;
 let charAnchor = '', charSeedLock = false, charSeed = null, charRef = '';
+
+/* ══ IMAGE DE RÉFÉRENCE PERCHANCE (image-to-image) ═══════════════════════════════
+   PARAMÈTRES MODIFIABLES :
+     REF_BLUR_DEFAULT — liberté laissée au générateur quand la fiche n'en fixe pas.
+                        0 = copie au plus près la référence · 1 = s'en inspire à peine.
+                        0.35 : garde le visage, laisse la pose et le décor changer.
+   POURQUOI ÇA NE MÉLANGE PAS LES PERSONNAGES :
+     le générateur Perchance est partagé par tous les personnages, donc on ne lui fait
+     RIEN retenir. La référence est relue dans la fiche du personnage qui parle, au
+     moment où la demande part, et elle voyage à l'intérieur de cette demande.
+     Une demande sans référence n'en porte aucune : rien ne traîne d'un personnage à l'autre.
+     On relit la fiche par son NOM plutôt que la variable charRef, qui change tout de
+     suite si tu bascules de personnage pendant qu'une image se fabrique. */
+const REF_BLUR_DEFAULT = 0.35;
+function perchanceRefFor(name) {
+  try {
+    if (!name) return null;
+    const ps = loadProfiles(), ig = (ps && ps[name] && ps[name].imageGenerators) || null;
+    if (!ig || ig.charRefOn === false) return null;
+    const url = String(ig.charRef || '').trim();
+    if (!/^https:\/\/\S{8,600}$/.test(url)) return null;
+    let blur = Number(ig.charRefBlur);
+    if (!Number.isFinite(blur)) blur = REF_BLUR_DEFAULT;
+    return { url, blur: Math.min(Math.max(blur, 0), 1), owner: String(name).slice(0, 60) };
+  } catch (e) { return null; }
+}
 let translatePrompts = true;   // traduction FR → EN des éléments du prompt d'image
 const HORDE_DEFAULT_MODELS = [
   // Photoréalistes d'abord (↻ En ligne montre ceux qui ont des workers)
@@ -1058,6 +1096,8 @@ function readImageGeneratorsFromForm() {
     charSeedLock: document.getElementById('charSeedLock').checked,
     charSeed: document.getElementById('charSeed').value.trim(),
     charRef: document.getElementById('charRef').value.trim(),
+    charRefOn: document.getElementById('charRefOn').checked,
+    charRefBlur: Number(document.getElementById('charRefBlur').value),
     hordeModels: hordeFormSel.slice(),
     hordeAdv: readHordeAdvFromForm()
   };
@@ -1120,6 +1160,9 @@ function fillFormFromProfile(name) {
   document.getElementById('charSeedLock').checked = !!igForm.charSeedLock;
   document.getElementById('charSeed').value = igForm.charSeed ?? '';
   document.getElementById('charRef').value = igForm.charRef || '';
+  document.getElementById('charRefOn').checked = igForm.charRefOn !== false;
+  document.getElementById('charRefBlur').value = Number.isFinite(Number(igForm.charRefBlur)) ? Number(igForm.charRefBlur) : REF_BLUR_DEFAULT;
+  document.getElementById('charRefBlurVal').textContent = Number(document.getElementById('charRefBlur').value).toFixed(2);
   hordeFormSel = Array.isArray(igForm.hordeModels) ? igForm.hordeModels.slice() : ['WAI-NSFW-illustrious-SDXL'];
   fillHordeAdvForm(igForm.hordeAdv);
   renderHordeChips();
@@ -2817,7 +2860,7 @@ async function importCharRefImage(file) {
         if (d && d.url) {
           setCharRef(d.url);
           galleryPatch(galleryId, { pubUrl: d.url }).catch(() => {});
-          info.textContent = '✅ Référence définie. Elle sert à Pollination avec kontext, gptimage, nanobanana ou seedream.';
+          info.textContent = '✅ Référence définie pour « ' + (profileName || 'ce personnage') + ' ». Elle sert à Perchance (générateur permanent v11) et à Pollination avec kontext, gptimage, nanobanana ou seedream.';
           return;
         }
       }
@@ -3488,6 +3531,13 @@ async function generatePerchanceViaDaemon(botText) {
   appendMsgEl(card, epoch);
   label.textContent = mobile ? '🎨 Image prête : appuie sur le bouton pour la générer avec Perchance.' : '🎨 Perchance : travail envoyé au générateur permanent…';
 
+  const refFor = perchanceRefFor(profile);   // la fiche de CE personnage, relue maintenant
+  const refLine = document.createElement('small');
+  refLine.style.cssText = 'display:block; margin-top:4px; font-size:10px; color:#8ab;';
+  refLine.textContent = refFor
+    ? '🔗 Référence de « ' + refFor.owner + ' » appliquée (liberté ' + refFor.blur.toFixed(2) + ')'
+    : '';
+  card.appendChild(refLine);
   const prompt = buildPerchancePrompt(botText, 1300);
   const variant = perchanceVariant, tm = perchTiming; let tapAt = 0, postedAt = 0;
   const baseSeed = perchanceSeed();   // les images de ce message : baseSeed, baseSeed + 1…
@@ -3504,7 +3554,8 @@ async function generatePerchanceViaDaemon(botText) {
     if (sentPrompts[1]) tags2[0] = 'A';
   }
   const sentFor = (i) => sentPrompts[i] || sentPrompts[0];
-  console.log('[Perchance permanent] prompts envoyés :', sentPrompts, '| seed', baseSeed, '| négatif :', perchanceNegative());
+  console.log('[Perchance permanent] prompts envoyés :', sentPrompts, '| seed', baseSeed, '| négatif :', perchanceNegative(),
+    '| référence :', refFor ? refFor.owner + ' ' + refFor.url + ' (liberté ' + refFor.blur + ')' : 'aucune');
   const ids = Array.from({ length: N }, (_, i) => id + String.fromCharCode(97 + i)); // …a, …b
   const headers = { 'Content-Type': 'application/json', 'X-App-Secret': password };
   const sleep = (ms) => new Promise(r => setTimeout(r, ms));
@@ -3515,7 +3566,8 @@ async function generatePerchanceViaDaemon(botText) {
       body: JSON.stringify({
         token, id, prompt: sentPrompts[0], prompts: sentPrompts.length > 1 ? Array.from({ length: N }, (_, i) => sentFor(i)) : undefined, count: N, seed: baseSeed,
         resolution: imageSize().w + 'x' + imageSize().h, guidanceScale: perchanceOpts().guidance, replace: true, // le dernier message prime
-        negativePrompt: perchanceNegative()
+        negativePrompt: perchanceNegative(),
+        referenceImage: refFor || undefined   // voyage AVEC la demande : le générateur ne retient rien
       })
     });
     if (!res.ok) throw new Error('Worker HTTP ' + res.status);
@@ -4160,14 +4212,52 @@ async function prepareTranslations(botText) {
   if (!sceneCache.has(botText)) await toEnglish(extractActionRaw(botText));
 }
 
+/* ══ LONGUEUR DE L'ACTION RETENUE — PARAMÈTRES MODIFIABLES ═══════════════════
+   ACTION_MAX       : message ordinaire (gestes entre *astérisques*, ou narration).
+                      C'était 200 pour la narration : un message un peu long se faisait
+                      couper AU MILIEU D'UN MOT, et tout ce qui suivait — l'action elle-même —
+                      était perdu. 320 laisse passer un paragraphe entier.
+   ACTION_MAX_LABEL : message qui écrit « ACTION: … » noir sur blanc. Plus large, parce que
+                      là on sait exactement ce qui compte : ce qui suit l'étiquette.
+   Plus grand = l'action prend plus de place dans le prompt, au détriment de la description. */
+const ACTION_MAX = 320;
+const ACTION_MAX_LABEL = 400;
+// L'action ne répète pas ce que la description dit déjà : quand tu colles la description du
+// personnage dans ton message, elle arrivait DEUX fois (une fois comme description, une fois
+// dans l'action) et mangeait la place de l'action elle-même.
+function dropSaidAlready(actionList, subjList) {
+  const seen = new Set((subjList || []).map((x) => String(x).toLowerCase().trim()).filter(Boolean));
+  if (!seen.size) return actionList;
+  return actionList.filter((x, i) => i === 0 || !seen.has(String(x).toLowerCase().trim()));
+}
+// Coupe à la virgule ou au point le plus proche — jamais au milieu d'un mot.
+function cutAtPhrase(t, max) {
+  const s = String(t || '').trim();
+  if (s.length <= max) return s;
+  const cut = s.slice(0, max);
+  let i = Math.max(cut.lastIndexOf(','), cut.lastIndexOf('.'), cut.lastIndexOf(';'));
+  return (i > max * 0.5 ? cut.slice(0, i) : cut.replace(/\s+\S*$/, '')).trim().replace(/[,;\s]+$/, '');
+}
+const FRAMING_WORDS = /[^,\n.]*\b(?:(?:extreme\s+)?close[- ]?up|wide shot|full[- ]body|pov|first[- ]person|over[- ]the[- ]shoulder|low[- ]angle|high[- ]angle|from behind|rear view|macro)\b[^,\n.]*/i;
 function extractActionRaw(botText) {
-  const actions = [...botText.matchAll(/\*([^*]+)\*/g)]
+  const t = String(botText || '');
+  // « ACTION: … » écrit explicitement (c'est la convention de l'outil, et celle que tu tapes) :
+  // c'est ça, l'action — pas les 200 premiers caractères du message, qui ne sont souvent que la
+  // description du personnage, déjà présente par ailleurs. Le cadrage écrit plus haut
+  // (« extreme close up on breast ») est gardé devant, sinon il serait perdu avec le reste.
+  const lab = t.match(/\bACTION\s*:\s*([\s\S]+)$/i);
+  if (lab) {
+    const fr = t.slice(0, lab.index).match(FRAMING_WORDS);
+    const act = lab[1].replace(/\s+/g, ' ').trim().replace(/[.!?…]+$/, '');
+    return cutAtPhrase((fr ? fr[0].trim() + ', ' : '') + act, ACTION_MAX_LABEL);
+  }
+  const actions = [...t.matchAll(/\*([^*]+)\*/g)]
     .map(m => m[1].trim().replace(/[.!?…]+$/, ''))
     .filter(Boolean);
-  if (actions.length) return actions.join(', ').slice(0, 300);
+  if (actions.length) return cutAtPhrase(actions.join(', '), ACTION_MAX);
   // Pas d'action entre astérisques : on retire les dialogues (non visuels) avant de couper.
-  const narration = botText.replace(/"[^"]*"/g, '').replace(/\s+/g, ' ').trim();
-  return (narration || botText).slice(0, 200).trim();
+  const narration = t.replace(/"[^"]*"/g, '').replace(/\s+/g, ' ').trim();
+  return cutAtPhrase(narration || t, ACTION_MAX);
 }
 
 function extractAction(botText) {
@@ -4565,9 +4655,21 @@ function lookAtCamera(id, actionText) {
   return LOOK_BACK_IDS.includes(id) ? 'she looks back over her shoulder at the camera' : 'she looks at the camera';
 }
 // combien d'indices de placement des corps l'action contient déjà (couchée, à genoux, debout, à califourchon…)
+// « 🚫 Aucun cadrage » veut dire : l'outil n'ajoute AUCUNE phrase de caméra. Mais si TON
+// message écrit lui-même « extreme close up on … », c'est la seule indication de cadrage
+// disponible : on la suit pour trier la description (sinon le pubis, les bottes et les bas
+// arrivent dans un gros plan sur la poitrine).
+const TEXT_CLOSEUP = /\b(?:extreme\s+)?close[- ]?up\b|\bmacro shot\b/i;
 const GEOMETRY_ENOUGH = 2;   // à partir de combien on ne rajoute plus la description du catalogue (3 = la rajouter plus souvent)
+/* Indices de géométrie : à partir de GEOMETRY_ENOUGH, le message décrit assez les corps
+   pour qu'on ne recolle PAS la pose du catalogue par-dessus (elle la contredirait).
+   PARAMÈTRE MODIFIABLE : ajoute ici tes propres tournures si une pose écrite à la main
+   se fait encore écraser par celle de la fiche de scène.
+   Ajoutés : le corps en contact ou en tension (cambrée, tête en arrière, pressée contre,
+   entre ses seins, mains sur les hanches, jambes autour…). Sans eux, une pose écrite
+   entièrement à la main comptait 0 et le catalogue reprenait la main. */
 function geometryCues(t) {
-  return (String(t || '').match(/\b(lies|lying|lie|kneel\w*|stand\w*|straddl\w*|astride|squat\w*|all fours|bent (over|forward)|sits?|sitting|on (her|his) (back|side|stomach)|legs (wrapped|spread|raised|lifted|locked)|knees (pulled|pressed)|behind her|on top of)\b/gi) || []).length;
+  return (String(t || '').match(/\b(lies|lying|lie|kneel\w*|stand\w*|straddl\w*|astride|squat\w*|all fours|bent (over|forward)|sits?|sitting|on (her|his) (back|side|stomach)|legs? (wrapped|spread|raised|lifted|locked|around|over)|knees (pulled|pressed)|behind her|on top of|arch\w+|tilt\w+|press\w+ (against|into|onto)|between (her|his) (breasts|tits|thighs|legs)|grip\w+|grab\w+|hold\w+ (her|his)|hands? (on|behind|gripping|pinning)|pinned|hovering|face ?down|head (back|tilted|thrown)|facing (her|him|away)|against the (wall|bed|table|door))\b/gi) || []).length;
 }
 // Historique des positions (par profil) : les suggestions évitent les dernières utilisées → plus de diversité
 function posHistPush(id) {
@@ -4592,8 +4694,8 @@ function buildCompactPerchancePrompt(botText) {
   autoOrient = auto ? auto.orient : '';
   const shot = preset || (auto ? auto.shot : '');
   if (shot || noShotMode()) action = stripFraming(action);
-  const zone = isCloseupShot() ? closeupZone(action) : null;                 // gros plan : seulement ce qui est dans le cadre
-  const actionL = zoneFilter(withPositionDetail(dedupePhrases([...prioritizePhrases(dedupePhrases(toPhrases(action))), ...scenePositionPhrases(sh, action)]), action, sh), zone, 'action').map(castify);
+  const zone = (isCloseupShot() || (noShotMode() && TEXT_CLOSEUP.test(action))) ? closeupZone(action) : null;          // gros plan : seulement ce qui est dans le cadre
+  const actionL = dropSaidAlready(zoneFilter(withPositionDetail(dedupePhrases([...prioritizePhrases(dedupePhrases(toPhrases(action))), ...scenePositionPhrases(sh, action)]), action, sh), zone, 'action'), subjectList(sh)).map(castify);
   { const sp = sceneHasPartner(action) ? secondPartnerPhrase((positionFor(action + ', ' + (sh.position || '')) || {}).id) : ''; if (sp) actionL.splice(1, 0, sp); }   // 2e partenaire juste après l'acte principal
   const subj = subjectList(sh), core = subj[0] || 'a woman';
   // traits clés (gardés en priorité) : couleur / longueur des cheveux, couleur des yeux, peau, silhouette, poitrine, hanches
@@ -4675,8 +4777,8 @@ function buildPerchancePrompt(botText, maxLen, compact, mode) {
   // action d'abord, décor ensuite ; aucune expression n'est coupée en son milieu
   const actionText = (shot || noShotMode()) ? stripFraming(rawAction) : rawAction;
   const sh = sceneOn() ? getSceneSheet() : {};
-  const zone = isCloseupShot() ? closeupZone(actionText) : null;            // gros plan : seulement ce qui est dans le cadre
-  const actionAll = zoneFilter(withPositionDetail(dedupePhrases([...prioritizePhrases(dedupePhrases(toPhrases(actionText))), ...scenePositionPhrases(sh, actionText), ...sceneLocationPhrases(sh, actionText)]), actionText, sh), zone, 'action');
+  const zone = (isCloseupShot() || (noShotMode() && TEXT_CLOSEUP.test(rawAction))) ? closeupZone(actionText) : null;   // gros plan : seulement ce qui est dans le cadre
+  const actionAll = dropSaidAlready(zoneFilter(withPositionDetail(dedupePhrases([...prioritizePhrases(dedupePhrases(toPhrases(actionText))), ...scenePositionPhrases(sh, actionText), ...sceneLocationPhrases(sh, actionText)]), actionText, sh), zone, 'action'), subjectList(sh));
   actionAll.splice(0, actionAll.length, ...actionAll.map(castify));
   const outfit0 = fitPhrases(zoneFilter(dedupePhrases(toPhrases(outfitForPrompt(sh))), zone), 320).join(', ');   // tenue : toujours présente, attachée à elle
   const outfitPart = outfit0 && !/nude|naked/i.test(outfit0) ? 'she wears ' + outfit0 : outfit0;
@@ -5200,6 +5302,9 @@ document.getElementById('hAdvPreset').addEventListener('change', (e) => {
   e.target.value = '';
 });
 document.getElementById('charRefClear').addEventListener('click', () => { document.getElementById('charRef').value = ''; });
+document.getElementById('charRefBlur').addEventListener('input', (e) => {
+  document.getElementById('charRefBlurVal').textContent = Number(e.target.value).toFixed(2);
+});
 document.getElementById('charSeedPhoto').addEventListener('click', () => document.getElementById('charSeedPhotoFile').click());
 document.getElementById('charSeedPhotoFile').addEventListener('change', async (e) => {
   const f = e.target.files && e.target.files[0]; e.target.value = '';

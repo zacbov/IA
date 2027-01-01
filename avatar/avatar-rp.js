@@ -73,7 +73,8 @@ let CAST = { mode: 'man', desc: '' }, PMODEL = 'homme';   // partenaires (profil
 /* ---------- [Humanoit] modèle .glb personnel, gardé dans ce navigateur (IndexedDB) : jamais publié sur le site ----------
    PARAMÈTRES MODIFIABLES : fichiers essayés dans l'ordre quand aucun modèle n'est enregistré dans le navigateur. */
 // Noms acceptés pour « Mon modèle .glb (Humanoit) » : le premier trouvé est chargé. Ajoute le tien ici si tu le nommes autrement.
-export const MODEL_FILES = { petite: ['avatar/petite.glb', 'avatar/humanoit.glb', 'avatar/mon-modele.glb', 'avatar/femme-humanoit.glb', 'avatar/modele.glb'],
+export const MODEL_FILES = { perfect: ['avatar/perfect.glb'],
+  petite: ['avatar/petite.glb', 'avatar/humanoit.glb', 'avatar/mon-modele.glb', 'avatar/femme-humanoit.glb', 'avatar/modele.glb'],
   glb: ['avatar/femme.glb', 'avatar/femme_base.glb'], partner: ['avatar/homme.glb', 'avatar/man.glb'] };
 const idb = () => new Promise((ok, ko) => { const r = indexedDB.open('avatarGlb', 1); r.onupgradeneeded = () => r.result.createObjectStore('models'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
 async function idbDo(mode, fn) { const db = await idb(); return new Promise((ok, ko) => { const tx = db.transaction('models', mode), rq = fn(tx.objectStore('models')); tx.oncomplete = () => ok(rq && rq.result); tx.onerror = () => ko(tx.error); }); }
@@ -108,11 +109,13 @@ async function start(stage, o = {}) {
   if (starting) return starting;
   starting = (async () => {
     let sources = [o.glb || 'avatar/femme.glb', o.fallback || 'avatar/femme_base.glb'];
-    if (!o.glb && o.kind === 'petite') {                         // modèle Humanoit : d'abord celui enregistré dans le navigateur, puis le fichier local, puis la femme d'origine
+    if (!o.glb && (o.kind === 'petite' || o.kind === 'perfect')) {   // modèle Humanoit : d'abord celui enregistré dans le navigateur, puis le fichier local, puis la femme d'origine
       const rec = await modelGet('_');
       if (modelUrl) { URL.revokeObjectURL(modelUrl); modelUrl = null; }
       if (rec && rec.blob) modelUrl = URL.createObjectURL(rec.blob);
-      sources = [modelUrl, ...MODEL_FILES.petite, ...MODEL_FILES.glb].filter(Boolean);
+      const first = o.kind === 'perfect' ? MODEL_FILES.perfect : MODEL_FILES.petite;
+      const second = o.kind === 'perfect' ? MODEL_FILES.petite : MODEL_FILES.perfect;
+      sources = [modelUrl, ...first, ...second, ...MODEL_FILES.glb].filter(Boolean);
     }
     let err = null;
     for (const glb of sources) {
@@ -132,7 +135,9 @@ async function start(stage, o = {}) {
     try { PARTNER = installPartner && POSE ? installPartner(A, POSE, o.partner || {}) : null; } catch (e) { PARTNER = null; console.warn('[Avatar] partenaire non installé :', e); }
     if (PARTNER) applyCast();   // homme réaliste en arrière-plan : le mannequin s'affiche en attendant
     // détails intimes + vêtements gardés : pour le modèle Humanoit (squelette Unreal) ; o.anatomy = true pour les autres modèles
-    try { ANAT = installAnatomy && (A.rig.ue || o.anatomy) ? installAnatomy(A, typeof o.anatomy === 'object' ? o.anatomy : {}) : null; if (ANAT) { ANAT.legs = LEGS; ANAT.setPersona(personaIntimate(LOOK)); } } catch (e) { ANAT = null; console.warn('[Avatar] détails intimes non installés :', e); }
+    // nu = pas de vêtements dans le modèle : on peut peindre les détails intimes (Humanoit, Perfect…)
+    const nudeBody = !!(A.rig.ue || (A.rig.body && !A.rig.meshes.some((m) => /shirt|pant|dress|jean|top|boot|skirt|denim/i.test(m.name || ''))));
+    try { ANAT = installAnatomy && (nudeBody || o.anatomy) ? installAnatomy(A, typeof o.anatomy === 'object' ? o.anatomy : {}) : null; if (ANAT) { ANAT.legs = LEGS; ANAT.setPersona(personaIntimate(LOOK)); } } catch (e) { ANAT = null; console.warn('[Avatar] détails intimes non installés :', e); }
     try { JIGGLE = installJiggle ? installJiggle(A, o.jiggle || {}) : null; } catch (e) { JIGGLE = null; console.warn('[Avatar] rebond non installé :', e); }
     try { FLUID = installFluid ? installFluid(A, POSE, o.fluid || {}) : null; } catch (e) { FLUID = null; console.warn('[Avatar] fluide non installé :', e); }
     try { SHAPE = installShape ? installShape(A, JIGGLE, o.shape || {}) : null; applyShape(); } catch (e) { SHAPE = null; console.warn('[Avatar] morphologie non installée :', e); }

@@ -105,7 +105,7 @@ export class Rig {
   constructor(root) {
     this.root = root; this.bones = {}; this.tpose = {}; this.out = {}; this.fingers = { Left: [], Right: [] }; this.thumbs = { Left: [], Right: [] }; this.l1 = {}; this.l2 = {}; this.meshes = []; this.morphs = []; this.fingL = {}; this.palmL = {};
     root.traverse((o) => {
-      if (o.isBone) { const k = o.name.replace(/^mixamorig[_:]/, ''); this.bones[k] = o; this.tpose[k] = o.quaternion.clone(); }
+      if (o.isBone) { const k = o.name.replace(/^mixamorig[_: ]?/i, ''); this.bones[k] = o; this.tpose[k] = o.quaternion.clone(); }
       if (o.isSkinnedMesh) { o.frustumCulled = false; this.meshes.push(o); if (o.morphTargetDictionary) { this.body = o; this.dict = o.morphTargetDictionary; this.morphs.push(o); } }
     });
     if (!this.body) { this.body = this.meshes.find((m) => /^body/i.test(m.name)) || this.meshes[0]; this.dict = this.body && this.body.morphTargetDictionary || {}; }   // modèle sans expressions

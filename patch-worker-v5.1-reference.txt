@@ -1,0 +1,71 @@
+════════════════════════════════════════════════════════════════════════
+ ROUTEUR IA — CORRECTIF v5.1 : image de référence par personnage
+════════════════════════════════════════════════════════════════════════
+
+Tu as déployé le Worker v5.0 et je ne l'ai pas sous les yeux : voici le correctif
+à appliquer à TON fichier. Il n'ajoute qu'un bloc, il n'en retire aucun.
+
+POURQUOI : le Worker recopie les travaux champ par champ (liste blanche).
+Tout champ inconnu est jeté. Sans ce bloc, l'image de référence envoyée par le chat
+n'atteint jamais le générateur et il ne se passe rien.
+
+CE QU'IL FAIT : il laisse passer « referenceImage », et seulement une adresse https
+(l'image est déjà hébergée par l'étape d'import). Une adresse data: est refusée :
+ça garderait des centaines de kilo-octets dans la file d'attente.
+
+────────────────────────────────────────────────────────────────────────
+ 1. TROUVE CE BLOC (dans le traitement de « perchance-job ») :
+────────────────────────────────────────────────────────────────────────
+
+        // v4.8 : un prompt par image (facultatif) ; les générateurs plus anciens utilisent « prompt » pour toutes les images
+        if (Array.isArray(jb.prompts)) {
+          const ps = jb.prompts.filter((x) => typeof x === 'string' && x.trim()).slice(0, 4).map((x) => x.slice(0, 3000));
+          if (ps.length) genJob.prompts = ps;
+        }
+
+────────────────────────────────────────────────────────────────────────
+ 2. COLLE CECI JUSTE APRÈS (avant la ligne « const replace = … ») :
+────────────────────────────────────────────────────────────────────────
+
+        // v5.1 : image de référence du personnage (image-to-image).
+        // Elle voyage À L'INTÉRIEUR du travail : le générateur Perchance, partagé par
+        // tous les personnages, n'en garde jamais trace — donc aucun mélange possible.
+        // Seules les adresses https passent : l'image a déjà été hébergée à l'import,
+        // et une image en data: alourdirait chaque travail de plusieurs centaines de Ko.
+        if (jb.referenceImage && typeof jb.referenceImage === 'object') {
+          const refUrl = String(jb.referenceImage.url || '');
+          if (/^https:\/\/\S{8,600}$/.test(refUrl)) {
+            const refBlur = Number(jb.referenceImage.blur);
+            genJob.referenceImage = {
+              url: refUrl,
+              blur: Number.isFinite(refBlur) ? Math.min(Math.max(refBlur, 0), 1) : 0.35,
+            };
+            if (typeof jb.referenceImage.owner === 'string') {
+              genJob.referenceImage.owner = jb.referenceImage.owner.slice(0, 60);
+            }
+          }
+        }
+
+────────────────────────────────────────────────────────────────────────
+ 3. (facultatif) En haut du fichier, ajoute la ligne de version :
+────────────────────────────────────────────────────────────────────────
+
+   v5.1 : /proxy/perchance-job laisse passer « referenceImage » {url, blur, owner} —
+          image de référence par personnage, transmise au générateur avec le travail.
+
+────────────────────────────────────────────────────────────────────────
+ VÉRIFIER QUE C'EST PASSÉ
+────────────────────────────────────────────────────────────────────────
+ 1. Déploie le Worker, puis recharge le générateur permanent (panneau v11).
+ 2. Dans le chat, demande une image avec un personnage qui a une référence.
+ 3. Sous la carte « génération en cours », tu dois lire :
+      🔗 Référence de « <personnage> » appliquée (liberté 0.35)
+    → le chat l'a bien envoyée.
+ 4. Dans le journal du générateur (en bas du panneau Perchance) :
+      ↳ référence de « <personnage> » · liberté 0.35
+      génération : 6.2 s (avec référence)
+    → le Worker l'a transmise ET le plugin l'a acceptée.
+ 5. Si le journal dit « référence non acceptée … on refait SANS référence », c'est
+    que le plugin Perchance n'accepte pas « referenceImage » : l'image est produite
+    normalement, rien n'est perdu, mais l'ancrage du visage ne marchera pas par ce
+    chemin. Dis-le-moi, on passera par l'ancre visuelle et la seed.
