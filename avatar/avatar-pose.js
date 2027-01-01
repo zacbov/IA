@@ -113,11 +113,16 @@ export const FACE_EXPR = {
 // mouth = bouche entrouverte en permanence ; moan = ouverture ajoutée à chaque coup ; keep = part de l'expression d'émotion gardée sur la bouche.
 export const FACE_LIFE = {
   calm:      { mouth: 0,    moan: 0,    keep: 1,    every: [2.5, 5],   pick: { smile: 0.3, closed: 0.12, kiss: 0.05 } },
-  flirt:     { mouth: 0.05, moan: 0.06, keep: 0.8,  every: [2, 4],     pick: { smile: 0.35, bite: 0.15, closed: 0.12, kiss: 0.06 } },
-  erotic:    { mouth: 0.14, moan: 0.5,  keep: 0.3,  every: [1.2, 3],   pick: { moan: 0.3, closed: 0.2, bite: 0.12, strain: 0.1, smile: 0.08, gasp: 0.08, roll: 0.05 } },
-  climax:    { mouth: 0.3,  moan: 0.72, keep: 0.15, every: [0.8, 1.8], pick: { ahegao: 0.3, roll: 0.22, strain: 0.18, gasp: 0.15, closed: 0.1 } },
-  aftermath: { mouth: 0.12, moan: 0.1,  keep: 0.5,  every: [2, 4.5],  pick: { closed: 0.4, smile: 0.3, moan: 0.1 } },
+  flirt:     { mouth: 0.02, moan: 0.06, keep: 0.8,  every: [2, 4],     pick: { smile: 0.35, bite: 0.15, closed: 0.12, kiss: 0.06 } },
+  erotic:    { mouth: 0.04, moan: 0.6,  keep: 0.3,  every: [1.2, 3],   pick: { moan: 0.3, closed: 0.2, bite: 0.12, strain: 0.1, smile: 0.08, gasp: 0.08, roll: 0.05 } },
+  climax:    { mouth: 0.12, moan: 0.85, keep: 0.15, every: [0.8, 1.8], pick: { ahegao: 0.3, roll: 0.22, strain: 0.18, gasp: 0.15, closed: 0.1 } },
+  aftermath: { mouth: 0.05, moan: 0.12, keep: 0.5,  every: [2, 4.5],  pick: { closed: 0.4, smile: 0.3, moan: 0.1 } },
 };
+/* Beaucoup de modèles sont exportés LÈVRES ENTROUVERTES : au repos, la bouche reste ouverte quoi qu'on fasse.
+   On referme donc activement quand elle n'est pas censée être ouverte (cible ARKit « mouthClose », ignorée
+   par les modèles qui ne l'ont pas). 0 = ne rien corriger, 0.6 = bouche bien fermée au repos. */
+export const FACE_REST_CLOSE = 0.45;
+export const FACE_JAW = 0.8;       // force de l'ouverture de mâchoire (1 = pleine amplitude du modèle)
 // Mimiques imposées par l'acte, quelle que soit l'étape (elle a la bouche occupée).
 export const FACE_BY_KIND = { oral: { suck: 0.55, closed: 0.15, roll: 0.12, strain: 0.1 }, lick: { tongue: 0.5, moan: 0.2, closed: 0.15, roll: 0.1 } };
 /* ===== MOUVEMENT (PARAMÈTRES MODIFIABLES) =====
@@ -304,7 +309,9 @@ export function installPose(api, opts = {}) {
     const want = {}, E = FACE_EXPR[FL.phase] || {};
     for (const n in E) want[n] = E[n] * (FL.phase === 'ahegao' || FL.phase === 'roll' ? Math.max(0.5, amp) : 1);
     // bouche rythmée par-dessus la mimique (jamais en dessous : on garde la plus ouverte des deux)
-    want.jawOpen = Math.max(want.jawOpen || 0, open * 0.95);
+    want.jawOpen = Math.max(want.jawOpen || 0, open) * FACE_JAW;
+    const shut = FACE_REST_CLOSE * Math.max(0, 1 - (want.jawOpen || 0) * 4 - (E.mouthPucker || 0) - (E.mouthFunnel || 0));
+    if (shut > 0.01) want.mouthClose = Math.max(want.mouthClose || 0, shut);   // lèvres refermées quand elle ne gémit pas
     want.mouthLowerDownLeft = Math.max(want.mouthLowerDownLeft || 0, open * 0.45);
     want.mouthLowerDownRight = Math.max(want.mouthLowerDownRight || 0, open * 0.45);
     want.browInnerUp = Math.max(want.browInnerUp || 0, 0.45 * amp * env);

@@ -21,7 +21,9 @@ export const PARTNER_OPTS = {
   height: 1.82,     // taille de l'homme réaliste (avatar/homme.glb) en mètres, multipliée par « size »
   futaScale: 1.04,  // partenaire femme à pénis (copie du corps de la femme) : taille relative
   futaSkin: '#d9a98d', // couleur de son sexe (procédural)
-  penisScale: 1.35, // homme réaliste : grosseur du sexe en érection (1 = celui du modèle)
+  penisScale: 1.15, // grosseur du sexe (1 = proportions normales, 1.4 = très gros)
+  penisLength: 1,   // longueur (1 = la distance calculée entre le bassin et la cible)
+  glansColor: '#b9705f',  // couleur du gland (un peu plus rouge que la peau)
   shadows: true,    // ombres douces au sol sous les corps
 };
 /* 2e partenaire (2 hommes, 2 femmes à pénis…) : où il se place selon la position du 1er
@@ -148,6 +150,49 @@ export function installPartner(api, poseApi, opts = {}) {
     c.quaternion.setFromUnitVectors(Yax, d.divideScalar(L)); c.scale.set(1, L, 1);
   }
   function blob(sx, sy, sz) { const m = new T.Mesh(sphG, mat); m.scale.set(sx, sy, sz); caps.add(m); return m; }
+
+  /* ----- SEXE (modelé, pas une capsule) -----------------------------------------------------------
+     Un profil tourné autour de l'axe : hampe, bourrelet de la couronne, gland bombé. Le maillage fait
+     1 de long sur l'axe Y (base en 0) : on l'étire ensuite entre le bassin et la cible, et on règle la
+     grosseur à part. Le gland est teinté par couleur de sommet (un seul matériau, donc un seul appel).
+     PARAMÈTRES MODIFIABLES : le profil ci-dessous, en fractions de la longueur. */
+  const PENIS_PROFILE = [                                              // [rayon relatif, position sur la longueur]
+    [0.00, 0.00], [0.135, 0.005], [0.145, 0.03], [0.142, 0.18], [0.138, 0.42], [0.134, 0.60], [0.128, 0.70],
+    [0.122, 0.745], [0.150, 0.775], [0.156, 0.80], [0.150, 0.85], [0.134, 0.91], [0.105, 0.955], [0.055, 0.985], [0.00, 1.0],
+  ];
+  function makePenis() {
+    const pts = PENIS_PROFILE.map(([r, y]) => new T.Vector2(Math.max(r, 0.0001), y));
+    const g = new T.LatheGeometry(pts, 26);
+    const pos = g.attributes.position, col = new Float32Array(pos.count * 3), c1 = new T.Color(1, 1, 1), c2 = new T.Color(O.glansColor);
+    for (let i = 0; i < pos.count; i++) {                              // teinte du gland : mélange progressif à partir de la couronne
+      const y = pos.getY(i), k = Math.max(0, Math.min(1, (y - 0.70) / 0.12));
+      const c = c1.clone().lerp(c2, k * 0.85);
+      col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+    }
+    g.setAttribute('color', new T.BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    const m = new T.MeshStandardMaterial({ color: 0xd8a389, roughness: 0.42, metalness: 0, vertexColors: true });
+    const mesh = new T.Mesh(g, m); mesh.castShadow = true; mesh.frustumCulled = false;
+    const ballsG = new T.Mesh(sphG, m); ballsG.castShadow = true;
+    const grp = new T.Group(); grp.add(mesh, ballsG); grp.visible = false; group.add(grp);
+    return { grp, mesh, balls: ballsG, mat: m };
+  }
+  let PEN = null;
+  function penisPlace(W, q) {                                          // entre le bassin et la cible, orienté vers elle
+    if (!PEN) PEN = makePenis();
+    const on = !!O.anatomy && st.ok;
+    PEN.grp.visible = on; if (!on) return;
+    const d = W.tip.clone().sub(W.P), L = Math.max(0.04, d.length()) * O.penisLength;
+    PEN.mesh.position.copy(W.P);
+    PEN.mesh.quaternion.setFromUnitVectors(Yax, d.normalize());
+    // le profil est donné en fractions de la longueur : la grosseur suit donc la longueur, × penisScale
+    const girth = L * O.penisScale * (MODEL && MODEL.kind === 'femme' ? 0.95 : 1);
+    PEN.mesh.scale.set(girth, L, girth);
+    PEN.balls.position.copy(W.balls); PEN.balls.quaternion.copy(q);
+    PEN.balls.scale.set(0.26 * girth, 0.21 * girth, 0.23 * girth);
+    const skin = MODEL && MODEL.kind === 'femme' ? new T.Color(O.futaSkin) : new T.Color(0xd8a389).multiplyScalar(TONE_MUL[O.tone] ?? 1);
+    PEN.mat.color.copy(skin);
+  }
   const S_ = O.size;
   let B = mannequinB(S_);
   const parts = {
@@ -423,10 +468,7 @@ export function installPartner(api, poseApi, opts = {}) {
       Dq['foot_' + a] = swing(Dq['calf_' + a], dir('foot_' + a, 'toe_end_' + a), to.clone().sub(WP['foot_' + a]));
       if (bn['ball_' + a]) Dq['ball_' + a] = Dq['foot_' + a].clone();
     }
-    if (bn.penis) {                                                    // sexe en érection, orienté vers elle ; caché si anatomy = false
-      fk('penis', 'pelvis'); Dq.penis = swing(Dq.pelvis, dir('penis', 'penis_end'), W.tip.clone().sub(WP.penis));
-      bn.penis.scale.setScalar(O.anatomy ? O.penisScale : 0.001);
-    }
+    if (bn.penis) bn.penis.scale.setScalar(0.001);                     // celui du modèle est grossier : on le masque, le sexe modelé prend sa place
     for (const b of M.all) b.quaternion.copy(M.restLocal.get(b));     // os intermédiaires : position de repos par rapport à leur parent
     M.root.updateMatrixWorld(true);
     for (const n of ORDER) {
@@ -435,10 +477,7 @@ export function installPartner(api, poseApi, opts = {}) {
       b.parent.updateWorldMatrix(true, false); b.parent.getWorldQuaternion(tq);
       b.quaternion.copy(tq.invert().multiply(want));
     }
-    // femme à pénis : sexe procédural (érection, gros gland)
-    const fut = M.kind === 'femme' && O.anatomy;
-    futa.shaft.visible = futa.glans.visible = futa.balls.visible = fut;
-    if (fut) { place(futa.shaft, W.P, W.tip); futa.glans.position.copy(W.tip); futa.balls.position.copy(W.balls); }
+    futa.shaft.visible = futa.glans.visible = futa.balls.visible = false;   // remplacés par le sexe modelé (penisPlace)
   }
   const futaMat = new T.MeshStandardMaterial({ color: new T.Color(O.futaSkin), roughness: 0.5 });
   const futa = (() => {
@@ -463,8 +502,7 @@ export function installPartner(api, poseApi, opts = {}) {
     place(P.neck, W.neck, W.head.clone().lerp(W.neck, 0.45));
     place(P.upL, W.shL, W.elL); place(P.upR, W.shR, W.elR); place(P.foL, W.elL, W.wrL); place(P.foR, W.elR, W.wrR); place(P.haL, W.wrL, W.handL); place(P.haR, W.wrR, W.handR);
     place(P.thL, W.hipL, W.kneeL); place(P.thR, W.hipR, W.kneeR); place(P.shL, W.kneeL, W.ankleL); place(P.shR, W.kneeR, W.ankleR); place(P.ftL, W.ankleL, W.toeL); place(P.ftR, W.ankleR, W.toeR);
-    place(P.shaft, W.P, W.tip); P.balls.position.copy(W.balls); P.balls.quaternion.copy(q); P.glans.position.copy(W.tip);
-    P.shaft.visible = P.balls.visible = P.glans.visible = !!O.anatomy;
+    P.shaft.visible = P.balls.visible = P.glans.visible = false;       // remplacés par le sexe modelé (penisPlace)
   }
 
   /* ----- liaison avec la femme : ses mains, son regard, la caméra ----- */
@@ -543,6 +581,7 @@ export function installPartner(api, poseApi, opts = {}) {
       root.updateMatrixWorld(true);
       J = solve(dt);
       if (MODEL) drive(J); else draw(J);
+      penisPlace(J.W, J.q);   // le sexe modelé, commun à l'homme, à la femme à pénis et au mannequin
       if (bed.visible) { const c = J.W.pelvis.clone().lerp(jw('Hips'), 0.5); bed.position.set(c.x, -0.11, c.z); bed.quaternion.setFromUnitVectors(V(0, 0, 1), horiz(J.W.head.clone().sub(J.W.ankleL))); }
       if (!group.visible) { group.visible = true; hook(true); }
       st.ok = true; st.err = '';

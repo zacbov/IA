@@ -216,3 +216,29 @@ AUTRES
     lâcher une goutte (FLUID_OPTS : wet, sag, shed).
   - Les expressions venues de l'outil de santé sont adoucies et leurs gestes remis à neutre
     (plus de main sur le ventre ni de regard à la montre). RP_SOFT dans avatar-rp.js.
+
+=========================================================
+MISE À JOUR : SEXE MODELÉ, BOUCHE FERMÉE, PARTIES INTIMES
+=========================================================
+
+LE SEXE EST MAINTENANT MODELÉ (avatar-partner.js)
+  Avant : l'homme réaliste utilisait la géométrie de son .glb, grossière et déformée par l'animation,
+  et la femme à pénis avait un simple cylindre. En fellation, de près, c'était raté.
+  Maintenant : une forme tournée (hampe, bourrelet de la couronne, gland bombé), teintée par couleur de
+  sommet (gland plus rouge), la même pour les trois cas : homme réaliste, femme à pénis, mannequin.
+  Celui du modèle .glb est masqué. La couleur suit la peau du partenaire.
+  Réglages (PARTNER_OPTS) : penisScale (grosseur, 1 = proportions normales), penisLength, glansColor.
+  Le profil lui-même est dans PENIS_PROFILE, en fractions de la longueur : c'est là qu'on change la forme.
+
+BOUCHE TOUJOURS OUVERTE SUR LE MODÈLE HUMANOIT
+  Ce modèle est exporté LÈVRES ENTROUVERTES : au repos, la bouche reste ouverte quoi qu'on fasse.
+  On la referme donc activement (cible ARKit « mouthClose »), et on rouvre quand elle gémit.
+  FACE_REST_CLOSE (0.45) = à quel point on referme au repos ; FACE_JAW (0.8) = amplitude d'ouverture.
+  Les paliers d'ouverture permanente ont aussi été baissés : la bouche s'ouvre sur le coup, puis se referme.
+
+PARTIES INTIMES (avatar-anatomy.js)
+  Le sexe n'est plus un simple dessin à plat : les sommets sont déplacés. Grandes lèvres bombées,
+  fente creusée, capuchon, et mont de Vénus légèrement bombé. La zone est plus large et descend plus bas.
+  Couleurs : petites lèvres plus rouges, fente dans l'ombre, clitoris sous le capuchon.
+  Humidité : la peau devient brillante sur la fente et l'intérieur (rugosité abaissée).
+  Réglages : vulvaRelief (hauteur du relief en mètres, 0 = comme avant), wet (brillance), bump.

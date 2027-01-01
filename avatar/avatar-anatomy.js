@@ -19,6 +19,8 @@ export const ANATOMY_OPTS = {
   nippleTint: [0.70, 0.47, 0.46],      // téton
   vulvaTint: [0.86, 0.58, 0.60],       // intérieur des lèvres
   bump: 1.0,                           // force du relief (0 = plat, 2 = très marqué)
+  vulvaRelief: 0.006,                  // relief des grandes lèvres, en mètres (0 = simple dessin à plat, comme avant)
+  wet: 0.75,                           // brillance d'humidité du sexe (0 = peau mate)
   pubicColor: null,                    // null = d'après la couleur des cheveux du persona ; sinon '#3a2416'
 };
 /* tailles (m) : r = rayon de l'aréole, n = rayon du téton, h = hauteur du téton, puff = aréole bombée */
@@ -92,6 +94,7 @@ const GLSL_COMMON = /* glsl */`
 uniform vec3 anNip[2]; uniform vec4 anNipP; uniform vec3 anV; uniform vec4 anPub; uniform vec3 anPubCol; uniform vec4 anGar; uniform float anOn;
 uniform vec3 anAreT; uniform vec3 anNipT; uniform vec3 anVulT; uniform float anBump;
 uniform vec4 clT; uniform vec3 clTC; uniform vec3 clBC; uniform vec4 clY; uniform vec4 clR;
+uniform vec4 anVulP; uniform float anVulW;
 float anHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float anNipH(vec3 p) {                                   // relief (m) : aréole bombée + téton
   float h = 0.0;
@@ -100,14 +103,28 @@ float anNipH(vec3 p) {                                   // relief (m) : aréole
     h += anNipP.w * smoothstep(anNipP.x, anNipP.x * 0.3, d) + anNipP.z * pow(1.0 - x * x, 0.6) * smoothstep(1.0, 0.8, x);   // téton en dôme arrondi
   }
   return h * anOn;
+}
+/* Relief de la vulve (en mètres) : grandes lèvres bombées de chaque côté, fente creusée au milieu,
+   petit capuchon au-dessus. Sans ça, le sexe n'est qu'un dessin à plat sur la peau.
+   anVulP = [hauteur des lèvres, profondeur de la fente, largeur, hauteur du capuchon]. */
+float anVulvaH(vec3 p, vec3 n) {
+  if (anVulP.x <= 0.0 || n.y > 0.55) return 0.0;
+  float t = p.y - anV.y, ax = abs(p.x);
+  float win = smoothstep(-0.058, -0.04, t) * smoothstep(0.032, 0.016, t) * step(anV.z - 0.07, p.z);
+  float lab = win * smoothstep(anVulP.z, anVulP.z * 0.3, ax) * smoothstep(0.0015, 0.005, ax);    // bourrelet des grandes lèvres
+  float slit = win * smoothstep(0.005, 0.001, ax);                                               // creux central
+  float hood = smoothstep(0.010, 0.020, t) * smoothstep(0.032, 0.022, t) * smoothstep(0.011, 0.003, ax);   // capuchon
+  float mons = smoothstep(0.075, 0.015, length(vec2(p.x * 0.75, t - 0.045))) * step(0.1, p.z - anV.z + 0.07);   // mont de Vénus : bombé doux
+  return (lab * anVulP.x - slit * anVulP.y + hood * anVulP.w + mons * anVulP.x * 0.9) * anOn;
 }`;
 const GLSL_FRAG = /* glsl */`
 varying vec3 vAnPos; varying vec3 vAnNor;
+float anWetV = 0.0;                                      // 0 = peau mate, 1 = mouillée (posé plus bas, utilisé par la rugosité)
 float anVulva(vec3 p, vec3 n, out float slit) {         // zone des lèvres (0–1) et fente
   float t = p.y - anV.y, ax = abs(p.x);
-  float win = smoothstep(-0.042, -0.03, t) * smoothstep(0.027, 0.017, t) * step(n.y, 0.55) * step(anV.z - 0.07, p.z);
-  slit = win * smoothstep(0.0024, 0.0007, ax);
-  return win * smoothstep(0.017, 0.009, ax);
+  float win = smoothstep(-0.055, -0.038, t) * smoothstep(0.030, 0.016, t) * step(n.y, 0.55) * step(anV.z - 0.07, p.z);
+  slit = win * smoothstep(0.0035, 0.0009, ax);
+  return win * smoothstep(0.024, 0.010, ax);
 }
 float anHair(vec2 q, float dens) {                       // poils courts et frisés, dessinés cellule par cellule
   float s = 0.0;
@@ -236,6 +253,8 @@ export function installAnatomy(api, opts = {}) {
   /* ----- uniformes partagés par les matériaux ----- */
   const U = {
     anNip: { value: [tip.L.clone(), tip.R.clone()] }, anNipP: { value: new T.Vector4(0.021, 0.0055, 0.0045, 0) }, anV: { value: Vp.clone() },
+    // [hauteur des lèvres, profondeur de la fente, demi-largeur, hauteur du capuchon] en mètres, puis humidité
+    anVulP: { value: new T.Vector4(O.vulvaRelief, 0.005, 0.018, 0.003) }, anVulW: { value: O.wet },
     anPub: { value: new T.Vector4(0, 0, 0, 0) }, anPubCol: { value: hex('#3a2416', T) }, anGar: { value: new T.Vector4(0, 0, 0, 0) }, anOn: { value: O.enabled ? 1 : 0 },
     anAreT: { value: new T.Vector3(...O.areolaTint) }, anNipT: { value: new T.Vector3(...O.nippleTint) }, anVulT: { value: new T.Vector3(...O.vulvaTint) }, anBump: { value: O.bump },
     lgA: { value: new T.Vector4(0, 0, 0.55, 0) }, lgCol: { value: hex('#1b1716', T) },
@@ -254,7 +273,7 @@ export function installAnatomy(api, opts = {}) {
     Object.assign(s.uniforms, U);
     s.vertexShader = GLSL_COMMON + '\nvarying vec3 vAnPos; varying vec3 vAnNor;\n' + s.vertexShader
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvAnPos = position; vAnNor = normal;')
-      .replace('#include <morphtarget_vertex>', '#include <morphtarget_vertex>\n\ttransformed += normal * anNipH(position);');
+      .replace('#include <morphtarget_vertex>', '#include <morphtarget_vertex>\n\ttransformed += normal * (anNipH(position) + anVulvaH(position, normal));');
     s.fragmentShader = GLSL_COMMON + GLSL_FRAG + '\n' + s.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>
 	if (anOn > 0.5) {
@@ -266,7 +285,13 @@ export function installAnatomy(api, opts = {}) {
 			c = mix(c, c * anAreT, ar * 0.85); c = mix(c, c * anAreT * 0.9, mg * 0.5); c = mix(c, c * anNipT, ni * 0.9);
 		}
 		float slit; float lab = anVulva(vAnPos, vAnNor, slit);
-		c = mix(c, c * anVulT, lab * 0.55 * smoothstep(0.013, 0.003, abs(vAnPos.x))); c = mix(c, c * vec3(0.42, 0.26, 0.28), slit * 0.85);
+		c = mix(c, c * anVulT, lab * 0.6 * smoothstep(0.015, 0.003, abs(vAnPos.x)));
+		float inner = smoothstep(0.006, 0.001, abs(vAnPos.x)) * lab;                       // petites lèvres : plus rouges
+		c = mix(c, c * vec3(0.78, 0.40, 0.42), inner * 0.8);
+		c = mix(c, c * vec3(0.36, 0.20, 0.23), slit * 0.9);                                // la fente, dans l'ombre
+		float clit = smoothstep(0.004, 0.0012, distance(vAnPos.xy, vec2(0.0, anV.y + 0.018)));
+		c = mix(c, c * vec3(0.82, 0.46, 0.47), clit * 0.75);                               // clitoris sous le capuchon
+		anWetV = clamp(max(slit, inner * 0.7) * anVulW, 0.0, 1.0);                         // humidité : la peau devient brillante à cet endroit
 		float pm = anPubMask(vAnPos, vAnNor);
 		if (pm > 0.001) { float hr = anHair(vAnPos.xy, anPub.x); c = mix(c, c * mix(vec3(1.0), anPubCol * 1.6, 0.35), pm * anPub.x * 0.35); c = mix(c, anPubCol, pm * hr * 0.92); }
 		float ga = anGarter(vAnPos, vAnNor); c = mix(c, vec3(0.025, 0.022, 0.024), ga * 0.95);
@@ -277,9 +302,11 @@ export function installAnatomy(api, opts = {}) {
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 	if (anOn > 0.5 && anBump > 0.0) {
 		float sl; float lb = anVulva(vAnPos, vAnNor, sl);
-		float h = anNipH(vAnPos) + (0.0016 * lb * smoothstep(0.0012, 0.006, abs(vAnPos.x)) - 0.0012 * sl);
+		float h = anNipH(vAnPos) + anVulvaH(vAnPos, vAnNor) * 0.6 + (0.0016 * lb * smoothstep(0.0012, 0.006, abs(vAnPos.x)) - 0.0016 * sl);
 		normal = anPerturb(-vViewPosition, normal, vec2(dFdx(h), dFdy(h)) * anBump, faceDirection);
-	}`);
+	}`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+	roughnessFactor = mix(roughnessFactor, 0.14, anWetV);   // sexe humide : la peau y devient brillante`);
   });
   /* jambes : le maillage « tights » du modèle, découpé selon la tenue */
   const LEG_RX = /tights|stocking|collant/i;
